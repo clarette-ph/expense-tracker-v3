@@ -254,19 +254,65 @@ User Input to Parse: "${text}"
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // .insert(parsed) naturally accepts both a single object or an array of objects.
-    // Removing '.single()' prevents database errors when inserting arrays.
-    const { data, error: dbError } = await supabase
-      .from("parsed_transactions")
-      .insert(parsed)
-      .select();
+    // Dynamic routing helper for single parsed entries
+    async function insertParsedTransaction(p: ParsedTransaction) {
+      if (p.type === "Subscription") {
+        // 1. Resolve text category (e.g. "Subscriptions") into its database UUID
+        const { data: catData } = await supabase
+          .from("categories")
+          .select("id")
+          .eq("name", p.category)
+          .maybeSingle();
 
-    if (dbError) throw new Error(`DB insert failed: ${dbError.message}`);
+        // 2. Resolve text context (e.g. "Personal") into its database UUID
+        const { data: ctxData } = await supabase
+          .from("contexts")
+          .select("id")
+          .eq("name", p.context)
+          .maybeSingle();
 
-    // If a single object was sent, return the object. If an array, return the array.
-    const responseData = Array.isArray(parsed) ? data : data?.[0];
+        // 3. Build recurring payment record matching your seedRecurring structure
+        const recurringPayload = {
+          name: p.description,
+          amount: p.amount,
+          category_id: catData?.id || null,
+          context_id: ctxData?.id || null,
+          start_date: p.date,
+          interval_type: p.recurrence_interval || "monthly",
+          next_due_date: p.date,
+          is_active: true
+        };
 
-    return respond(responseData, 201);
+        const { data, error } = await supabase
+          .from("recurring_payments")
+          .insert(recurringPayload)
+          .select()
+          .maybeSingle();
+
+        if (error) throw new Error(`Recurring Insert failed: ${error.message}`);
+        return data;
+      } else {
+        // Normal transaction -> insert straight into parsed_transactions
+        const { data, error } = await supabase
+          .from("parsed_transactions")
+          .insert(p)
+          .select()
+          .maybeSingle();
+
+        if (error) throw new Error(`Transaction Insert failed: ${error.message}`);
+        return data;
+      }
+    }
+
+    // Process either a single parsed transaction or an array of transactions
+    let result;
+    if (Array.isArray(parsed)) {
+      result = await Promise.all(parsed.map(item => insertParsedTransaction(item)));
+    } else {
+      result = await insertParsedTransaction(parsed);
+    }
+
+    return respond(result, 201);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Internal server error";
     console.error("parse-transaction error:", msg);
