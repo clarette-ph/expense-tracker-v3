@@ -267,7 +267,7 @@ export default function App() {
 
 // Re-fetch from Supabase whenever refreshKey increments (including on mount)
   useEffect(() => {
-    // 1. Fetch normal transactions and dynamically extract debts
+    // 1. Fetch normal transactions (which now includes the debt_partner mapping)
     supabase
       .from('parsed_transactions')
       .select('*')
@@ -278,13 +278,7 @@ export default function App() {
           return;
         }
         if (data) {
-          // A. Dispatch standard transactions
           dispatch({ type: 'SET_TRANSACTIONS', payload: (data as SupabaseRow[]).map(mapRow) });
-
-          // B. Filter on the fly for rows that have a debt partner, map them, and dispatch to debts tab
-          const rawDebts = data.filter((row: any) => row.debt_partner && row.debt_partner.trim() !== '');
-          const mappedDebts = rawDebts.map(mapTransactionToDebt);
-          dispatch({ type: 'SET_DEBTS', payload: mappedDebts });
         }
       });
 
