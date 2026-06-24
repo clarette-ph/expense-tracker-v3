@@ -144,7 +144,7 @@ async function callGemini(
   const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' }).replace(/\//g, '-');
   
   // Use the 3.1 Flash-Lite model
-  const model = "gemini-3.1-flash-lite";
+  const model = "gemini-2.5-flash-lite";
   
   // Retry logic: try up to 3 times with increasing wait times
   for (let attempt = 0; attempt < 3; attempt++) {
