@@ -294,7 +294,7 @@ const { error } = await supabase
     }
   };
 
-  // Settle a debt
+// Settle a debt
   const handleSettle = async (record: DebtRecord) => {
     setSettling(record.id);
     const catName = getCategoryName(record.category_id);
@@ -304,7 +304,6 @@ const { error } = await supabase
       : `Repaid ${record.personName} for ${record.purpose}`;
 
     try {
-     try {
       const res = await fetch(EDGE_FN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -316,16 +315,15 @@ const { error } = await supabase
             category: catName, 
             context: ctxName, 
             description: desc,
-            debt_partner: record.personName // <-- Added this
+            debt_partner: record.personName // <-- Ensures name is sent to database
           },
         }),
       });
-       
       if (res.ok) triggerRefresh();
       else console.error('Settle failed:', await res.json());
     } catch (err) {
       console.error('Settlement error:', err);
-    } finally {
+    } finally { // <-- Semicolon removed!
       setSettling(null);
     }
   };
