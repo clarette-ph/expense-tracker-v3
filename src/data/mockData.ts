@@ -33,10 +33,5 @@ export const seedContexts: Context[] = [
   { id: 'ctx-5', name: 'Hustle',   icon_name: 'briefcase', color: '#D3DFD4', is_custom: false },
 ];
 
-export const seedRecurring: RecurringPayment[] = [
-  { id: 'r-1', user_id: USER_ID, created_at: '2026-01-01T00:00:00Z', name: 'Rent',             amount: 1500000, category_id: 'cat-exp-7',  context_id: 'ctx-1', start_date: '2026-01-01', interval_type: 'monthly', next_due_date: '2026-07-01', is_active: true },
-  { id: 'r-2', user_id: USER_ID, created_at: '2026-01-01T00:00:00Z', name: 'Netflix',          amount: 15000,   category_id: 'cat-exp-11', context_id: 'ctx-1', start_date: '2026-01-01', interval_type: 'monthly', next_due_date: '2026-07-01', is_active: true },
-  { id: 'r-3', user_id: USER_ID, created_at: '2026-01-01T00:00:00Z', name: 'Gym',              amount: 50000,   category_id: 'cat-exp-6',  context_id: 'ctx-1', start_date: '2026-01-01', interval_type: 'monthly', next_due_date: '2026-07-01', is_active: true },
-  { id: 'r-4', user_id: USER_ID, created_at: '2026-01-01T00:00:00Z', name: 'Car Insurance',    amount: 160000,  category_id: 'cat-exp-1',  context_id: 'ctx-1', start_date: '2026-01-01', interval_type: 'monthly', next_due_date: '2026-07-01', is_active: true },
-  { id: 'r-5', user_id: USER_ID, created_at: '2026-01-01T00:00:00Z', name: 'Weekly Groceries', amount: 85000,   category_id: 'cat-exp-3',  context_id: 'ctx-1', start_date: '2026-01-05', interval_type: 'weekly',  next_due_date: '2026-06-26', is_active: true },
-];
+// Replace the entire seedRecurring block at the bottom with this:
+export const seedRecurring: RecurringPayment[] = [];
