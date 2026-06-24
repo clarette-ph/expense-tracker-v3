@@ -42,20 +42,25 @@ export default function Dashboard() {
   const weekExpense = weeklyData.reduce((s, d) => s + d.expense, 0);
 
 const upcomingPayments = useMemo(() => {
-    // 1. Get the upcoming recurring subscriptions
+    // 1. Get the upcoming recurring subscriptions (next 7 days)
     const recurring = getUpcomingRecurring(state.recurringPayments, 7);
 
-    // 2. Get today's date in local Vietnam time (YYYY-MM-DD)
-    const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-    const todayTime = new Date(todayStr + 'T00:00:00').getTime();
+    // If today is not in scope yet, fallback to recurring list
+    if (!today) return recurring;
+
+    const todayTime = new Date(today + 'T00:00:00').getTime();
     const sevenDaysLaterTime = todayTime + 7 * 24 * 60 * 60 * 1000;
 
-    // 3. Filter and map standard transactions scheduled for the next 7 days
+    // 2. Filter standard expenses purely based on calendar dates
     const oneTimeUpcoming = state.transactions
       .filter((t) => {
-        if (!t.is_coming) return false;
+        // Only show upcoming expenses (exclude incomes)
+        if (t.type !== 'expense') return false; 
+        
         const tTime = new Date(t.date + 'T00:00:00').getTime();
-        return tTime >= todayTime && tTime <= sevenDaysLaterTime;
+        
+        // Is the payment scheduled for a future date within the next 7 days?
+        return tTime > todayTime && tTime <= sevenDaysLaterTime;
       })
       .map((t) => ({
         id: t.id,
@@ -67,12 +72,12 @@ const upcomingPayments = useMemo(() => {
         context_id: t.context_id,
         next_due_date: t.date,            // Map date -> next_due_date
         is_active: true,
-        is_one_time: true,                // Flag to distinguish it
+        is_one_time: true,
       }));
 
-    // 4. Combine both subscriptions and one-time future payments
+    // 3. Combine both subscriptions and one-time future payments
     return [...recurring, ...oneTimeUpcoming];
-  }, [state.recurringPayments, state.transactions]);
+  }, [state.recurringPayments, state.transactions, today]);
 
   const thisMonthPrefix = today.slice(0, 7);
   const prevMonthDate = new Date();
