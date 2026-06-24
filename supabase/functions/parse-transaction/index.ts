@@ -69,16 +69,23 @@ function validateSingle(item: unknown, fallbackDate: string): ParsedTransaction 
   const d = item as Record<string, unknown>;
 
   const amount = Number(d.amount);
-  // Allow negative numbers for debt settlements, but prevent NaN or exactly 0
   if (!isFinite(amount) || amount === 0) throw new Error(`Invalid amount: ${d.amount}`);
 
   if (d.type !== "Expense" && d.type !== "Income" && d.type !== "Subscription") {
     throw new Error(`Invalid type: ${d.type}`);
   }
 
+  // ── Self-Healing Category Auto-Correction ─────────────────────────
+  let category = typeof d.category === "string" ? d.category.trim() : "";
+  
+  // Auto-correct common singular/plural category variations
+  if (category === "Subscription" || category === "subscription") {
+    category = "Subscriptions";
+  }
+
   const allowedCats = (d.type === "Expense" || d.type === "Subscription") ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
-  if (typeof d.category !== "string" || !allowedCats.includes(d.category)) {
-    throw new Error(`Invalid category "${d.category}" for type "${d.type}"`);
+  if (!allowedCats.includes(category)) {
+    throw new Error(`Invalid category "${category}" for type "${d.type}"`);
   }
 
   if (typeof d.context !== "string" || !CONTEXTS.includes(d.context)) {
@@ -103,7 +110,7 @@ function validateSingle(item: unknown, fallbackDate: string): ParsedTransaction 
   return {
     amount,
     type: d.type,
-    category: d.category,
+    category, // Returns the clean, standardized category name (e.g. "Subscriptions")
     context: d.context,
     description: d.description.trim(),
     date,
