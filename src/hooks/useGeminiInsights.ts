@@ -169,3 +169,4 @@ try {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
   }, [transactions, financialHealthText, isFinancialHealthLoading]); // Added dependencies for the safety check
+}
