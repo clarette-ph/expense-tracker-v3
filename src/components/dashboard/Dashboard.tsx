@@ -45,22 +45,21 @@ const upcomingPayments = useMemo(() => {
     // 1. Get the upcoming recurring subscriptions (next 7 days)
     const recurring = getUpcomingRecurring(state.recurringPayments, 7);
 
-    // If today is not in scope yet, fallback to recurring list
     if (!today) return recurring;
 
-    const todayTime = new Date(today + 'T00:00:00').getTime();
-    const sevenDaysLaterTime = todayTime + 7 * 24 * 60 * 60 * 1000;
+    // Calculate the date 7 days from now as a "YYYY-MM-DD" string
+    const maxDateObj = new Date(today + 'T00:00:00');
+    maxDateObj.setDate(maxDateObj.getDate() + 7);
+    const sevenDaysLater = maxDateObj.toISOString().split('T')[0];
 
-    // 2. Filter standard expenses purely based on calendar dates
+    // 2. Filter standard expenses using clean string comparisons
     const oneTimeUpcoming = state.transactions
       .filter((t) => {
         // Only show upcoming expenses (exclude incomes)
         if (t.type !== 'expense') return false; 
         
-        const tTime = new Date(t.date + 'T00:00:00').getTime();
-        
-        // Is the payment scheduled for a future date within the next 7 days?
-        return tTime > todayTime && tTime <= sevenDaysLaterTime;
+        // Match transactions starting from today up to 7 days from now
+        return t.date >= today && t.date <= sevenDaysLater;
       })
       .map((t) => ({
         id: t.id,
