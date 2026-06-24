@@ -116,6 +116,22 @@ function mapRow(row: SupabaseRow): Transaction {
   };
 }
 
+function mapRecurringRow(r: any): RecurringPayment {
+  return {
+    id: String(r.id),
+    user_id: r.user_id ? String(r.user_id) : '',
+    created_at: r.created_at || new Date().toISOString(),
+    name: String(r.name),
+    amount: Number(r.amount), // Force convert string Numeric into a real JS Number
+    category_id: String(r.category_id || ''),
+    context_id: String(r.context_id || ''),
+    start_date: String(r.start_date || ''),
+    interval_type: String(r.interval_type || 'monthly'),
+    next_due_date: r.next_due_date ? String(r.next_due_date) : null,
+    is_active: Boolean(r.is_active)
+  };
+}
+
 function mapTransactionToDebt(row: any): Debt {
   const cat = seedCategories.find(c => c.name === row.category);
   const ctx = seedContexts.find(c => c.name === row.context);
