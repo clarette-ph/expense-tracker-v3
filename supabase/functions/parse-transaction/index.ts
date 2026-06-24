@@ -143,11 +143,11 @@ async function callGemini(
 ): Promise<ParsedTransaction> {
   const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' }).replace(/\//g, '-');
   
-  // Define the models to try
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
-  let lastError = "";
-
-  for (const model of models) {
+  // Use the 3.1 Flash-Lite model
+  const model = "gemini-3.1-flash-lite";
+  
+  // Retry logic: try up to 3 times with increasing wait times
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const resp = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
@@ -163,35 +163,26 @@ async function callGemini(
       );
 
       if (resp.status === 429) {
-        console.warn(`Model ${model} hit rate limit (429). Falling back...`);
-        lastError = "Rate limit hit";
-        continue; // Try the next model in the list
+        const waitTime = Math.pow(2, attempt) * 1000; // Wait 1s, 2s, 4s...
+        console.warn(`Rate limit hit (429). Retrying in ${waitTime}ms...`);
+        await new Promise(resolve => setTimeout(resolve, waitTime));
+        continue; // Try again
       }
 
       if (!resp.ok) {
-        const errBody = await resp.text().catch(() => "");
-        throw new Error(`Gemini ${resp.status}: ${errBody.slice(0, 120)}`);
+        throw new Error(`Gemini Error ${resp.status}: ${await resp.text()}`);
       }
 
-      // Success path
       const geminiData = await resp.json();
-      const raw: string = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-      const jsonStr = raw
-        .replace(/^```json\s*/i, "")
-        .replace(/^```\s*/i, "")
-        .replace(/\s*```$/, "")
-        .trim();
-        
+      const raw = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      const jsonStr = raw.replace(/```json|```/g, "").trim();
       return validate(JSON.parse(jsonStr), today);
       
     } catch (err: any) {
-      console.error(`Error with ${model}: ${err.message}`);
-      lastError = err.message;
+      if (attempt === 2) throw err; // If last attempt, throw error
     }
   }
-
-  // If we reach here, both models failed
-  throw new Error(`All models failed. Last error: ${lastError}`);
+  throw new Error("Failed after 3 retries");
 }
 
 Deno.serve(async (req: Request) => {
