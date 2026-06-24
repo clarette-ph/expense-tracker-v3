@@ -90,11 +90,14 @@ const corsHeaders = {
 
 interface ParsedTransaction {
   amount: number;
-  type: "Expense" | "Income";
+  type: "Expense" | "Income" | "Subscription";
   category: string;
   context: string;
   description: string;
-  date: string;
+  date: string // DD-MM-YYYY;
+  is_coming: boolean;
+recurrence_interval: string | null; // 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom_X' | null
+  debt_partner: string | null;
 }
 
 function isValidDateStr(s: unknown): s is string {
