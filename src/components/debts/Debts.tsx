@@ -189,14 +189,22 @@ export default function Debts() {
     setSaving(true);
     setFormError(null);
     try {
-      const res = await fetch(EDGE_FN_URL, {
+ const res = await fetch(EDGE_FN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: desc,
-          overrides: { amount: numAmount, type: 'Expense', category: catName, context: ctxName, description: desc },
+          overrides: { 
+            amount: numAmount, 
+            type: 'Expense', 
+            category: catName, 
+            context: ctxName, 
+            description: desc,
+            debt_partner: personName.trim() // <-- Added this
+          },
         }),
       });
+      
       if (!res.ok) {
         const d = await res.json();
         setFormError(d?.error ?? 'Failed to save debt.');
@@ -229,7 +237,7 @@ export default function Debts() {
     setSaving(true);
     setFormError(null);
     try {
-      const { error } = await supabase
+const { error } = await supabase
         .from('parsed_transactions')
         .update({
           amount: numAmount,
@@ -237,6 +245,7 @@ export default function Debts() {
           category: catName,
           context: ctxName,
           description: desc,
+          debt_partner: personName.trim(), // <-- Added this
         })
         .eq('id', editingDebt.id);
 
@@ -295,14 +304,23 @@ export default function Debts() {
       : `Repaid ${record.personName} for ${record.purpose}`;
 
     try {
+     try {
       const res = await fetch(EDGE_FN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: desc,
-          overrides: { amount: -record.amount, type: 'Expense', category: catName, context: ctxName, description: desc },
+          overrides: { 
+            amount: -record.amount, 
+            type: 'Expense', 
+            category: catName, 
+            context: ctxName, 
+            description: desc,
+            debt_partner: record.personName // <-- Added this
+          },
         }),
       });
+       
       if (res.ok) triggerRefresh();
       else console.error('Settle failed:', await res.json());
     } catch (err) {
