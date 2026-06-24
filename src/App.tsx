@@ -108,7 +108,10 @@ function mapRow(row: SupabaseRow): Transaction {
     description: row.description,
     category_id: cat?.id ?? (row.type === 'Income' ? 'cat-income-1' : 'cat-exp-1'),
     context_id: ctx?.id ?? 'ctx-1',
-    is_recurring: false,
+    // Map the database columns safely to your frontend Transaction objects
+    is_recurring: (row as any).is_recurring ?? false,
+    is_coming: (row as any).is_coming ?? false,       
+    is_upcoming: (row as any).is_coming ?? false,     // Fallback in case your dashboard uses is_upcoming
   };
 }
 
