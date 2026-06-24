@@ -147,7 +147,7 @@ try {
     }
   };
 
- useEffect(() => {
+useEffect(() => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     if (retryTimerRef.current) {
       clearTimeout(retryTimerRef.current);
@@ -155,8 +155,7 @@ try {
     }
     retriesRef.current = 0;
 
-    // 🛑 FIX: If we already have the text and we aren't explicitly resetting, 
-    // do not schedule another heavy API call.
+    // Safety guard to prevent continuous background requests
     if (financialHealthText || isFinancialHealthLoading) {
       return;
     }
@@ -168,5 +167,14 @@ try {
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
-  }, [transactions, financialHealthText, isFinancialHealthLoading]); // Added dependencies for the safety check
-}
+  }, [transactions, financialHealthText, isFinancialHealthLoading]);
+
+  // Make sure your hook actually closes out its return values and itself:
+  return { 
+    financialHealthText, 
+    financialHealthError, 
+    isFinancialHealthLoading, 
+    aiEstimate, 
+    isEstimateLoading 
+  };
+} // <--- THIS is the closing brace for the whole hook function that esbuild was missing!
