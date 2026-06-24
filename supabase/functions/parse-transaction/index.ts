@@ -68,35 +68,46 @@ function validateSingle(item: unknown, fallbackDate: string): ParsedTransaction 
   if (!item || typeof item !== "object") throw new Error("Item is not an object");
   const d = item as Record<string, unknown>;
 
+  // 1. Amount Normalization
   const amount = Number(d.amount);
   if (!isFinite(amount) || amount === 0) throw new Error(`Invalid amount: ${d.amount}`);
 
-  if (d.type !== "Expense" && d.type !== "Income" && d.type !== "Subscription") {
-    throw new Error(`Invalid type: ${d.type}`);
+  // 2. Type Normalization (e.g. lowercase 'subscription' -> capitalized 'Subscription')
+  let type = typeof d.type === "string" ? d.type.trim() : "Expense";
+  type = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
+  if (type !== "Expense" && type !== "Income" && type !== "Subscription") {
+    type = "Expense";
   }
 
-  // ── Self-Healing Category Auto-Correction ─────────────────────────
+  // 3. Category Normalization (e.g. 'Subscription' -> 'Subscriptions')
   let category = typeof d.category === "string" ? d.category.trim() : "";
-  
-  // Auto-correct common singular/plural category variations
   if (category === "Subscription" || category === "subscription") {
     category = "Subscriptions";
   }
 
-  const allowedCats = (d.type === "Expense" || d.type === "Subscription") ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  const allowedCats = (type === "Expense" || type === "Subscription") ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  // If the category is totally missing or invalid, assign a safe fallback category
   if (!allowedCats.includes(category)) {
-    throw new Error(`Invalid category "${category}" for type "${d.type}"`);
+    category = type === "Income" ? "Salary" : "Food"; 
   }
 
-  if (typeof d.context !== "string" || !CONTEXTS.includes(d.context)) {
-    throw new Error(`Invalid context: ${d.context}`);
+  // 4. Context Normalization (If missing/null, default to 'Personal' instead of crashing)
+  let context = typeof d.context === "string" ? d.context.trim() : "Personal";
+  if (!CONTEXTS.includes(context)) {
+    context = "Personal";
   }
 
-  if (typeof d.description !== "string" || !d.description.trim()) {
-    throw new Error("Invalid description");
+  // 5. Description Normalization (Provide a fallback description if empty)
+  let description = typeof d.description === "string" ? d.description.trim() : "";
+  if (!description) {
+    description = "Transaction";
   }
 
   const date = isValidDateStr(d.date) ? d.date : fallbackDate;
+
+  // Support both "is_coming" and "is_upcoming" properties seamlessly
+  const rawUpcoming = d.is_coming !== undefined ? d.is_coming : d.is_upcoming;
+  const is_coming = Boolean(rawUpcoming);
 
   // Validate recurrence_interval format if present
   let recurrence_interval = null;
@@ -109,12 +120,12 @@ function validateSingle(item: unknown, fallbackDate: string): ParsedTransaction 
 
   return {
     amount,
-    type: d.type,
-    category, // Returns the clean, standardized category name (e.g. "Subscriptions")
-    context: d.context,
-    description: d.description.trim(),
+    type: type as "Expense" | "Income" | "Subscription",
+    category,
+    context,
+    description,
     date,
-    is_coming: Boolean(d.is_coming),
+    is_coming,
     recurrence_interval,
     debt_partner: typeof d.debt_partner === "string" ? d.debt_partner.trim() : null
   };
@@ -241,12 +252,13 @@ ${historyNote}
 User Input to Parse: "${text}"
 `;
 
-      try {
+     try {
         parsed = await callGemini(userPayload, geminiKey, systemPrompt, today);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        console.error("Gemini failed:", msg);
-        return respond({ error: "Could not safely parse this transaction. Please rephrase." }, 400);
+        console.error("All Gemini attempts failed. Error:", msg);
+        // Expose the raw error message directly to your frontend console
+        return respond({ error: `Parsing error: ${msg}` }, 400);
       }
     }
 
