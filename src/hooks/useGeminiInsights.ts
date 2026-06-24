@@ -94,16 +94,19 @@ if (savedReport && savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)
       return; 
     }
     // === END COOLDOWN CACHE ===
+try {
+      // 1. Fetch the text report first
+      const healthRaw = await callGeminiWithTimeout(
+        `You are a financial advisor. Based on the following transactions for this month, write a single clinical sentence of financial advice in under 35 words. Be direct and objective. Do not use filler phrases.\n\nTransactions: ${JSON.stringify(currentMonthTxs.map(t => ({ type: t.type, amount: t.amount, category: t.category_id, description: t.description, date: t.date })))}`
+      );
 
-    try {
-      const [healthRaw, estimateRaw] = await Promise.all([
-        callGeminiWithTimeout(
-          `You are a financial advisor. Based on the following transactions for this month, write a single clinical sentence of financial advice in under 35 words. Be direct and objective. Do not use filler phrases.\n\nTransactions: ${JSON.stringify(currentMonthTxs.map(t => ({ type: t.type, amount: t.amount, category: t.category_id, description: t.description, date: t.date })))}`
-        ),
-        callGeminiWithTimeout(
-          `You are a financial forecasting model. Based on the following full transaction history, predict the final month-over-month percentage change for the current month by end of month. Consider spending trends and patterns. Return ONLY a number (e.g. 20 or -15). No symbols, no explanation, no units.\n\nTransaction history: ${JSON.stringify(txs.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
-        ),
-      ]);
+      // 2. Pause for 1.5 seconds to clear Google's concurrency filter
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      // 3. Fetch the percentage estimate
+      const estimateRaw = await callGeminiWithTimeout(
+        `You are a financial forecasting model. Based on the following full transaction history, predict the final month-over-month percentage change for the current month by end of month. Consider spending trends and patterns. Return ONLY a number (e.g. 20 or -15). No symbols, no explanation, no units.\n\nTransaction history: ${JSON.stringify(txs.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
+      );
 
       setFinancialHealthText(healthRaw || null);
       setIsFinancialHealthLoading(false);
@@ -112,7 +115,8 @@ if (savedReport && savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)
       const finalEstimate = isFinite(parsed) ? parsed : null;
       setAiEstimate(finalEstimate);
       setIsEstimateLoading(false);
-      
+
+      // Save both to memory for next time
       if (healthRaw) {
         localStorage.setItem(CACHE_KEY, healthRaw);
         if (finalEstimate !== null) {
@@ -127,16 +131,7 @@ if (savedReport && savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)
       setIsFinancialHealthLoading(false);
       setIsEstimateLoading(false);
       setFinancialHealthError('Failed to load financial health report. Please try again.');
-
-      retriesRef.current += 1;
-      if (retriesRef.current < MAX_RETRIES) {
-        if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-        retryTimerRef.current = setTimeout(() => {
-          runInsights(txRef.current);
-        }, RETRY_INTERVAL_MS);
-      }
     }
-  };
 
   useEffect(() => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
