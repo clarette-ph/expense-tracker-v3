@@ -52,6 +52,7 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
   const [isFinancialHealthLoading, setIsFinancialHealthLoading] = useState(false);
   const [aiEstimate, setAiEstimate] = useState<number | null>(null);
   const [isEstimateLoading, setIsEstimateLoading] = useState(false);
+  const fetchLockRef = useRef(false);
 
   const retriesRef = useRef(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,11 +61,19 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
   txRef.current = transactions;
 
   const runInsights = async (txs: Transaction[]) => {
+    // 1. If a request is already running, completely ignore any new attempts to run
+    if (fetchLockRef.current) {
+      return; 
+    }
+    
     if (!GEMINI_API_KEY) {
       console.error('useGeminiInsights: VITE_GEMINI_API_KEY is not set');
       setFinancialHealthError('AI insights unavailable: API key not configured.');
       return;
     }
+
+    // 2. Lock the engine so React can't double-fire it
+    fetchLockRef.current = true;
 
     const today = new Date();
     const thisMonthPrefix = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
@@ -86,11 +95,12 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
 
 if (savedReport && savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
       setFinancialHealthText(savedReport); 
-  if (savedEstimate) {
-    setAiEstimate(parseFloat(savedEstimate));
+      if (savedEstimate) {
+        setAiEstimate(parseFloat(savedEstimate));
       }
       setIsFinancialHealthLoading(false);
-      setIsEstimateLoading(false); // Keeps the estimate from spinning forever
+      setIsEstimateLoading(false); 
+      fetchLockRef.current = false; // Release lock
       return; 
     }
     // === END COOLDOWN CACHE ===
@@ -131,8 +141,11 @@ try {
       setIsFinancialHealthLoading(false);
       setIsEstimateLoading(false);
       setFinancialHealthError('Failed to load financial health report. Please try again.');
+    } finally {
+      // 3. Always release the lock when finished, even if it fails
+      fetchLockRef.current = false; 
     }
-  }
+  };
 
   useEffect(() => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
