@@ -219,8 +219,9 @@ export default function App() {
     saveState(state);
   }, [state]);
 
-  // Re-fetch from Supabase whenever refreshKey increments (including on mount)
+// Re-fetch from Supabase whenever refreshKey increments (including on mount)
   useEffect(() => {
+    // 1. Fetch normal transactions
     supabase
       .from('parsed_transactions')
       .select('*')
@@ -232,6 +233,20 @@ export default function App() {
         }
         if (data) {
           dispatch({ type: 'SET_TRANSACTIONS', payload: (data as SupabaseRow[]).map(mapRow) });
+        }
+      });
+
+    // 2. Fetch recurring payments / subscriptions
+    supabase
+      .from('recurring_payments')
+      .select('*')
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Supabase fetch error for recurring payments:', error.message);
+          return;
+        }
+        if (data) {
+          dispatch({ type: 'SET_RECURRING', payload: data });
         }
       });
   }, [refreshKey]);
