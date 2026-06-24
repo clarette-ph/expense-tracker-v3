@@ -37,26 +37,50 @@ const BORROW_RE  = /^borrowed from (.+?) for (.+)$/i;
 const SETTLE_RE  = /(?:received from|repaid)\s+(.+?)(?:\s+for|$)/i;
 
 function parseDebt(t: Transaction): DebtRecord | null {
-  if (t.type !== 'expense' || t.amount <= 0) return null;
-  const lent = t.description.match(LENT_RE);
-  if (lent) {
-    return {
-      id: t.id, personName: lent[1].trim(), amount: t.amount,
-      direction: 'owed_to_me', description: t.description, purpose: lent[2].trim(),
-      category_id: t.category_id, context_id: t.context_id,
-      created_at: t.created_at, isSettled: false,
-    };
+  const debtPartner = (t as any).debt_partner;
+
+  // If there is no debt partner column populated, this is a standard transaction, not a debt
+  if (t.type !== 'expense' || t.amount <= 0 || !debtPartner) {
+    return null;
   }
-  const borrow = t.description.match(BORROW_RE);
-  if (borrow) {
-    return {
-      id: t.id, personName: borrow[1].trim(), amount: t.amount,
-      direction: 'i_owe', description: t.description, purpose: borrow[2].trim(),
-      category_id: t.category_id, context_id: t.context_id,
-      created_at: t.created_at, isSettled: false,
-    };
+
+  // Determine direction based on description keywords
+  const desc = t.description.toLowerCase();
+  let direction: 'owed_to_me' | 'i_owe' = 'owed_to_me';
+  
+  if (
+    desc.includes('borrow') || 
+    desc.includes('borrowed') || 
+    desc.includes('i owe')
+  ) {
+    direction = 'i_owe';
+  } else if (
+    desc.includes('lent') || 
+    desc.includes('lend') || 
+    desc.includes('owe me')
+  ) {
+    direction = 'owed_to_me';
   }
-  return null;
+
+  // Extract purpose safely: if description contains "for [purpose]", grab it, otherwise use description
+  let purpose = t.description;
+  const forMatch = t.description.match(/\s+for\s+(.+)$/i);
+  if (forMatch) {
+    purpose = forMatch[1].trim();
+  }
+
+  return {
+    id: t.id,
+    personName: debtPartner, // Read the direct database column!
+    amount: t.amount,
+    direction,
+    description: t.description,
+    purpose,
+    category_id: t.category_id,
+    context_id: t.context_id,
+    created_at: t.created_at,
+    isSettled: false,
+  };
 }
 
 function settledPerson(description: string): string {
