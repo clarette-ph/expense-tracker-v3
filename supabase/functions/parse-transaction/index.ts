@@ -11,42 +11,57 @@ const INCOME_CATEGORIES = [
 const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Hustle"];
 
 function buildSystemPrompt(currentDate: string): string {
-  return `You are a financial transaction parser. Today's date is ${currentDate}. Extract data from the user's text and return STRICTLY a JSON object with these exact keys: amount (number), type (string: strictly "Expense" or "Income"), category (string), context (string), description (short string), date (string in YYYY-MM-DD format).
+  return `You are a financial transaction parser. Today's date is ${currentDate}. Extract data from the user's text and return STRICTLY a JSON object with these exact keys: amount (number), type (string: strictly "Expense" or "Income"), category (string), context (string), description (short string), date (string in DD-MM-YYYY format).
 
-Convert shorthand (e.g., 20k = 20000, 10m = 10000000). Always return a positive amount.
+Convert shorthand (e.g., 20k = 20000, 10m = 10000000, 15tr = 15000000). Always return a positive amount.
 
 DATE EXTRACTION RULES (critical):
 - Look for any explicit date mention in the input: "jun 20", "June 20", "20/6", "20-6", "next Friday", "yesterday", etc.
-- When you find a date, return it in YYYY-MM-DD format using the current year (${currentDate.slice(0, 4)}) unless a different year is specified.
+- When you find a date, return it in DD-MM-YYYY format using the current year (${currentDate.slice(0, 4)}) unless a different year is specified.
 - If the user says "yesterday", subtract 1 day from today (${currentDate}).
 - ONLY use today's date (${currentDate}) if absolutely NO date is mentioned anywhere in the input.
-- Example: "grab 20k jun 20" → date: "${currentDate.slice(0, 4)}-06-20"
+- Example: "grab 20k jun 20" → date: "20-06-${currentDate.slice(0, 4)}"
+
+MULTIPLE TRANSACTIONS:
+- If the user provides multiple transactions (e.g., separated by commas, new lines, or "and"), detect all of them.
+- In this case, return a JSON ARRAY of objects instead of a single object. 
+- Ensure each item in the array follows the same format requirements as a single transaction.
 
 MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS override context words like "with friends"):
-- grab, grabcar, grabbike, gojek, gocar, ojol, ojek, uber, maxim, indriver → Transport
-- grab food, gofood, shopeefood, gofood, traveloka eats, kfc, mcdonald, mcdonalds, burger king, pizza, bakery, warteg, warung, restoran, restaurant, cafe, coffee, starbucks, kopi, makan → Food
-- indomaret, alfamart, superindo, carrefour, hypermart, supermarket, hero, ranch market → Groceries
-- netflix, spotify, youtube premium, disney+, disneyplus, hbo, prime video, apple tv, vidio, mola → Subscriptions
-- tokopedia, shopee, lazada, blibli, bukalapak → Gadgets (if item is electronic) or Leisure
-- steam, game, mobile legend, ml, ff, free fire, xbox, playstation, ps → Leisure
-- halodoc, kimia farma, apotek, klinik, dokter, doctor, hospital, rumah sakit → Health
-- barbershop, salon, haircut, skincare, wardah, emina, ms glow, scarlett → Personal Care or Beauty
+- grab, grabcar, grabbike, gojek, gocar, xanh sm, bebike, becar, taki, xe ôm → Transport
+- grab food, shopeefood, befood, kfc, phở, bún, cơm, pizza, cafe, coffee, trà sữa, matcha latte, ăn trưa, ăn tối, lunch, dinner, brunch → Food
+- winmart, vinmart, kmarket, supermarket, circle k, gs25, siêu thị, chợ, 7 11, 7/11 → Groceries
+- netflix, spotify, youtube premium, disney+, disneyplus, hbo, prime video, apple tv, vieon, fptplay, mubi → Subscriptions
+- cellphones, shopee, lazada, thế giới di động, tgdd, fpt shop → Gadgets (if item is electronic)
+- steam, game, mobile legend, liên quân, pubg, wuthering waves, genshin impact, board game, free fire, xbox, playstation, ps, game, lunite subscription → Leisure
+- pharmacity, long châu, nhà thuốc, bệnh viện, phòng khám, bác sĩ, nha khoa, tiền thuốc, hospital → Health
+- cắt tóc, gội đầu, shampoo, body wash, salon, nail, spa, mỹ phẩm, skincare, haircut, body care, hair care → Personal Care
+- makeup, eyeliner, foundation, cushion, nail curler, nail extension, mascara, chì kẻ mày, son → Beauty
 
 TITLE STANDARDIZATION RULES (critical):
 - Use the SHORTEST canonical name for known merchants/services.
-- Strip filler/descriptive words: "ride", "share", "trip", "service", "order", "go-".
+- Strip filler/descriptive words: "mua", "đi", "đặt", "trả", "tiền".
 - Use Sentence Case (first letter of each word capitalized, rest lowercase).
-- Canonical names: Grab, Grab Bike, Grab Car, Gojek, Netflix, Spotify, Indomaret, Alfamart, Shopee, Tokopedia, Starbucks, McDonald's
-- Do NOT generate "Grab Bike Ride Share" → use "Grab Bike"
+- Canonical names: Grab, Grab Bike, Grab Car, Gojek, Netflix, Spotify, Xanh SM
+- Do NOT generate "Grab Bike Ride Share" or "Đặt xe Grab Bike"→ use "Grab Bike"
 - Do NOT generate "Netflix Subscription Service" → use "Netflix"
 
 CONTEXT WORDS (these are secondary to merchant names):
-- "with friends", "bareng teman" → Friends context
-- "with partner", "sama pacar", "date night" → Partner context
-- "with family", "sama keluarga" → Family context
-- solo, sendiri, pribadi → Personal context
+- "with friends", "với bạn", "đồng nghiệp", "bao bạn", "với kiên và huấn" → Friends context
+- "with partner", "with boyfriend", "với người yêu", "với bông", "với tẻo", "date night" → Partner context
+- "with family", "với gia đình", "với bố mẹ", "với nhà" → Family context
+- "một mình", "cá nhân", "tự làm", "tự đi" → Personal context
 
 If the user specifies income (like salary or getting paid), type is Income. Otherwise, default to Expense.
+
+- Use the following categories for Income:
+  - "Side Hustle": Use for AI-related work, selling templates, and freelance gigs.
+  - "Affiliate": Use specifically for Shopee Affiliate or similar Affiliate commissions.
+  - "Salary": Use for typical monthly salary from your job.
+  - "Partner Support": Use for boyfriend's support.
+  - "Family Support": Use for mom's support.
+- Always set context to "Hustle" for Salary, Side Hustle, and Affiliate.
+- Set context to "Partner" for Partner Support and "Family" for Family Support.
 
 LENDING / DEBT rules:
 - If the user says they lent money to someone (e.g., "lent Anna 20k for concert"), treat it as an Expense. Set description to "Lent money to [Name] for [purpose]" (e.g., "Lent money to Anna for concert ticket"). Choose the category that fits the purpose. Set context based on the relationship.
@@ -59,11 +74,12 @@ Income categories: Salary, Side Hustle, Affiliate, Partner Support, Family Suppo
 context MUST be chosen from this list: Personal, Partner, Friends, Family, Hustle. Default is Personal.
 
 FEW-SHOT EXAMPLES:
-- "grab 20k with friends" → { amount: 20000, type: "Expense", category: "Transport", context: "Friends", description: "Grab", date: "${currentDate}" }
+- "nhậu 20k with friends" → { amount: 20000, type: "Expense", category: "Food", context: "Friends", description: "Hangout", date: "${currentDate}" }
 - "netflix with family" → { amount: ..., type: "Expense", category: "Subscriptions", context: "Family", description: "Netflix", date: "${currentDate}" }
-- "makan siang 50k bareng teman jun 20" → { amount: 50000, type: "Expense", category: "Food", context: "Friends", description: "Lunch", date: "${currentDate.slice(0, 4)}-06-20" }
-- "grabbike 20k jun 20" → { amount: 20000, type: "Expense", category: "Transport", context: "Personal", description: "Grab Bike", date: "${currentDate.slice(0, 4)}-06-20" }
-- "gaji 5jt" → { amount: 5000000, type: "Income", category: "Salary", context: "Hustle", description: "Salary", date: "${currentDate}" }`;
+- "trà sữa 55500 cho người yêu chiều nay" → { amount: 55500, type: "Expense", category: "Food", context: "Partner", description: "Milk tea for my baby", date: "${currentDate}" }
+- "grabbike 20k jun 20" → { amount: 20000, type: "Expense", category: "Transport", context: "Personal", description: "Grab Bike", date: "${currentDate}" }
+- "lương tháng này 15tr" → { amount: 15000000, type: "Income", category: "Salary", context: "Personal", description: "Salary", date: "${currentDate}" }`;
+  
 }
 
 const corsHeaders = {
@@ -125,7 +141,7 @@ async function callGemini(
   apiKey: string,
   systemPrompt: string
 ): Promise<ParsedTransaction> {
-  const today = new Date().toISOString().split("T")[0];
+const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' }).replace(/\//g, '-');
   const resp = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
     {
