@@ -59,7 +59,7 @@ const upcomingPayments = useMemo(() => {
         if (t.type !== 'expense') return false; 
         
         // Match transactions starting from today up to 7 days from now
-        return t.date >= today && t.date <= sevenDaysLater;
+        return t.date > today && t.date <= sevenDaysLater;
       })
       .map((t) => ({
         id: t.id,
