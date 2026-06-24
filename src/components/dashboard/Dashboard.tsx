@@ -83,21 +83,21 @@ const upcomingPayments = useMemo(() => {
   prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
   const prevMonthPrefix = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
 
-  const thisMonthExpense = state.transactions
-    .filter(t => t.date.startsWith(thisMonthPrefix) && t.type === 'expense')
+const thisMonthExpense = state.transactions
+    .filter(t => t.date.startsWith(thisMonthPrefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
     .reduce((s, t) => s + t.amount, 0);
   const prevMonthExpense = state.transactions
-    .filter(t => t.date.startsWith(prevMonthPrefix) && t.type === 'expense')
+    .filter(t => t.date.startsWith(prevMonthPrefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
     .reduce((s, t) => s + t.amount, 0);
   const momChange = prevMonthExpense > 0
     ? Math.round(((thisMonthExpense - prevMonthExpense) / prevMonthExpense) * 100)
     : 0;
 
-  const weeklyBreakdown = useMemo(() => {
+const weeklyBreakdown = useMemo(() => {
     const cats: Record<string, number> = {};
     const weekStrs = weekDays.map(dateToStr);
     state.transactions
-      .filter(t => weekStrs.includes(t.date) && t.type === 'expense')
+      .filter(t => weekStrs.includes(t.date) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
       .forEach(t => { cats[t.category_id] = (cats[t.category_id] || 0) + t.amount; });
     const max = Math.max(1, ...Object.values(cats));
     return Object.entries(cats)
