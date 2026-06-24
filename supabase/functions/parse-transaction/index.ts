@@ -10,17 +10,17 @@ const INCOME_CATEGORIES = [
 ];
 const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Hustle"];
 
-function buildSystemPrompt(currentDate: string): string {
-  return `You are a financial transaction parser. Today's date is ${currentDate}. Extract data from the user's text and return STRICTLY a JSON object with these exact keys: amount (number), type (string: strictly "Expense" or "Income"), category (string), context (string), description (short string), date (string in YYYY-MM-DD format).
+function buildSystemPrompt(today: string): string {
+  return `You are a financial transaction parser. Today's date is ${today}. Extract data from the user's text and return STRICTLY a JSON object with these exact keys: amount (number), type (string: strictly "Expense" or "Income"), category (string), context (string), description (short string), date (string in YYYY-MM-DD format).
 
 Convert shorthand (e.g., 20k = 20000, 10m = 10000000, 15tr = 15000000). Always return a positive amount.
 
 DATE EXTRACTION RULES (critical):
 - Look for any explicit date mention in the input: "jun 20", "June 20", "20/6", "20-6", "next Friday", "yesterday", etc.
-- When you find a date, return it in YYYY-MM-DD format using the current year (${currentDate.slice(0, 4)}) unless a different year is specified.
-- If the user says "yesterday", subtract 1 day from today (${currentDate}).
-- ONLY use today's date (${currentDate}) if absolutely NO date is mentioned anywhere in the input.
-- Example: "grab 20k jun 20" → date: "${currentDate.slice(0, 4)}-06-20"
+- When you find a date, return it in YYYY-MM-DD format using the current year (${today.slice(0, 4)}) unless a different year is specified.
+- If the user says "yesterday", subtract 1 day from today (${today}).
+- ONLY use today's date (${today}) if absolutely NO date is mentioned anywhere in the input.
+- Example: "grab 20k jun 20" → date: "${today.slice(0, 4)}-06-20"
 
 MULTIPLE TRANSACTIONS:
 - If the user provides multiple transactions (e.g., separated by commas, new lines, or "and"), detect all of them.
@@ -74,11 +74,11 @@ Income categories: Salary, Side Hustle, Affiliate, Partner Support, Family Suppo
 context MUST be chosen from this list: Personal, Partner, Friends, Family, Hustle. Default is Personal.
 
 FEW-SHOT EXAMPLES:
-- "nhậu 20k with friends" → { amount: 20000, type: "Expense", category: "Food", context: "Friends", description: "Hangout", date: "${currentDate}" }
-- "netflix with family" → { amount: ..., type: "Expense", category: "Subscriptions", context: "Family", description: "Netflix", date: "${currentDate}" }
-- "trà sữa 55500 cho người yêu chiều nay" → { amount: 55500, type: "Expense", category: "Food", context: "Partner", description: "Milk tea for my baby", date: "${currentDate}" }
-- "grabbike 20k jun 20" → { amount: 20000, type: "Expense", category: "Transport", context: "Personal", description: "Grab Bike", date: "${currentDate}" }
-- "lương tháng này 15tr" → { amount: 15000000, type: "Income", category: "Salary", context: "Personal", description: "Salary", date: "${currentDate}" }`;
+- "nhậu 20k with friends" → { amount: 20000, type: "Expense", category: "Food", context: "Friends", description: "Hangout", date: "${today}" }
+- "netflix with family" → { amount: ..., type: "Expense", category: "Subscriptions", context: "Family", description: "Netflix", date: "${today}" }
+- "trà sữa 55500 cho người yêu chiều nay" → { amount: 55500, type: "Expense", category: "Food", context: "Partner", description: "Milk tea for my baby", date: "${today}" }
+- "grabbike 20k jun 20" → { amount: 20000, type: "Expense", category: "Transport", context: "Personal", description: "Grab Bike", date: "${today}" }
+- "lương tháng này 15tr" → { amount: 15000000, type: "Income", category: "Salary", context: "Personal", description: "Salary", date: "${today}" }`;
   
 }
 
@@ -105,16 +105,17 @@ function isValidDateStr(s: unknown): s is string {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s));
 }
 
-function validate(data: unknown, fallbackDate: string): ParsedTransaction {
-  if (!data || typeof data !== "object") throw new Error("Response is not an object");
-  const d = data as Record<string, unknown>;
-
+function validateSingle(d: Record<string, unknown>, fallbackDate: string): ParsedTransaction {
   const amount = Number(d.amount);
   if (!isFinite(amount) || amount === 0) throw new Error(`Invalid amount: ${d.amount}`);
 
-  if (d.type !== "Expense" && d.type !== "Income") throw new Error(`Invalid type: ${d.type}`);
+  // Allow "Expense", "Income", and "Subscription" types
+  if (d.type !== "Expense" && d.type !== "Income" && d.type !== "Subscription") {
+    throw new Error(`Invalid type: ${d.type}`);
+  }
 
-  const allowedCats = d.type === "Expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  // Subscriptions fall under Expense Categories for category matching
+  const allowedCats = (d.type === "Expense" || d.type === "Subscription") ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
   if (typeof d.category !== "string" || !allowedCats.includes(d.category)) {
     throw new Error(`Invalid category "${d.category}" for type "${d.type}"`);
   }
@@ -136,18 +137,36 @@ function validate(data: unknown, fallbackDate: string): ParsedTransaction {
     context: d.context,
     description: d.description.trim(),
     date,
+    is_coming: false,              // Default value to satisfy TS compiler
+    recurrence_interval: null,     // Default value to satisfy TS compiler
+    debt_partner: null,            // Default value to satisfy TS compiler
   };
+}
+
+function validate(data: unknown, fallbackDate: string): ParsedTransaction | ParsedTransaction[] {
+  if (!data) throw new Error("Response is empty");
+  
+  // If Gemini detected multiple transactions and returned an array
+  if (Array.isArray(data)) {
+    return data.map((item) => {
+      if (typeof item !== "object" || item === null) throw new Error("Array item is not an object");
+      return validateSingle(item as Record<string, unknown>, fallbackDate);
+    });
+  }
+
+  if (typeof data !== "object") throw new Error("Response is not an object");
+  return validateSingle(data as Record<string, unknown>, fallbackDate);
 }
 
 async function callGemini(
   text: string,
   apiKey: string,
-  systemPrompt: string
-): Promise<ParsedTransaction> {
-  const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' }).replace(/\//g, '-');
+  systemPrompt: string  fallbackDate: string // Add fallbackDate here to keep it consistent
+): Promise<ParsedTransaction | ParsedTransaction[]> {
+  const today = fallbackDate;
   
   // Use the 3.1 Flash-Lite model
-  const model = "gemini-2.5-flash-lite";
+  const model = "gemini-3.1-flash-lite";
   
   // Retry logic: try up to 3 times with increasing wait times
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -199,7 +218,7 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 
-  const today = new Date().toISOString().split("T")[0];
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }); // Yields standard YYYY-MM-DD
 
   try {
     const body = await req.json().catch(() => null);
@@ -236,21 +255,13 @@ Deno.serve(async (req: Request) => {
 
       const systemPrompt = buildSystemPrompt(today) + historyNote;
 
-      let lastError = "Unknown error";
-      let resolved: ParsedTransaction | null = null;
-
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-          resolved = await callGemini(text, geminiKey, systemPrompt);
-          break;
-        } catch (err) {
-          lastError = err instanceof Error ? err.message : String(err);
-          console.error(`Gemini attempt ${attempt} failed:`, lastError);
-        }
-      }
-
-      if (!resolved) {
-        console.error("All 3 Gemini attempts failed. Last error:", lastError);
+     let resolved: ParsedTransaction | ParsedTransaction[];
+      try {
+        // callGemini handles its own internal 3-attempt retry logic
+        resolved = await callGemini(text, geminiKey, systemPrompt, today);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error("All Gemini attempts failed. Error:", msg);
         return respond({ error: "Could not safely parse this transaction. Please rephrase." }, 400);
       }
 
@@ -262,21 +273,25 @@ Deno.serve(async (req: Request) => {
       return respond(parsed, 200);
     }
 
-    // ── Insert into Supabase ───────────────────────────────────────────────────
+// ── Insert into Supabase ───────────────────────────────────────────────────
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    // .insert(parsed) naturally accepts both a single object or an array of objects.
+    // Removing '.single()' prevents database errors when inserting arrays.
     const { data, error: dbError } = await supabase
       .from("parsed_transactions")
       .insert(parsed)
-      .select()
-      .single();
+      .select();
 
     if (dbError) throw new Error(`DB insert failed: ${dbError.message}`);
 
-    return respond(data, 201);
+    // If a single object was sent, return the object. If an array, return the array.
+    const responseData = Array.isArray(parsed) ? data : data?.[0];
+
+    return respond(responseData, 201);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Internal server error";
     console.error("parse-transaction error:", msg);
