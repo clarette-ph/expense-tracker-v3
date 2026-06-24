@@ -1,0 +1,345 @@
+import { useState, useMemo } from 'react';
+import { useAppState } from '../../App';
+import type { Transaction } from '../../types';
+import {
+  formatCurrency,
+  formatCurrencyShort,
+  getTodayStr,
+  calculateBalance,
+  calculateDailyIncome,
+  calculateDailyExpense,
+  getWeekDays,
+  dateToStr,
+  formatDate,
+  getUpcomingRecurring,
+} from '../../lib/utils';
+import { getIcon } from '../../lib/icons';
+import TransactionModal from '../transactions/TransactionModal';
+import { Calendar, TrendingDown, AlertTriangle } from 'lucide-react';
+import { useGeminiInsights } from '../../hooks/useGeminiInsights';
+
+export default function Dashboard() {
+  const { state } = useAppState();
+  const [txModalOpen, setTxModalOpen] = useState(false);
+  const [editTx, setEditTx] = useState<Transaction | null>(null);
+
+  const today = getTodayStr();
+  const weekDays = getWeekDays();
+
+  const balance = useMemo(() => calculateBalance(state.transactions), [state.transactions]);
+  const dailyIncome = useMemo(() => calculateDailyIncome(state.transactions, today), [state.transactions, today]);
+  const dailyExpense = useMemo(() => calculateDailyExpense(state.transactions, today), [state.transactions, today]);
+
+  const weeklyData = useMemo(() => weekDays.map(d => {
+    const str = dateToStr(d);
+    return {
+      income: calculateDailyIncome(state.transactions, str),
+      expense: calculateDailyExpense(state.transactions, str),
+    };
+  }), [state.transactions, weekDays]);
+
+  const weekIncome = weeklyData.reduce((s, d) => s + d.income, 0);
+  const weekExpense = weeklyData.reduce((s, d) => s + d.expense, 0);
+
+  const upcomingPayments = useMemo(() => getUpcomingRecurring(state.recurringPayments, 7), [state.recurringPayments]);
+
+  const thisMonthPrefix = today.slice(0, 7);
+  const prevMonthDate = new Date();
+  prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
+  const prevMonthPrefix = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
+
+  const thisMonthExpense = state.transactions
+    .filter(t => t.date.startsWith(thisMonthPrefix) && t.type === 'expense')
+    .reduce((s, t) => s + t.amount, 0);
+  const prevMonthExpense = state.transactions
+    .filter(t => t.date.startsWith(prevMonthPrefix) && t.type === 'expense')
+    .reduce((s, t) => s + t.amount, 0);
+  const momChange = prevMonthExpense > 0
+    ? Math.round(((thisMonthExpense - prevMonthExpense) / prevMonthExpense) * 100)
+    : 0;
+
+  const weeklyBreakdown = useMemo(() => {
+    const cats: Record<string, number> = {};
+    const weekStrs = weekDays.map(dateToStr);
+    state.transactions
+      .filter(t => weekStrs.includes(t.date) && t.type === 'expense')
+      .forEach(t => { cats[t.category_id] = (cats[t.category_id] || 0) + t.amount; });
+    const max = Math.max(1, ...Object.values(cats));
+    return Object.entries(cats)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([catId, amount]) => ({
+        label: state.categories.find(c => c.id === catId)?.name ?? 'Unknown',
+        value: amount,
+        pct: (amount / max) * 100,
+      }));
+  }, [state.transactions, state.categories, weekDays]);
+
+  const getCategoryIcon = (id: string) => {
+    const cat = state.categories.find(c => c.id === id);
+    return cat ? getIcon(cat.icon_name) : getIcon('tag');
+  };
+
+  const { aiEstimate, isEstimateLoading } = useGeminiInsights({ transactions: state.transactions });
+
+  const todayDate = new Date();
+  const dayName = todayDate.toLocaleDateString('en-US', { weekday: 'long' });
+  const dateLabel = todayDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+
+  const openEditTx = (t: Transaction) => { setEditTx(t); setTxModalOpen(true); };
+
+  const recentTxs = useMemo(() =>
+    state.transactions
+      .slice()
+      .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
+      .slice(0, 5),
+    [state.transactions]
+  );
+
+  return (
+    <div className="flex flex-col md:grid md:grid-cols-2 gap-4 px-[18px] pt-[42px] pb-12 md:max-w-5xl md:mx-auto md:w-full">
+      {/* Header */}
+      <div>
+        <h1 className="text-[34px] font-bold tracking-tight text-[#FFFFFF] leading-tight">{dayName}</h1>
+        <p className="text-[14px] text-[#8B8B8B] mt-[2px]">{dateLabel}</p>
+      </div>
+
+      {/* 1. Current Balance */}
+      <div className="rounded-[21px] bg-[#232323] p-[18px] flex flex-col gap-4">
+        <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Current Balance</span>
+        <div className="text-[32px] font-bold text-[#FFFFFF] tracking-tight leading-none">
+          {formatCurrency(balance)}
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          <div className="flex items-center gap-[6px] rounded-[10px] bg-[#D3F5E4] px-3 py-[7px]">
+            <span className="text-[9.5px] font-semibold text-[#1a1a1a] tracking-[0.9px] uppercase">Daily Income</span>
+            <span className="text-[12.5px] font-bold text-[#1a1a1a]">{formatCurrencyShort(dailyIncome)}</span>
+          </div>
+          <div className="flex items-center gap-[6px] rounded-[10px] bg-[#B2A8D6] px-3 py-[7px]">
+            <span className="text-[9.5px] font-semibold text-[#1a1a1a] tracking-[0.9px] uppercase">Daily Expense</span>
+            <span className="text-[12.5px] font-bold text-[#1a1a1a]">{formatCurrencyShort(dailyExpense)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Upcoming Payments */}
+      <div className="rounded-[21px] bg-[#FF613D] p-[18px]">
+        <div className="flex items-center justify-between mb-[18px]">
+          <div className="flex items-center gap-[7px]">
+            <Calendar size={13} className="text-[#1a1a1a]" />
+            <span className="text-[10.5px] font-semibold tracking-[1.05px] text-[#1a1a1a] uppercase">Upcoming Payments</span>
+          </div>
+          <span className="text-[11px] text-[#1a1a1a]/70 font-medium">Next 7 days</span>
+        </div>
+        {upcomingPayments.length > 0 ? (
+          <>
+            <div className="flex flex-col gap-0">
+              {upcomingPayments.map((r, i) => {
+                const daysLeft = Math.ceil(
+                  (new Date(r.next_due_date + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000
+                );
+                return (
+                  <button
+                    key={r.id}
+                    onClick={() => openEditTx({
+                      id: `upcoming-${r.id}`, user_id: r.user_id, created_at: r.created_at,
+                      date: r.next_due_date, type: 'expense', amount: r.amount, description: r.name,
+                      category_id: r.category_id, context_id: r.context_id, is_recurring: true, recurring_id: r.id,
+                    })}
+                    className={`flex w-full items-center justify-between py-3 text-left hover:opacity-75 transition-opacity ${
+                      i !== 0 ? 'border-t border-[#1a1a1a]/20' : ''
+                    }`}
+                  >
+                    <div>
+                      <div className="text-[15px] font-semibold text-[#1a1a1a]">{r.name}</div>
+                      <div className="text-[11px] text-[#1a1a1a]/70 mt-[1px]">
+                        {formatDate(r.next_due_date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
+                      </div>
+                    </div>
+                    <span className="text-[15px] font-bold text-[#1a1a1a]">{formatCurrencyShort(r.amount)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="border-t border-[#1a1a1a]/30 mt-1 pt-[10px] flex items-center justify-between">
+              <span className="text-[10.5px] font-bold tracking-[1px] text-[#1a1a1a] uppercase">
+                {upcomingPayments.length} Total
+              </span>
+              <span className="text-[12px] font-semibold text-[#1a1a1a]">
+                {formatCurrencyShort(upcomingPayments.reduce((s, r) => s + r.amount, 0))}
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="text-[13px] text-[#1a1a1a]/70 py-1">No upcoming payments in the next 7 days</div>
+        )}
+      </div>
+
+      {/* 3. Weekly Snapshot */}
+      <div className="rounded-[21px] p-[18px]" style={{ backgroundColor: '#2A2A2A' }}>
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Weekly Snapshot</span>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+            <path d="M1 10L5 6L8 8L12 3L15 5" stroke="#8B8B8B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </div>
+        <div className="grid grid-cols-2 gap-4 mb-5">
+          <div>
+            <div className="text-[10px] font-semibold tracking-[1px] uppercase mb-[5px]" style={{ color: '#8B8B8B' }}>Earned</div>
+            <div className="text-[20px] font-bold tracking-tight leading-none" style={{ color: '#CFF4D2' }}>{formatCurrencyShort(weekIncome)}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] font-semibold tracking-[1px] uppercase mb-[5px]" style={{ color: '#8B8B8B' }}>Spent</div>
+            <div className="text-[20px] font-bold tracking-tight leading-none" style={{ color: '#AEB4D4' }}>{formatCurrencyShort(weekExpense)}</div>
+          </div>
+        </div>
+        {/* Layered progress bar */}
+        {(() => {
+          const total = weekIncome + weekExpense;
+          const earnedPct = total > 0 ? Math.min((weekIncome / total) * 100, 100) : 0;
+          const capped = earnedPct >= 100;
+          return (
+            <div className="relative flex items-center" style={{ height: 10 }}>
+              {/* Thin background track */}
+              <div className="absolute inset-x-0" style={{ height: 2, backgroundColor: '#AEB4D4', borderRadius: 9999 }} />
+              {/* Thick foreground indicator */}
+              <div
+                className="absolute left-0"
+                style={{
+                  height: 10,
+                  width: `${earnedPct}%`,
+                  backgroundColor: '#D3F5E4',
+                  borderRadius: 9999,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                }}
+              />
+              {/* Cap warning */}
+              {capped && (
+                <div className="absolute right-0 top-1/2 -translate-y-1/2">
+                  <AlertTriangle size={11} style={{ color: '#CFF4D2' }} />
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* 4. Weekly Breakdown — mint */}
+      <div className="rounded-[21px] bg-[#D3F5E4] p-[18px]">
+        <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">Weekly Breakdown</span>
+        <div className="flex flex-col gap-[14px] mt-4">
+          {weeklyBreakdown.length > 0 ? weeklyBreakdown.map((c, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <span className="text-[13.5px] font-semibold text-[#1a1a1a] w-[90px] shrink-0 truncate">{c.label}</span>
+              <div className="flex-1 h-[5px] rounded-full overflow-hidden bg-[#1a1a1a]/10">
+                <div className="h-full rounded-full bg-[#1a1a1a]" style={{ width: `${c.pct}%` }} />
+              </div>
+              <span className="text-[12px] font-bold text-[#1a1a1a] shrink-0 w-10 text-right">{formatCurrencyShort(c.value)}</span>
+            </div>
+          )) : (
+            <div className="text-[13px] text-[#1a1a1a]/50 py-1 text-center">No spending this week</div>
+          )}
+        </div>
+      </div>
+
+      {/* 6. Trend Insights — yellow */}
+      <div className="rounded-[21px] p-[18px]" style={{ backgroundColor: '#E4C334' }}>
+        <span className="text-[10.5px] font-semibold tracking-[1.05px] uppercase" style={{ color: 'rgba(0,0,0,0.5)' }}>Trend Insights</span>
+        <div className="text-[44px] font-bold tracking-tight leading-tight mt-1" style={{ color: '#1a1a1a' }}>
+          {momChange >= 0 ? '+' : ''}{momChange}%
+        </div>
+        <div className="text-[12px] mb-4" style={{ color: 'rgba(0,0,0,0.55)' }}>Compared to last month</div>
+        {/* Horizontal layered bar */}
+        {(() => {
+          const clampedWidth = aiEstimate != null && aiEstimate !== 0
+            ? Math.min(100, (Math.abs(momChange) / Math.abs(aiEstimate)) * 100)
+            : 0;
+          return (
+            <div className="relative w-full" style={{ height: 44 }}>
+              {/* Background track — full width, 29px tall, black 10%, anchored top-left */}
+              <div
+                className="absolute"
+                style={{
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 29,
+                  backgroundColor: 'rgba(0,0,0,0.1)',
+                  borderRadius: 0,
+                }}
+              />
+              {/* Foreground bar — 44px tall, black 100%, anchored top-left, overlaps bg */}
+              <div
+                className="absolute"
+                style={{
+                  top: 0,
+                  left: 0,
+                  height: 44,
+                  width: `${clampedWidth}%`,
+                  backgroundColor: 'rgba(0,0,0,1)',
+                  borderRadius: 0,
+                }}
+              />
+            </div>
+          );
+        })()}
+        <div className="flex justify-between mt-2">
+          <span className="text-[11px] font-bold" style={{ color: '#1a1a1a' }}>
+            {momChange >= 0 ? '+' : ''}{momChange}%
+          </span>
+          <span className="text-[11px] font-medium" style={{ color: 'rgba(0,0,0,0.55)' }}>
+            {isEstimateLoading
+              ? 'Estimating...'
+              : aiEstimate != null
+                ? `Estimated ${aiEstimate >= 0 ? '+' : ''}${Math.round(aiEstimate)}%`
+                : 'Estimated —'
+            }
+          </span>
+        </div>
+      </div>
+
+      {/* 5. Recent Transactions */}
+      <div className="rounded-[21px] bg-[#232323] p-[18px] md:col-span-2">
+        <div className="flex items-center justify-between mb-[18px]">
+          <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Recent Transactions</span>
+          <TrendingDown size={15} className="text-[#8B8B8B]" />
+        </div>
+        <div className="flex flex-col">
+          {recentTxs.map((t, i) => {
+            const Icon = getCategoryIcon(t.category_id);
+            return (
+              <div key={t.id}>
+                <button
+                  onClick={() => openEditTx(t)}
+                  className="flex w-full items-center gap-3 py-[11px] text-left hover:opacity-80 transition-opacity"
+                >
+                  <div className="w-[38px] h-[38px] rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
+                    <Icon size={15} className="text-[#8B8B8B]" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[14px] font-semibold text-[#FFFFFF] truncate leading-snug">{t.description}</div>
+                    <div className="text-[10.5px] text-[#8B8B8B] mt-[1px]">{formatDate(t.date)}</div>
+                  </div>
+                  <span className={`text-[13.5px] font-bold shrink-0 ${t.type === 'income' ? 'text-[#CFF4D2]' : 'text-[#B0A3CB]'}`}>
+                    {formatCurrencyShort(t.amount)}
+                  </span>
+                </button>
+                {i < recentTxs.length - 1 && (
+                  <div className="h-px w-full" style={{ backgroundColor: 'rgba(255,255,255,0.05)' }} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <TransactionModal
+        isOpen={txModalOpen}
+        onClose={() => { setTxModalOpen(false); setEditTx(null); }}
+        transaction={editTx}
+        mode="transaction"
+      />
+    </div>
+  );
+}

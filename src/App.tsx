@@ -1,0 +1,301 @@
+import { useState, useReducer, createContext, useContext, useCallback, useEffect } from 'react';
+import { createClient } from '@supabase/supabase-js';
+import type { Transaction, RecurringPayment, Debt, Category, Context, Tab, BudgetCategory } from './types';
+import { seedRecurring, seedCategories, seedContexts } from './data/mockData';
+import Dashboard from './components/dashboard/Dashboard';
+import Transactions from './components/transactions/Transactions';
+import Reports from './components/reports/Reports';
+import Debts from './components/debts/Debts';
+import FloatingChatBar from './components/shared/FloatingChatBar';
+import { LayoutDashboard, ArrowLeftRight, BarChart3, Users } from 'lucide-react';
+
+// ── Supabase client ────────────────────────────────────────────────────────────
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL as string,
+  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+);
+
+// ── Storage key — bumped to v2 to avoid stale mock data in localStorage ────────
+const STORAGE_KEY = 'finance-app-state-v2';
+
+// ── Refresh context ────────────────────────────────────────────────────────────
+interface RefreshContextType {
+  refreshKey: number;
+  triggerRefresh: () => void;
+}
+
+const RefreshContext = createContext<RefreshContextType | null>(null);
+
+export function useRefresh() {
+  const ctx = useContext(RefreshContext);
+  if (!ctx) throw new Error('useRefresh must be used within App');
+  return ctx;
+}
+
+// ── App state ──────────────────────────────────────────────────────────────────
+interface AppState {
+  transactions: Transaction[];
+  recurringPayments: RecurringPayment[];
+  debts: Debt[];
+  categories: Category[];
+  contexts: Context[];
+  budgetCategories: BudgetCategory[];
+}
+
+const defaultState: AppState = {
+  transactions: [],
+  recurringPayments: seedRecurring,
+  debts: [],
+  categories: seedCategories,
+  contexts: seedContexts,
+  budgetCategories: [],
+};
+
+function loadState(): AppState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        ...defaultState,
+        ...parsed,
+        transactions: [],
+        debts: [],
+        categories: seedCategories,
+        contexts: seedContexts,
+        recurringPayments: seedRecurring,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return defaultState;
+}
+
+function saveState(state: AppState) {
+  try {
+    // Only persist non-Supabase state
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { transactions: _t, debts: _d, ...rest } = state;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
+  } catch {
+    // ignore
+  }
+}
+
+// ── Map a parsed_transactions row to the app Transaction type ──────────────────
+interface SupabaseRow {
+  id: string;
+  amount: number;
+  type: string;
+  category: string;
+  context: string;
+  description: string;
+  created_at: string;
+  date?: string | null;
+}
+
+function mapRow(row: SupabaseRow): Transaction {
+  const cat = seedCategories.find(c => c.name === row.category);
+  const ctx = seedContexts.find(c => c.name === row.context);
+  return {
+    id: row.id,
+    user_id: 'user-001',
+    created_at: row.created_at,
+    date: row.date ?? row.created_at.slice(0, 10),
+    type: row.type.toLowerCase() as 'income' | 'expense',
+    amount: row.amount,
+    description: row.description,
+    category_id: cat?.id ?? (row.type === 'Income' ? 'cat-income-1' : 'cat-exp-1'),
+    context_id: ctx?.id ?? 'ctx-1',
+    is_recurring: false,
+  };
+}
+
+// ── Reducer ────────────────────────────────────────────────────────────────────
+type AppAction =
+  | { type: 'SET_TRANSACTIONS'; payload: Transaction[] }
+  | { type: 'ADD_TRANSACTION'; payload: Transaction }
+  | { type: 'UPDATE_TRANSACTION'; payload: Transaction }
+  | { type: 'DELETE_TRANSACTION'; id: string }
+  | { type: 'SET_RECURRING'; payload: RecurringPayment[] }
+  | { type: 'ADD_RECURRING'; payload: RecurringPayment }
+  | { type: 'UPDATE_RECURRING'; payload: RecurringPayment }
+  | { type: 'DELETE_RECURRING'; id: string }
+  | { type: 'SET_DEBTS'; payload: Debt[] }
+  | { type: 'ADD_DEBT'; payload: Debt }
+  | { type: 'UPDATE_DEBT'; payload: Debt }
+  | { type: 'DELETE_DEBT'; id: string }
+  | { type: 'SET_CATEGORIES'; payload: Category[] }
+  | { type: 'ADD_CATEGORY'; payload: Category }
+  | { type: 'UPDATE_CATEGORY'; payload: Category }
+  | { type: 'DELETE_CATEGORY'; id: string }
+  | { type: 'SET_CONTEXTS'; payload: Context[] }
+  | { type: 'ADD_CONTEXT'; payload: Context }
+  | { type: 'UPDATE_CONTEXT'; payload: Context }
+  | { type: 'DELETE_CONTEXT'; id: string }
+  | { type: 'SET_BUDGET'; payload: BudgetCategory[] };
+
+function appReducer(state: AppState, action: AppAction): AppState {
+  switch (action.type) {
+    case 'SET_TRANSACTIONS':
+      return { ...state, transactions: action.payload };
+    case 'ADD_TRANSACTION':
+      return { ...state, transactions: [action.payload, ...state.transactions] };
+    case 'UPDATE_TRANSACTION':
+      return { ...state, transactions: state.transactions.map(t => t.id === action.payload.id ? action.payload : t) };
+    case 'DELETE_TRANSACTION':
+      return { ...state, transactions: state.transactions.filter(t => t.id !== action.id) };
+    case 'SET_RECURRING':
+      return { ...state, recurringPayments: action.payload };
+    case 'ADD_RECURRING':
+      return { ...state, recurringPayments: [...state.recurringPayments, action.payload] };
+    case 'UPDATE_RECURRING':
+      return { ...state, recurringPayments: state.recurringPayments.map(r => r.id === action.payload.id ? action.payload : r) };
+    case 'DELETE_RECURRING':
+      return { ...state, recurringPayments: state.recurringPayments.filter(r => r.id !== action.id) };
+    case 'SET_DEBTS':
+      return { ...state, debts: action.payload };
+    case 'ADD_DEBT':
+      return { ...state, debts: [action.payload, ...state.debts] };
+    case 'UPDATE_DEBT':
+      return { ...state, debts: state.debts.map(d => d.id === action.payload.id ? action.payload : d) };
+    case 'DELETE_DEBT':
+      return { ...state, debts: state.debts.filter(d => d.id !== action.id) };
+    case 'SET_CATEGORIES':
+      return { ...state, categories: action.payload };
+    case 'ADD_CATEGORY':
+      return { ...state, categories: [...state.categories, action.payload] };
+    case 'UPDATE_CATEGORY':
+      return { ...state, categories: state.categories.map(c => c.id === action.payload.id ? action.payload : c) };
+    case 'DELETE_CATEGORY':
+      return { ...state, categories: state.categories.filter(c => c.id !== action.id) };
+    case 'SET_CONTEXTS':
+      return { ...state, contexts: action.payload };
+    case 'ADD_CONTEXT':
+      return { ...state, contexts: [...state.contexts, action.payload] };
+    case 'UPDATE_CONTEXT':
+      return { ...state, contexts: state.contexts.map(c => c.id === action.payload.id ? action.payload : c) };
+    case 'DELETE_CONTEXT':
+      return { ...state, contexts: state.contexts.filter(c => c.id !== action.id) };
+    case 'SET_BUDGET':
+      return { ...state, budgetCategories: action.payload };
+    default:
+      return state;
+  }
+}
+
+// ── App context ────────────────────────────────────────────────────────────────
+interface AppContextType {
+  state: AppState;
+  dispatch: React.Dispatch<AppAction>;
+}
+
+const AppContext = createContext<AppContextType | null>(null);
+
+export function useAppState() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useAppState must be used within AppProvider');
+  return ctx;
+}
+
+// ── Nav ────────────────────────────────────────────────────────────────────────
+const navItems: { tab: Tab; label: string; icon: React.ReactNode }[] = [
+  { tab: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
+  { tab: 'transactions', label: 'Transactions', icon: <ArrowLeftRight size={18} /> },
+  { tab: 'reports', label: 'Reports', icon: <BarChart3 size={18} /> },
+  { tab: 'debts', label: 'Debts', icon: <Users size={18} /> },
+];
+
+// ── Root component ─────────────────────────────────────────────────────────────
+export default function App() {
+  const [state, dispatch] = useReducer(appReducer, loadState());
+  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const triggerRefresh = useCallback(() => setRefreshKey(k => k + 1), []);
+
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  // Re-fetch from Supabase whenever refreshKey increments (including on mount)
+  useEffect(() => {
+    supabase
+      .from('parsed_transactions')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Supabase fetch error:', error.message);
+          return;
+        }
+        if (data) {
+          dispatch({ type: 'SET_TRANSACTIONS', payload: (data as SupabaseRow[]).map(mapRow) });
+        }
+      });
+  }, [refreshKey]);
+
+  const renderTab = useCallback(() => {
+    switch (activeTab) {
+      case 'dashboard':    return <Dashboard />;
+      case 'transactions': return <Transactions />;
+      case 'reports':      return <Reports />;
+      case 'debts':        return <Debts />;
+      default:             return <Dashboard />;
+    }
+  }, [activeTab]);
+
+  return (
+    <RefreshContext.Provider value={{ refreshKey, triggerRefresh }}>
+      <AppContext.Provider value={{ state, dispatch }}>
+        <div className="min-h-screen bg-[#181818] text-[#FFFFFF] font-sans antialiased">
+          {/* Desktop nav */}
+          <nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-[#181818]/90 backdrop-blur-md border-b border-[#333333]">
+            <div className="text-sm font-semibold tracking-tight text-[#FFFFFF]">Finance</div>
+            <div className="flex items-center gap-1">
+              {navItems.map(item => (
+                <button
+                  key={item.tab}
+                  onClick={() => setActiveTab(item.tab)}
+                  className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all ${
+                    activeTab === item.tab
+                      ? 'bg-[#B2A8D6] text-[#000000]'
+                      : 'text-[#8B8B8B] hover:text-[#FFFFFF]'
+                  }`}
+                >
+                  {item.icon}
+                  <span className="hidden lg:inline tracking-wider">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          {/* Mobile bottom nav */}
+          <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] py-2 px-2">
+            {navItems.map(item => (
+              <button
+                key={item.tab}
+                onClick={() => setActiveTab(item.tab)}
+                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all ${
+                  activeTab === item.tab
+                    ? 'bg-[#B2A8D6] text-[#000000]'
+                    : 'text-[#8B8B8B]'
+                }`}
+              >
+                {item.icon}
+                <span className="text-[9px] font-medium tracking-wider">{item.label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <main className="p-4 md:p-8 pb-24 md:pb-8 max-w-6xl mx-auto">
+            {renderTab()}
+          </main>
+
+          <FloatingChatBar />
+        </div>
+      </AppContext.Provider>
+    </RefreshContext.Provider>
+  );
+}
