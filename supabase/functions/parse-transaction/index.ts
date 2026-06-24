@@ -11,16 +11,16 @@ const INCOME_CATEGORIES = [
 const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Hustle"];
 
 function buildSystemPrompt(currentDate: string): string {
-  return `You are a financial transaction parser. Today's date is ${currentDate}. Extract data from the user's text and return STRICTLY a JSON object with these exact keys: amount (number), type (string: strictly "Expense" or "Income"), category (string), context (string), description (short string), date (string in DD-MM-YYYY format).
+  return `You are a financial transaction parser. Today's date is ${currentDate}. Extract data from the user's text and return STRICTLY a JSON object with these exact keys: amount (number), type (string: strictly "Expense" or "Income"), category (string), context (string), description (short string), date (string in YYYY-MM-DD format).
 
 Convert shorthand (e.g., 20k = 20000, 10m = 10000000, 15tr = 15000000). Always return a positive amount.
 
 DATE EXTRACTION RULES (critical):
 - Look for any explicit date mention in the input: "jun 20", "June 20", "20/6", "20-6", "next Friday", "yesterday", etc.
-- When you find a date, return it in DD-MM-YYYY format using the current year (${currentDate.slice(0, 4)}) unless a different year is specified.
+- When you find a date, return it in YYYY-MM-DD format using the current year (${currentDate.slice(0, 4)}) unless a different year is specified.
 - If the user says "yesterday", subtract 1 day from today (${currentDate}).
 - ONLY use today's date (${currentDate}) if absolutely NO date is mentioned anywhere in the input.
-- Example: "grab 20k jun 20" → date: "20-06-${currentDate.slice(0, 4)}"
+- Example: "grab 20k jun 20" → date: "${currentDate.slice(0, 4)}-06-20"
 
 MULTIPLE TRANSACTIONS:
 - If the user provides multiple transactions (e.g., separated by commas, new lines, or "and"), detect all of them.
