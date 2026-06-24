@@ -147,13 +147,19 @@ try {
     }
   };
 
-  useEffect(() => {
+ useEffect(() => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     if (retryTimerRef.current) {
       clearTimeout(retryTimerRef.current);
       retryTimerRef.current = null;
     }
     retriesRef.current = 0;
+
+    // 🛑 FIX: If we already have the text and we aren't explicitly resetting, 
+    // do not schedule another heavy API call.
+    if (financialHealthText || isFinancialHealthLoading) {
+      return;
+    }
 
     debounceTimerRef.current = setTimeout(() => {
       runInsights(txRef.current);
@@ -162,7 +168,4 @@ try {
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
-  }, [transactions]);
-
-  return { financialHealthText, financialHealthError, isFinancialHealthLoading, aiEstimate, isEstimateLoading };
-}
+  }, [transactions, financialHealthText, isFinancialHealthLoading]); // Added dependencies for the safety check
