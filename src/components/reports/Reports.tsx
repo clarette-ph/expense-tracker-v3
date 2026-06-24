@@ -61,14 +61,14 @@ export default function Reports() {
     });
   }, []);
 
-  // ── Financial Summary ──────────────────────────────────────────────────────
+// ── Financial Summary ──────────────────────────────────────────────────────
   const summaryData = useMemo(() => {
     const prefix = summaryPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
     const income = state.transactions
-      .filter(t => t.date.startsWith(prefix) && t.type === 'income')
+      .filter(t => t.date.startsWith(prefix) && t.type === 'income' && !t.debt_partner) // <-- Added !t.debt_partner
       .reduce((s, t) => s + t.amount, 0);
     const expense = state.transactions
-      .filter(t => t.date.startsWith(prefix) && t.type === 'expense')
+      .filter(t => t.date.startsWith(prefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
       .reduce((s, t) => s + t.amount, 0);
     return { income, expense };
   }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
