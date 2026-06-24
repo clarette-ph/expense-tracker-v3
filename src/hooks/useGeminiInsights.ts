@@ -152,3 +152,4 @@ try {
 
   return { financialHealthText, financialHealthError, isFinancialHealthLoading, aiEstimate, isEstimateLoading };
 }
+}
