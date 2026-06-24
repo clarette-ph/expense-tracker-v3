@@ -107,7 +107,7 @@ if (savedReport && savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)
 try {
       // 1. Fetch the text report first
       const healthRaw = await callGeminiWithTimeout(
-        `You are a financial advisor. Based on the following transactions for this month, write a single clinical sentence of financial advice in under 35 words. Be direct and objective. Do not use filler phrases.\n\nTransactions: ${JSON.stringify(currentMonthTxs.map(t => ({ type: t.type, amount: t.amount, category: t.category_id, description: t.description, date: t.date })))}`
+        `You are a financial advisor. Based on the following transactions for this month, write a single clinical sentence of financial advice in under 35 words. Be direct and objective. Do not use filler phrases. Simplify large amounts like '9,083,428' into '9M' or '9 million'. Use plain, simple English. Avoid complex jargon or flowery adjectives. Use a direct, objective, and strictly professional tone of voice. \n\nTransactions: ${JSON.stringify(currentMonthTxs.map(t => ({ type: t.type, amount: t.amount, category: t.category_id, description: t.description, date: t.date })))}`
       );
 
       // 2. Pause for 1.5 seconds to clear Google's concurrency filter
