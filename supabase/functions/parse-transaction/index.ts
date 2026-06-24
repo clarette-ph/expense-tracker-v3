@@ -10,76 +10,35 @@ const INCOME_CATEGORIES = [
 ];
 const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Hustle"];
 
-function buildSystemPrompt(today: string): string {
-  return `You are a financial transaction parser. Today's date is ${today}. Extract data from the user's text and return STRICTLY a JSON object with these exact keys: amount (number), type (string: strictly "Expense" or "Income"), category (string), context (string), description (short string), date (string in YYYY-MM-DD format).
+function buildSystemPrompt(): string {
+  return `You are a financial transaction parser. Extract data from the user's input and return STRICTLY a JSON object (or JSON array of objects if multiple transactions are detected) matching this TypeScript interface:
 
-Convert shorthand (e.g., 20k = 20000, 10m = 10000000, 15tr = 15000000). Always return a positive amount.
+interface ParsedTransaction {
+  amount: number;                  // Number. Can be NEGATIVE for debt settlements. Otherwise positive.
+  type: "Expense" | "Income" | "Subscription";
+  category: string;                // Must match allowed lists below.
+  context: string;                 // Personal, Partner, Friends, Family, Hustle
+  description: string;             // Sentence Case, short, canonical merchant/purpose name.
+  date: string;                    // YYYY-MM-DD
+  is_coming: boolean;              // True if the date parsed is in the future relative to "Today's date".
+  recurrence_interval: string | null; // "daily" | "weekly" | "monthly" | "yearly" | "custom_X" (where X is number of days) or null.
+  debt_partner: string | null;     // Name of the person if lent, borrowed, or settling debt.
+}
 
-DATE EXTRACTION RULES (critical):
-- Look for any explicit date mention in the input: "jun 20", "June 20", "20/6", "20-6", "next Friday", "yesterday", etc.
-- When you find a date, return it in YYYY-MM-DD format using the current year (${today.slice(0, 4)}) unless a different year is specified.
-- If the user says "yesterday", subtract 1 day from today (${today}).
-- ONLY use today's date (${today}) if absolutely NO date is mentioned anywhere in the input.
-- Example: "grab 20k jun 20" → date: "${today.slice(0, 4)}-06-20"
+CORE PARSING RULES:
+1. SHORTHAND: Convert shorthand (20k = 20000, 15tr = 15000000).
+2. UPCOMING / FUTURE PAYMENTS: If the transaction date parsed is in the future relative to "Today's date", set "is_coming" to true.
+3. SUBSCRIPTIONS: Set type to "Subscription". Map "recurrence_interval" (e.g. "every month" -> "monthly", "every 22 days" -> "custom_22").
+4. DEBTS & LENDING:
+   - If user lent money (e.g., "lent Anna 20k"): type "Expense", debt_partner "Anna", amount is positive.
+   - If user borrowed money (e.g., "borrowed 50k from Tom"): type "Expense", debt_partner "Tom", amount is positive.
+   - DEBT SETTLEMENTS (Repayments): If someone pays back money, or the user repays a debt (e.g., "Anna paid me back 20k" or "repaid Tom 50k"), this balances out the ledger. Log the amount as a NEGATIVE number (e.g., -20000 or -50000). Set debt_partner accordingly.
 
-MULTIPLE TRANSACTIONS:
-- If the user provides multiple transactions (e.g., separated by commas, new lines, or "and"), detect all of them.
-- In this case, return a JSON ARRAY of objects instead of a single object. 
-- Ensure each item in the array follows the same format requirements as a single transaction.
+CATEGORIES:
+- Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings.
+- Income categories: Salary, Side Hustle, Affiliate, Partner Support, Family Support.
 
-MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS override context words like "with friends"):
-- grab, grabcar, grabbike, gojek, gocar, xanh sm, bebike, becar, taki, xe ôm → Transport
-- grab food, shopeefood, befood, kfc, phở, bún, cơm, pizza, cafe, coffee, trà sữa, matcha latte, ăn trưa, ăn tối, lunch, dinner, brunch → Food
-- winmart, vinmart, kmarket, supermarket, circle k, gs25, siêu thị, chợ, 7 11, 7/11 → Groceries
-- netflix, spotify, youtube premium, disney+, disneyplus, hbo, prime video, apple tv, vieon, fptplay, mubi → Subscriptions
-- cellphones, shopee, lazada, thế giới di động, tgdd, fpt shop → Gadgets (if item is electronic)
-- steam, game, mobile legend, liên quân, pubg, wuthering waves, genshin impact, board game, free fire, xbox, playstation, ps, game, lunite subscription → Leisure
-- pharmacity, long châu, nhà thuốc, bệnh viện, phòng khám, bác sĩ, nha khoa, tiền thuốc, hospital → Health
-- cắt tóc, gội đầu, shampoo, body wash, salon, nail, spa, mỹ phẩm, skincare, haircut, body care, hair care → Personal Care
-- makeup, eyeliner, foundation, cushion, nail curler, nail extension, mascara, chì kẻ mày, son → Beauty
-
-TITLE STANDARDIZATION RULES (critical):
-- Use the SHORTEST canonical name for known merchants/services.
-- Strip filler/descriptive words: "mua", "đi", "đặt", "trả", "tiền".
-- Use Sentence Case (first letter of each word capitalized, rest lowercase).
-- Canonical names: Grab, Grab Bike, Grab Car, Gojek, Netflix, Spotify, Xanh SM
-- Do NOT generate "Grab Bike Ride Share" or "Đặt xe Grab Bike"→ use "Grab Bike"
-- Do NOT generate "Netflix Subscription Service" → use "Netflix"
-
-CONTEXT WORDS (these are secondary to merchant names):
-- "with friends", "với bạn", "đồng nghiệp", "bao bạn", "với kiên và huấn" → Friends context
-- "with partner", "with boyfriend", "với người yêu", "với bông", "với tẻo", "date night" → Partner context
-- "with family", "với gia đình", "với bố mẹ", "với nhà" → Family context
-- "một mình", "cá nhân", "tự làm", "tự đi" → Personal context
-
-If the user specifies income (like salary or getting paid), type is Income. Otherwise, default to Expense.
-
-- Use the following categories for Income:
-  - "Side Hustle": Use for AI-related work, selling templates, and freelance gigs.
-  - "Affiliate": Use specifically for Shopee Affiliate or similar Affiliate commissions.
-  - "Salary": Use for typical monthly salary from your job.
-  - "Partner Support": Use for boyfriend's support.
-  - "Family Support": Use for mom's support.
-- Always set context to "Hustle" for Salary, Side Hustle, and Affiliate.
-- Set context to "Partner" for Partner Support and "Family" for Family Support.
-
-LENDING / DEBT rules:
-- If the user says they lent money to someone (e.g., "lent Anna 20k for concert"), treat it as an Expense. Set description to "Lent money to [Name] for [purpose]" (e.g., "Lent money to Anna for concert ticket"). Choose the category that fits the purpose. Set context based on the relationship.
-- If the user says they borrowed money from someone, treat it as an Expense. Set description to "Borrowed from [Name] for [purpose]".
-
-category MUST be chosen from this list:
-Expense categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings.
-Income categories: Salary, Side Hustle, Affiliate, Partner Support, Family Support.
-
-context MUST be chosen from this list: Personal, Partner, Friends, Family, Hustle. Default is Personal.
-
-FEW-SHOT EXAMPLES:
-- "nhậu 20k with friends" → { amount: 20000, type: "Expense", category: "Food", context: "Friends", description: "Hangout", date: "${today}" }
-- "netflix with family" → { amount: ..., type: "Expense", category: "Subscriptions", context: "Family", description: "Netflix", date: "${today}" }
-- "trà sữa 55500 cho người yêu chiều nay" → { amount: 55500, type: "Expense", category: "Food", context: "Partner", description: "Milk tea for my baby", date: "${today}" }
-- "grabbike 20k jun 20" → { amount: 20000, type: "Expense", category: "Transport", context: "Personal", description: "Grab Bike", date: "${today}" }
-- "lương tháng này 15tr" → { amount: 15000000, type: "Income", category: "Salary", context: "Personal", description: "Salary", date: "${today}" }`;
-  
+CONTEXT: Personal, Partner, Friends, Family, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.`;
 }
 
 const corsHeaders = {
@@ -105,16 +64,18 @@ function isValidDateStr(s: unknown): s is string {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s));
 }
 
-function validateSingle(d: Record<string, unknown>, fallbackDate: string): ParsedTransaction {
+function validateSingle(item: unknown, fallbackDate: string): ParsedTransaction {
+  if (!item || typeof item !== "object") throw new Error("Item is not an object");
+  const d = item as Record<string, unknown>;
+
   const amount = Number(d.amount);
+  // Allow negative numbers for debt settlements, but prevent NaN or exactly 0
   if (!isFinite(amount) || amount === 0) throw new Error(`Invalid amount: ${d.amount}`);
 
-  // Allow "Expense", "Income", and "Subscription" types
   if (d.type !== "Expense" && d.type !== "Income" && d.type !== "Subscription") {
     throw new Error(`Invalid type: ${d.type}`);
   }
 
-  // Subscriptions fall under Expense Categories for category matching
   const allowedCats = (d.type === "Expense" || d.type === "Subscription") ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
   if (typeof d.category !== "string" || !allowedCats.includes(d.category)) {
     throw new Error(`Invalid category "${d.category}" for type "${d.type}"`);
@@ -130,6 +91,15 @@ function validateSingle(d: Record<string, unknown>, fallbackDate: string): Parse
 
   const date = isValidDateStr(d.date) ? d.date : fallbackDate;
 
+  // Validate recurrence_interval format if present
+  let recurrence_interval = null;
+  if (typeof d.recurrence_interval === "string") {
+    const r = d.recurrence_interval.toLowerCase();
+    if (["daily", "weekly", "monthly", "yearly"].includes(r) || r.startsWith("custom_")) {
+      recurrence_interval = r;
+    }
+  }
+
   return {
     amount,
     type: d.type,
@@ -137,9 +107,9 @@ function validateSingle(d: Record<string, unknown>, fallbackDate: string): Parse
     context: d.context,
     description: d.description.trim(),
     date,
-    is_coming: false,              // Default value to satisfy TS compiler
-    recurrence_interval: null,     // Default value to satisfy TS compiler
-    debt_partner: null,            // Default value to satisfy TS compiler
+    is_coming: Boolean(d.is_coming),
+    recurrence_interval,
+    debt_partner: typeof d.debt_partner === "string" ? d.debt_partner.trim() : null
   };
 }
 
@@ -235,7 +205,7 @@ const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Mi
     };
 
     // ── Resolve parsed data ────────────────────────────────────────────────────
-    let parsed: ParsedTransaction;
+let parsed: ParsedTransaction | ParsedTransaction[];
 
     if (overrides) {
       parsed = validate(overrides, today);
@@ -243,29 +213,34 @@ const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Mi
       const geminiKey = Deno.env.get("GEMINI_API_KEY");
       if (!geminiKey) return respond({ error: "GEMINI_API_KEY not configured" }, 500);
 
-      // Build prompt with recent transaction history for context
+      // Keep recent transactions limited to save additional tokens
       let historyNote = "";
       if (recentTransactions && recentTransactions.length > 0) {
         const examples = recentTransactions
-          .slice(0, 30)
+          .slice(0, 10)
           .map((t) => `"${t.description}" → ${t.category} (${t.type})`)
           .join("; ");
-        historyNote = `\n\nRECENT USER TRANSACTIONS FOR CONTEXT (use these to maintain consistency in categories and descriptions):\n${examples}`;
+        historyNote = `\nRecent logged transactions for style consistency: ${examples}`;
       }
 
-      const systemPrompt = buildSystemPrompt(today) + historyNote;
+      // 1. System Prompt is completely static (allowing Google to cache it)
+      const systemPrompt = buildSystemPrompt();
 
-     let resolved: ParsedTransaction | ParsedTransaction[];
+      // 2. Dynamic information is passed in the user payload
+      const userPayload = `
+Today's Date: ${today}
+${historyNote}
+
+User Input to Parse: "${text}"
+`;
+
       try {
-        // callGemini handles its own internal 3-attempt retry logic
-        resolved = await callGemini(text, geminiKey, systemPrompt, today);
+        parsed = await callGemini(userPayload, geminiKey, systemPrompt, today);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        console.error("All Gemini attempts failed. Error:", msg);
+        console.error("Gemini failed:", msg);
         return respond({ error: "Could not safely parse this transaction. Please rephrase." }, 400);
       }
-
-      parsed = resolved;
     }
 
     // ── Dry run — return parsed data without inserting ─────────────────────────
