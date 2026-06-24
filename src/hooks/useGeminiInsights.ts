@@ -132,6 +132,7 @@ try {
       setIsEstimateLoading(false);
       setFinancialHealthError('Failed to load financial health report. Please try again.');
     }
+  }
 
   useEffect(() => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
@@ -151,5 +152,4 @@ try {
   }, [transactions]);
 
   return { financialHealthText, financialHealthError, isFinancialHealthLoading, aiEstimate, isEstimateLoading };
-}
 }
