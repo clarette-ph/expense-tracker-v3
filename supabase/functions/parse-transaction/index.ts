@@ -149,7 +149,8 @@ function validate(data: unknown, fallbackDate: string): ParsedTransaction | Pars
 async function callGemini(
   text: string,
   apiKey: string,
-  systemPrompt: string  fallbackDate: string // Add fallbackDate here to keep it consistent
+  systemPrompt: string,
+  fallbackDate: string // Add fallbackDate here to keep it consistent
 ): Promise<ParsedTransaction | ParsedTransaction[]> {
   const today = fallbackDate;
   
