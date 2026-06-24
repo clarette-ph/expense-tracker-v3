@@ -115,6 +115,48 @@ function mapRow(row: SupabaseRow): Transaction {
   };
 }
 
+function mapTransactionToDebt(row: any): Debt {
+  const cat = seedCategories.find(c => c.name === row.category);
+  const ctx = seedContexts.find(c => c.name === row.context);
+  
+  const desc = (row.description || '').toLowerCase();
+  
+  // 1. Determine direction based on common description keywords
+  let direction: 'owed_to_me' | 'i_owe' = 'owed_to_me';
+  if (
+    desc.includes('borrow') || 
+    desc.includes('borrowed') || 
+    desc.includes('i owe') || 
+    desc.includes('repay') || 
+    desc.includes('pay back')
+  ) {
+    direction = 'i_owe';
+  } else if (
+    desc.includes('lent') || 
+    desc.includes('lend') || 
+    desc.includes('owe me')
+  ) {
+    direction = 'owed_to_me';
+  }
+
+  // 2. Check if the debt has been settled (e.g. negative amount or "paid back" in description)
+  const is_settled = row.amount < 0 || desc.includes('paid back') || desc.includes('settled') || desc.includes('repaid');
+
+  return {
+    id: row.id,
+    user_id: 'user-001',
+    created_at: row.created_at,
+    person_name: row.debt_partner,
+    amount: Math.abs(row.amount), // Debt values are typically stored as positive numbers
+    direction,
+    description: row.description,
+    category_id: cat?.id ?? 'cat-exp-12', // Default to Gifts category
+    context_id: ctx?.id ?? 'ctx-1',
+    is_settled,
+    settled_at: is_settled ? row.created_at : undefined,
+  };
+}
+
 // ── Reducer ────────────────────────────────────────────────────────────────────
 type AppAction =
   | { type: 'SET_TRANSACTIONS'; payload: Transaction[] }
@@ -224,7 +266,7 @@ export default function App() {
 
 // Re-fetch from Supabase whenever refreshKey increments (including on mount)
   useEffect(() => {
-    // 1. Fetch normal transactions
+    // 1. Fetch normal transactions and dynamically extract debts
     supabase
       .from('parsed_transactions')
       .select('*')
@@ -235,7 +277,13 @@ export default function App() {
           return;
         }
         if (data) {
+          // A. Dispatch standard transactions
           dispatch({ type: 'SET_TRANSACTIONS', payload: (data as SupabaseRow[]).map(mapRow) });
+
+          // B. Filter on the fly for rows that have a debt partner, map them, and dispatch to debts tab
+          const rawDebts = data.filter((row: any) => row.debt_partner && row.debt_partner.trim() !== '');
+          const mappedDebts = rawDebts.map(mapTransactionToDebt);
+          dispatch({ type: 'SET_DEBTS', payload: mappedDebts });
         }
       });
 
@@ -249,7 +297,7 @@ export default function App() {
           return;
         }
         if (data) {
-          dispatch({ type: 'SET_RECURRING', payload: data });
+          dispatch({ type: 'SET_RECURRING', payload: data.map(mapRecurringRow) });
         }
       });
   }, [refreshKey]);
