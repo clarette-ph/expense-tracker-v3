@@ -141,33 +141,57 @@ async function callGemini(
   apiKey: string,
   systemPrompt: string
 ): Promise<ParsedTransaction> {
-const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' }).replace(/\//g, '-');
-  const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text }] }],
-        generationConfig: { responseMimeType: "application/json" },
-      }),
-    }
-  );
+  const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' }).replace(/\//g, '-');
+  
+  // Define the models to try
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  let lastError = "";
 
-  if (!resp.ok) {
-    const errBody = await resp.text().catch(() => "");
-    throw new Error(`Gemini ${resp.status}: ${errBody.slice(0, 120)}`);
+  for (const model of models) {
+    try {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text }] }],
+            generationConfig: { responseMimeType: "application/json" },
+          }),
+        }
+      );
+
+      if (resp.status === 429) {
+        console.warn(`Model ${model} hit rate limit (429). Falling back...`);
+        lastError = "Rate limit hit";
+        continue; // Try the next model in the list
+      }
+
+      if (!resp.ok) {
+        const errBody = await resp.text().catch(() => "");
+        throw new Error(`Gemini ${resp.status}: ${errBody.slice(0, 120)}`);
+      }
+
+      // Success path
+      const geminiData = await resp.json();
+      const raw: string = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      const jsonStr = raw
+        .replace(/^```json\s*/i, "")
+        .replace(/^```\s*/i, "")
+        .replace(/\s*```$/, "")
+        .trim();
+        
+      return validate(JSON.parse(jsonStr), today);
+      
+    } catch (err: any) {
+      console.error(`Error with ${model}: ${err.message}`);
+      lastError = err.message;
+    }
   }
 
-  const geminiData = await resp.json();
-  const raw: string = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-  const jsonStr = raw
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
-  return validate(JSON.parse(jsonStr), today);
+  // If we reach here, both models failed
+  throw new Error(`All models failed. Last error: ${lastError}`);
 }
 
 Deno.serve(async (req: Request) => {
