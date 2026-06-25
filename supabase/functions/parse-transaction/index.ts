@@ -38,7 +38,16 @@ CATEGORIES:
 - Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings.
 - Income categories: Salary, Side Hustle, Affiliate, Partner Support, Family Support.
 
-CONTEXT: Personal, Partner, Friends, Family, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.`;
+CONTEXT: Personal, Partner, Friends, Family, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
+
+ TITLE STANDARDIZATION RULES (critical):
+- Use the SHORTEST canonical name for known merchants/services, but PRESERVE specific trip details if mentioned.
+- Strip filler/descriptive words: "mua", "đi", "đặt", "trả", "tiền", "xe".
+- Use Title Case (capitalize the first letter of each major word, e.g. "Grab Bike", "Grab Car").
+- Canonical names: Grab Bike, Grab Car, Gojek, Netflix, Spotify, Xanh SM
+- If the user mentions "grab" and trip details (e.g. "grab work to home"), always paraphrase it to include the capitalized brand: "Grab Bike [details]" or "Grab Car [details]" (e.g., "Grab Bike work to home").
+- Do NOT generate "Grab Bike Ride Share" or "Đặt xe Grab Bike" → use "Grab Bike"
+- Do NOT generate "Netflix Subscription Service" → use "Netflix"`;
 }
 
 const corsHeaders = {
