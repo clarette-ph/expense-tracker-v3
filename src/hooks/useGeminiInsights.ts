@@ -133,7 +133,7 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
         Analyze the following transactions for this month. 
         Find the user's biggest spending category or any notable patterns (like high food spending, multiple subscriptions, or outstanding debts).
         
-        Write a single highly engaging, punchy sentence (under 40 words) that seamlessly merges a clever, fun financial quote or sarcastic insight with their ACTUAL transaction data. 
+        Write a single highly engaging, punchy sentence (under 45 words) that seamlessly merges a clever, fun financial quote or sarcastic insight with their ACTUAL transaction data. 
         
         Example style:
         - "Your subscription list is currently longer than your sleep schedule (150k on Netflix this week). Time to audit."
