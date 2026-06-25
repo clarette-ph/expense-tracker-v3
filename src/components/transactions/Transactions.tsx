@@ -259,7 +259,7 @@ export default function Transactions() {
                     </span>
                   </button>
                   {i < Math.min(upcomingRecurring.length, 5) - 1 && (
-                    <div className="mt-3 h-px w-full bg-black/30" />
+                    <div className="mt-3 h-px w-full bg-[#000]" />
                   )}
                 </div>
               );
@@ -270,7 +270,7 @@ export default function Transactions() {
               );
               return (
                 <div key={t.id}>
-                  {(upcomingRecurring.length > 0 || i > 0) && <div className="mt-3 h-px w-full bg-black/30" />}
+                  {(upcomingRecurring.length > 0 || i > 0) && <div className="mt-3 h-px w-full bg-[#000]" />}
                   <button
                     onClick={() => openEditTransaction(t)}
                     className="flex w-full items-start justify-between gap-4 text-left hover:opacity-80 transition-opacity mt-3"
