@@ -30,13 +30,18 @@ export default function Transactions() {
 
   const today = getTodayStr();
 
-  const filteredTransactions = useMemo(() => {
+const filteredTransactions = useMemo(() => {
     let list = [...state.transactions];
+
+    // Filter out future-dated transactions so they only stay in the upcoming payments block
+    list = list.filter((t) => t.date <= today);
+
     if (filterType === 'Income') list = list.filter((t) => t.type === 'income');
     if (filterType === 'Expense') list = list.filter((t) => t.type === 'expense');
     if (selectedCategories.size > 0) list = list.filter((t) => selectedCategories.has(t.category_id));
+    
     return list.sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
-  }, [state.transactions, filterType, selectedCategories]);
+  }, [state.transactions, filterType, selectedCategories, today]); // Added 'today' to the dependency array
 
   const groupedByDay = useMemo(() => {
     const groups: Record<string, Transaction[]> = {};
