@@ -182,7 +182,7 @@ const weeklyBreakdown = useMemo(() => {
                       category_id: r.category_id, context_id: r.context_id, is_recurring: true, recurring_id: r.id,
                     })}
                     className={`flex w-full items-center justify-between py-3 text-left hover:opacity-75 transition-opacity ${
-                      i !== 0 ? 'border-t border-[#1a1a1a]/20' : ''
+                      i !== 0 ? 'border-t border-[#000000]' : ''
                     }`}
                   >
                     <div>
