@@ -118,18 +118,38 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
           ? transaction.id.replace('upcoming-', '') 
           : transaction.id;
 
-        // Update existing transaction in Supabase
-        const { error } = await supabase
-          .from('parsed_transactions')
-          .update({
-            amount: numAmount,
-            type: type === 'income' ? 'Income' : 'Expense',
-            category: catName,
-            context: ctxName,
-            description: description.trim(),
-            date,
-          })
-          .eq('id', cleanId); // ✅ Updates using the clean database ID!
+// Clean up the ID by removing any frontend "upcoming-" prefix
+        const cleanId = transaction.id.startsWith('upcoming-') 
+          ? transaction.id.replace('upcoming-', '') 
+          : transaction.id;
+
+        let error;
+
+        // Auto-route based on whether the transaction is recurring or a standard transaction
+        if (transaction.is_recurring) {
+          const { error: err } = await supabase
+            .from('recurring_payments')
+            .update({
+              name: description.trim(),
+              amount: numAmount,
+              next_due_date: date,
+            })
+            .eq('id', cleanId);
+          error = err;
+        } else {
+          const { error: err } = await supabase
+            .from('parsed_transactions')
+            .update({
+              amount: numAmount,
+              type: type === 'income' ? 'Income' : 'Expense',
+              category: catName,
+              context: ctxName,
+              description: description.trim(),
+              date,
+            })
+            .eq('id', cleanId);
+          error = err;
+        }
         if (error) {
           console.error('Supabase update error:', error.message);
           setSaveError('Failed to update transaction.');
@@ -203,16 +223,38 @@ const handleDeleteTransaction = async () => {
       : transaction.id;
 
     try {
-      const { error } = await supabase
-        .from('parsed_transactions')
-        .delete()
-        .eq('id', cleanId); // ✅ Deletes using the clean database ID!
+      let error;
+
+      if (transaction.is_recurring) {
+        // Delete the subscription from the recurring_payments table
+        const { error: err } = await supabase
+          .from('recurring_payments')
+          .delete()
+          .eq('id', cleanId);
+        error = err;
+        
+        if (!error) {
+          dispatch({ type: 'DELETE_RECURRING', id: cleanId });
+        }
+      } else {
+        // Delete the transaction from the parsed_transactions table
+        const { error: err } = await supabase
+          .from('parsed_transactions')
+          .delete()
+          .eq('id', cleanId);
+        error = err;
+
+        if (!error) {
+          dispatch({ type: 'DELETE_TRANSACTION', id: cleanId });
+        }
+      }
+
       if (error) {
         console.error('Supabase delete error:', error.message);
         setSaveError('Failed to delete transaction.');
         return;
       }
-      dispatch({ type: 'DELETE_TRANSACTION', id: cleanId }); // ✅ Updates React state correctly!
+
       handleClose();
     } catch (err) {
       console.error('Delete transaction error:', err);
