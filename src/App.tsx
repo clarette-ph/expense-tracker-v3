@@ -281,6 +281,22 @@ export default function App() {
     saveState(state);
   }, [state]);
 
+// ── Keyboard Detection on Mobile ──────────────────────────────────────────────
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.visualViewport) {
+        // If the visual viewport height shrinks significantly below the screen height,
+        // it means the virtual keyboard is open [1.3.1].
+        setIsKeyboardOpen(window.visualViewport.height < window.innerHeight * 0.85);
+      }
+    };
+    
+    window.visualViewport?.addEventListener('resize', handleResize);
+    return () => window.visualViewport?.removeEventListener('resize', handleResize);
+  }, []);
+  
 // Re-fetch from Supabase whenever refreshKey increments (including on mount)
   useEffect(() => {
     // 1. Fetch normal transactions (which now includes the debt_partner mapping)
@@ -348,8 +364,10 @@ export default function App() {
             </div>
           </nav>
 
-          {/* Mobile bottom nav */}
-          <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] py-2 px-2">
+{/* Mobile bottom nav */}
+          <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 items-center justify-around bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] py-2 px-2 ${
+            isKeyboardOpen ? 'hidden' : 'flex' // <-- Dynamic hide/show check
+          }`}>
             {navItems.map(item => (
               <button
                 key={item.tab}
