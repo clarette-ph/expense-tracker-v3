@@ -32,7 +32,7 @@ export default function BrutalistToggle({
           type="button"
           onClick={() => onChange(true)}
           className={`flex-1 px-4 py-2 text-xs font-semibold rounded-xl transition-all ${
-            checked ? 'bg-[#978DAC] text-[#000000]' : 'text-[#666666] hover:text-[#FFFFFF]'
+            checked ? 'bg-[#D3F5E4] text-[#000000]' : 'text-[#666666] hover:text-[#FFFFFF]'
           }`}
         >
           {options[1]}
