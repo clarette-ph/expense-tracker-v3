@@ -113,6 +113,11 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
 
     try {
       if (transaction) {
+        // Clean up the ID by removing any frontend "upcoming-" prefix
+        const cleanId = transaction.id.startsWith('upcoming-') 
+          ? transaction.id.replace('upcoming-', '') 
+          : transaction.id;
+
         // Update existing transaction in Supabase
         const { error } = await supabase
           .from('parsed_transactions')
@@ -124,7 +129,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
             description: description.trim(),
             date,
           })
-          .eq('id', transaction.id);
+          .eq('id', cleanId); // ✅ Updates using the clean database ID!
         if (error) {
           console.error('Supabase update error:', error.message);
           setSaveError('Failed to update transaction.');
@@ -187,21 +192,27 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
     handleClose();
   };
 
-  const handleDeleteTransaction = async () => {
+const handleDeleteTransaction = async () => {
     if (!transaction) return;
     setSaveError(null);
     setIsSaving(true);
+
+    // Clean up the ID by removing any frontend "upcoming-" prefix
+    const cleanId = transaction.id.startsWith('upcoming-') 
+      ? transaction.id.replace('upcoming-', '') 
+      : transaction.id;
+
     try {
       const { error } = await supabase
         .from('parsed_transactions')
         .delete()
-        .eq('id', transaction.id);
+        .eq('id', cleanId); // ✅ Deletes using the clean database ID!
       if (error) {
         console.error('Supabase delete error:', error.message);
         setSaveError('Failed to delete transaction.');
         return;
       }
-      dispatch({ type: 'DELETE_TRANSACTION', id: transaction.id });
+      dispatch({ type: 'DELETE_TRANSACTION', id: cleanId }); // ✅ Updates React state correctly!
       handleClose();
     } catch (err) {
       console.error('Delete transaction error:', err);
