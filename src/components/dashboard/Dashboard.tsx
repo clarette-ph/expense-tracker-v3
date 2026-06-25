@@ -196,7 +196,7 @@ const weeklyBreakdown = useMemo(() => {
                 );
               })}
             </div>
-            <div className="border-t border-[#1a1a1a]/30 mt-1 pt-[10px] flex items-center justify-between">
+            <div className="border-t border-[#000000] mt-1 pt-[10px] flex items-center justify-between">
               <span className="text-[10.5px] font-bold tracking-[1px] text-[#1a1a1a] uppercase">
                 {upcomingPayments.length} Total
               </span>
