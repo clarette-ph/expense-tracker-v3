@@ -295,7 +295,6 @@ const { error } = await supabase
   };
 
 // Settle a debt
-  // Settle a debt
   const handleSettle = async (record: DebtRecord) => {
     setSettling(record.id);
     const catName = getCategoryName(record.category_id);
@@ -324,6 +323,45 @@ const { error } = await supabase
       else console.error('Settle failed:', await res.json());
     } catch (err) {
       console.error('Settlement error:', err);
+    } finally {
+      setSettling(null);
+    }
+  };
+
+  // Undo a debt settlement (Deletes the negative repayment transaction)
+  const handleUnsettle = async (record: DebtRecord) => {
+    setSettling(record.id);
+
+    // Find the negative settlement transaction matching this person in state.transactions
+    const settlementTx = state.transactions.find(
+      (t) =>
+        t.type === 'expense' &&
+        t.amount < 0 &&
+        settledPerson(t.description) === record.personName.toLowerCase()
+    );
+
+    if (!settlementTx) {
+      console.error('Could not find the settlement transaction to undo.');
+      setSettling(null);
+      return;
+    }
+
+    try {
+      // Delete the settlement transaction from Supabase
+      const { error } = await supabase
+        .from('parsed_transactions')
+        .delete()
+        .eq('id', settlementTx.id);
+
+      if (error) {
+        console.error('Supabase delete settlement error:', error.message);
+        return;
+      }
+
+      // Refresh the UI to reflect that the debt is active again
+      triggerRefresh();
+    } catch (err) {
+      console.error('Unsettlement error:', err);
     } finally {
       setSettling(null);
     }
@@ -374,10 +412,16 @@ const { error } = await supabase
             <Check size={15} className="text-[#1a1a1a]" />
           </button>
         )}
-        {isSettled && (
-          <div className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-[#333333]">
-            <Check size={15} className="text-[#8B8B8B]" />
-          </div>
+       {isSettled && (
+          <button
+            onClick={() => handleUnsettle(d)}
+            disabled={isSettlingThis}
+            className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-[#333333] transition-all hover:bg-[#FF613D]/20 hover:border-[#FF613D] group border border-transparent disabled:opacity-40"
+            title="Undo settlement"
+          >
+            <Check size={15} className="text-[#8B8B8B] group-hover:hidden" />
+            <span className="hidden group-hover:inline text-[9px] font-bold text-[#FF613D] uppercase">Undo</span>
+          </button>
         )}
       </div>
     );
