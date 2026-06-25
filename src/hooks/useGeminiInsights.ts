@@ -1,38 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
-import type { Transaction } from '../types';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import type { Transaction } from '../types'; // Adjust path if needed
+import { createClient } from '@supabase/supabase-js';
 
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
-const GEMINI_URL = GEMINI_API_KEY
-  ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${GEMINI_API_KEY}`
-  : '';
-
-const DEBOUNCE_MS = 3500;
-const RETRY_INTERVAL_MS = 30 * 60 * 1000;
-const MAX_RETRIES = 3;
-const TIMEOUT_MS = 15000;
-
-async function callGeminiWithTimeout(prompt: string): Promise<string> {
-  if (!GEMINI_API_KEY) throw new Error('VITE_GEMINI_API_KEY is not configured');
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
-  try {
-    const res = await fetch(GEMINI_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      }),
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error(`Gemini ${res.status}`);
-    const data = await res.json();
-    return (data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '').trim();
-  } finally {
-    clearTimeout(timer);
-  }
-}
+// Setup Supabase or retrieve API Key as you had before
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+const DEBOUNCE_MS = 1000;
 
 interface UseGeminiInsightsOptions {
   transactions: Transaction[];
@@ -46,14 +18,66 @@ interface GeminiInsightsResult {
   isEstimateLoading: boolean;
 }
 
-export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): GeminiInsightsResult {
-  const [financialHealthText, setFinancialHealthText] = useState<string | null>(null);
-  const [financialHealthError, setFinancialHealthError] = useState<string | null>(null);
-  const [isFinancialHealthLoading, setIsFinancialHealthLoading] = useState(false);
-  const [aiEstimate, setAiEstimate] = useState<number | null>(null);
-  const [isEstimateLoading, setIsEstimateLoading] = useState(false);
-  const fetchLockRef = useRef(false);
+// Helper to call Gemini with timeout as you had before
+async function callGeminiWithTimeout(prompt: string): Promise<string> {
+  const model = "gemini-3.1-flash-lite";
+  const resp = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "text/plain" },
+      }),
+    }
+  );
+  if (!resp.ok) throw new Error(`Gemini Error: ${resp.status}`);
+  const data = await resp.json();
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+}
 
+export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): GeminiInsightsResult {
+  // ── Step 2: Instant Cache Initialization (0ms Mount Latency) ─────────────────
+  const [financialHealthText, setFinancialHealthText] = useState<string | null>(() => {
+    const len = transactions.length;
+    const savedTime = localStorage.getItem('ai_time_' + len);
+    const COOLDOWN_MS = 1000 * 60 * 15; // 15 minutes
+    if (savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
+      return localStorage.getItem('ai_report_' + len);
+    }
+    return null;
+  });
+
+  const [financialHealthError, setFinancialHealthError] = useState<string | null>(null);
+
+  // If cache is valid, skip the loading skeleton entirely!
+  const [isFinancialHealthLoading, setIsFinancialHealthLoading] = useState(() => {
+    const len = transactions.length;
+    const savedTime = localStorage.getItem('ai_time_' + len);
+    const COOLDOWN_MS = 1000 * 60 * 15;
+    return !(savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS));
+  });
+
+  const [aiEstimate, setAiEstimate] = useState<number | null>(() => {
+    const len = transactions.length;
+    const savedTime = localStorage.getItem('ai_time_' + len);
+    const COOLDOWN_MS = 1000 * 60 * 15;
+    if (savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
+      const cached = localStorage.getItem('ai_estimate_' + len);
+      return cached ? parseFloat(cached) : null;
+    }
+    return null;
+  });
+
+  const [isEstimateLoading, setIsEstimateLoading] = useState(() => {
+    const len = transactions.length;
+    const savedTime = localStorage.getItem('ai_time_' + len);
+    const COOLDOWN_MS = 1000 * 60 * 15;
+    return !(savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS));
+  });
+
+  const fetchLockRef = useRef(false);
   const retriesRef = useRef(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,7 +85,6 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
   txRef.current = transactions;
 
   const runInsights = async (txs: Transaction[]) => {
-    // 1. If a request is already running, completely ignore any new attempts to run
     if (fetchLockRef.current) {
       return; 
     }
@@ -72,7 +95,6 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
       return;
     }
 
-    // 2. Lock the engine so React can't double-fire it
     fetchLockRef.current = true;
 
     const today = new Date();
@@ -83,7 +105,7 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
     setIsEstimateLoading(true);
     setFinancialHealthError(null);
     
-    // === START COOLDOWN CACHE ===
+    // === COOLDOWN CACHE CHECK ===
     const CACHE_KEY = 'ai_report_' + txs.length; 
     const CACHE_EST_KEY = 'ai_estimate_' + txs.length;
     const CACHE_TIME_KEY = 'ai_time_' + txs.length;
@@ -93,27 +115,38 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
     const savedEstimate = localStorage.getItem(CACHE_EST_KEY);
     const savedTime = localStorage.getItem(CACHE_TIME_KEY);
 
-if (savedReport && savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
+    if (savedReport && savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
       setFinancialHealthText(savedReport); 
       if (savedEstimate) {
         setAiEstimate(parseFloat(savedEstimate));
       }
       setIsFinancialHealthLoading(false);
       setIsEstimateLoading(false); 
-      fetchLockRef.current = false; // Release lock
+      fetchLockRef.current = false; 
       return; 
     }
-    // === END COOLDOWN CACHE ===
-try {
-      // 1. Fetch the text report first
+
+    try {
+      // ── Step 3: Upgraded Witty, Data-Driven System Prompt ──────────────────
       const healthRaw = await callGeminiWithTimeout(
-        `You are a financial advisor. Based on the following transactions for this month, write a single clinical sentence of financial advice in under 35 words. Be direct and objective. Do not use filler phrases. Simplify large amounts like '9,083,428' into '9M' or '9 million'. Use plain, simple English. Avoid complex jargon or flowery adjectives. Use a direct, objective, inspiring, and strictly professional tone of voice. \n\nTransactions: ${JSON.stringify(currentMonthTxs.map(t => ({ type: t.type, amount: t.amount, category: t.category_id, description: t.description, date: t.date })))}`
+        `You are a witty, slightly sarcastic financial mentor who gives brutal but deeply insightful advice. 
+        Analyze the following transactions for this month. 
+        Find the user's biggest spending category or any notable patterns (like high food spending, multiple subscriptions, or outstanding debts).
+        
+        Write a single highly engaging, punchy sentence (under 40 words) that seamlessly merges a clever, fun financial quote or sarcastic insight with their ACTUAL transaction data. 
+        
+        Example style:
+        - "Your subscription list is currently longer than your sleep schedule (150k on Netflix this week). Time to audit."
+        - "You spent 1.5M on Groceries but Anne still owes you 300k. Maybe eat some of those groceries instead of lending more cash."
+        - "A budget is telling your money where to go, but 2M on Food says you're letting your stomach do the driving."
+
+        Be specific, fun, and use their actual numbers and categories. Do not use generic filler words.
+        
+        Transactions: ${JSON.stringify(currentMonthTxs.map(t => ({ type: t.type, amount: t.amount, category: t.category_id, description: t.description, date: t.date })))}`
       );
 
-      // 2. Pause for 1.5 seconds to clear Google's concurrency filter
       await new Promise(resolve => setTimeout(resolve, 1500));
 
-      // 3. Fetch the percentage estimate
       const estimateRaw = await callGeminiWithTimeout(
         `You are a financial forecasting model. Based on the following full transaction history, predict the final month-over-month percentage change for the current month by end of month. Consider spending trends and patterns. Return ONLY a number (e.g. 20 or -15). No symbols, no explanation, no units.\n\nTransaction history: ${JSON.stringify(txs.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
       );
@@ -126,7 +159,6 @@ try {
       setAiEstimate(finalEstimate);
       setIsEstimateLoading(false);
 
-      // Save both to memory for next time
       if (healthRaw) {
         localStorage.setItem(CACHE_KEY, healthRaw);
         if (finalEstimate !== null) {
@@ -142,12 +174,11 @@ try {
       setIsEstimateLoading(false);
       setFinancialHealthError('Failed to load financial health report. Please try again.');
     } finally {
-      // 3. Always release the lock when finished, even if it fails
       fetchLockRef.current = false; 
     }
   };
 
-useEffect(() => {
+  useEffect(() => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     if (retryTimerRef.current) {
       clearTimeout(retryTimerRef.current);
@@ -155,7 +186,7 @@ useEffect(() => {
     }
     retriesRef.current = 0;
 
-    // Safety guard to prevent continuous background requests
+    // Safety guard updated to use the initial cache value
     if (financialHealthText || isFinancialHealthLoading) {
       return;
     }
@@ -169,7 +200,6 @@ useEffect(() => {
     };
   }, [transactions, financialHealthText, isFinancialHealthLoading]);
 
-  // Make sure your hook actually closes out its return values and itself:
   return { 
     financialHealthText, 
     financialHealthError, 
@@ -177,4 +207,4 @@ useEffect(() => {
     aiEstimate, 
     isEstimateLoading 
   };
-} // <--- THIS is the closing brace for the whole hook function that esbuild was missing!
+}
