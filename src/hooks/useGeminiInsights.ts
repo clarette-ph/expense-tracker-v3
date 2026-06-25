@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { Transaction } from '../types'; // Adjust path if needed
 import { createClient } from '@supabase/supabase-js';
+import { seedCategories } from '../data/mockData';
 
 // Setup Supabase or retrieve API Key as you had before
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
