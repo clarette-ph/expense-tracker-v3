@@ -243,19 +243,10 @@ const filteredTransactions = useMemo(() => {
             );
             return (
               <div key={r.id} className="flex flex-col">
-                <button
-                  onClick={() => {
-                    setEditTransaction({
-                      id: `upcoming-${r.id}`, user_id: r.user_id, created_at: r.created_at,
-                      date: r.next_due_date, type: 'expense', amount: r.amount,
-                      description: r.name, category_id: r.category_id, context_id: r.context_id,
-                      is_recurring: true, recurring_id: r.id,
-                    });
-                    setModalMode('transaction');
-                    setModalOpen(true);
-                  }}
-                  className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity"
-                >
+               <button
+                    onClick={() => openEditRecurring(r)} // <-- Opens the correct subscriptions editor modal directly!
+                    className="flex w-full items-start justify-between gap-4 text-left hover:opacity-80 transition-opacity"
+                  >
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-black">{r.name}</div>
                     <div className="text-[11px] font-normal tracking-[0.55px] text-black/70 mt-[1px]">
