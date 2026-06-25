@@ -22,8 +22,8 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
-      # 2. Deploy the identical code to YOUR FRIEND'S Supabase project
+      # 2. Deploy the identical code to YOUR FRIEND's second Supabase project
       - name: Deploy to Friend's Supabase
         run: supabase functions deploy parse-transaction --project-ref ${{ secrets.FRIEND_SUPABASE_PROJECT_ID }}
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.FRIEND_SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }} # Reuses your own master token!
