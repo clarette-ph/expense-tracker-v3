@@ -36,6 +36,10 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [contextId, setContextId] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  // Declare once at the top level of the component (with null-safety guards)
+  const cleanId = transaction?.id?.startsWith('upcoming-') 
+    ? transaction.id.replace('upcoming-', '') 
+    : transaction?.id;
 
   const [recName, setRecName] = useState('');
   const [recAmount, setRecAmount] = useState('');
@@ -114,11 +118,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
     try {
       if (transaction) {
         // Clean up the ID by removing any frontend "upcoming-" prefix
-        const cleanId = transaction.id.startsWith('upcoming-') 
-          ? transaction.id.replace('upcoming-', '') 
-          : transaction.id;
-
-// Clean up the ID by removing any frontend "upcoming-" prefix
         const cleanId = transaction.id.startsWith('upcoming-') 
           ? transaction.id.replace('upcoming-', '') 
           : transaction.id;
@@ -216,11 +215,6 @@ const handleDeleteTransaction = async () => {
     if (!transaction) return;
     setSaveError(null);
     setIsSaving(true);
-
-    // Clean up the ID by removing any frontend "upcoming-" prefix
-    const cleanId = transaction.id.startsWith('upcoming-') 
-      ? transaction.id.replace('upcoming-', '') 
-      : transaction.id;
 
     try {
       let error;
