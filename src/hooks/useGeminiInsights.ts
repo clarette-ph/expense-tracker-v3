@@ -178,6 +178,10 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
     }
   };
 
+// Keep track of whether we have fetched during this mount session
+  const hasFetchedRef = useRef(false);
+  const prevCountRef = useRef(transactions.length);
+
   useEffect(() => {
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     if (retryTimerRef.current) {
@@ -186,19 +190,36 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
     }
     retriesRef.current = 0;
 
-    // Safety guard updated to use the initial cache value
-    if (financialHealthText || isFinancialHealthLoading) {
+    // 1. If the user added or deleted a transaction, invalidate the cache and force-re-fetch
+    if (transactions.length !== prevCountRef.current) {
+      prevCountRef.current = transactions.length;
+      hasFetchedRef.current = true;
+      
+      // Reset state to force a fresh load
+      setFinancialHealthText(null);
+      setAiEstimate(null);
+      setIsFinancialHealthLoading(true);
+      setIsEstimateLoading(true);
+      
+      runInsights(transactions);
       return;
     }
 
+    // 2. If we already fetched or if we successfully loaded a valid cache on startup, skip
+    if (hasFetchedRef.current || financialHealthText) {
+      return;
+    }
+
+    // 3. Otherwise, queue up the AI fetch
     debounceTimerRef.current = setTimeout(() => {
+      hasFetchedRef.current = true;
       runInsights(txRef.current);
     }, DEBOUNCE_MS);
 
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
-  }, [transactions, financialHealthText, isFinancialHealthLoading]);
+  }, [transactions, financialHealthText]); // Removed isFinancialHealthLoading to prevent blocking
 
   return { 
     financialHealthText, 
