@@ -309,6 +309,7 @@ export default function Transactions() {
         </div>
       </div>
     </div>
+</div>
 
       {/* Transaction history groups */}
       <div className="px-[17px] pt-3.5 pb-4 flex flex-col gap-[7px]">
