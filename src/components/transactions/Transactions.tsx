@@ -216,94 +216,102 @@ const filteredTransactions = useMemo(() => {
     </div>
 
 {/* Upcoming — red-orange */}
-    <div className="w-full rounded-[21px] bg-[#FF613D] p-[18px] pb-[16px]">
-      <div className="flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-[14px]">
-          <div className="flex items-center gap-[7px]">
-            <Clock size={14} className="text-black" />
-            <span className="text-[10.5px] font-semibold tracking-[1.05px] text-black uppercase">
-              Upcoming
+        <div className="w-full rounded-[21px] bg-[#FF613D] p-[18px] pb-[16px]">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-[14px]">
+            <div className="flex items-center gap-[7px]">
+              <Clock size={14} className="text-black" />
+              <span className="text-[10.5px] font-semibold tracking-[1.05px] text-black uppercase">
+                Upcoming
+              </span>
+            </div>
+            <button
+              onClick={openAddTransaction}
+              aria-label="Add upcoming"
+              className="text-black/70 hover:text-black transition-colors"
+            >
+              <Plus size={14} />
+            </button>
+          </div>
+
+          {/* Items */}
+          <div className="flex flex-col">
+            {upcomingRecurring.slice(0, 5).map((r, i) => {
+              const daysLeft = Math.ceil(
+                (new Date(r.next_due_date + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000
+              );
+              return (
+                <div key={r.id} className="flex flex-col">
+                  <button
+                    onClick={() => {
+                      setEditTransaction({
+                        id: `upcoming-${r.id}`, user_id: r.user_id, created_at: r.created_at,
+                        date: r.next_due_date, type: 'expense', amount: r.amount,
+                        description: r.name, category_id: r.category_id, context_id: r.context_id,
+                        is_recurring: true, recurring_id: r.id,
+                      });
+                      setModalMode('transaction');
+                      setModalOpen(true);
+                    }}
+                    className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity" // Added py-[10px] and centered items
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-black">{r.name}</div>
+                      <div className="text-[11px] font-normal tracking-[0.55px] text-black/70 mt-[1px]">
+                        {formatDate(r.next_due_date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
+                      </div>
+                    </div>
+                    <span className="text-[15.8px] font-bold text-black">
+                      {formatCurrencyShort(r.amount)}
+                    </span>
+                  </button>
+                  {i < Math.min(upcomingRecurring.length, 5) - 1 && (
+                    <div className="h-px w-full bg-[#000]" />
+                  )}
+                </div>
+              );
+            })}
+            {upcomingTxs.slice(0, 5).map((t, i) => {
+              const daysLeft = Math.ceil(
+                (new Date(t.date + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000
+              );
+              return (
+                <div key={t.id} className="flex flex-col">
+                  {(upcomingRecurring.length > 0 || i > 0) && (
+                    <div className="h-px w-full bg-[#000]" />
+                  )}
+                  <button
+                    onClick={() => openEditTransaction(t)}
+                    className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity" // Added py-[10px] and removed mt-3
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-black">{t.description}</div>
+                      <div className="text-[11px] font-normal tracking-[0.55px] text-black/70 mt-[1px]">
+                        {formatDate(t.date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
+                      </div>
+                    </div>
+                    <span className="text-[15.8px] font-bold text-black">
+                      {formatCurrencyShort(t.amount)}
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+            {upcomingRecurring.length === 0 && upcomingTxs.length === 0 && (
+              <div className="text-sm text-black/70 py-[10px]">No upcoming payments</div>
+            )}
+          </div>
+
+          {/* Footer (Merged Divider into a Border for Perfect Spacing) */}
+          <div className="mt-[2px] border-t border-black pt-[12px] flex items-center justify-between">
+            <span className="text-[10.5px] font-bold tracking-[1px] text-black uppercase">
+              {upcomingRecurring.length + upcomingTxs.length} Total
+            </span>
+            <span className="text-[12.2px] font-normal text-black">
+              {formatCurrencyShort(upcomingTotal)}
             </span>
           </div>
-          <button
-            onClick={openAddTransaction}
-            aria-label="Add upcoming"
-            className="text-black/70 hover:text-black transition-colors"
-          >
-            <Plus size={14} />
-          </button>
         </div>
-
-        {/* Items */}
-        <div className="flex flex-col">
-          {upcomingRecurring.slice(0, 5).map((r, i) => {
-            const daysLeft = Math.ceil(
-              (new Date(r.next_due_date + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000
-            );
-            return (
-              <div key={r.id} className="flex flex-col">
-               <button
-                    onClick={() => openEditRecurring(r)} // <-- Opens the correct subscriptions editor modal directly!
-                    className="flex w-full items-start justify-between gap-4 text-left hover:opacity-80 transition-opacity"
-                  >
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-black">{r.name}</div>
-                    <div className="text-[11px] font-normal tracking-[0.55px] text-black/70 mt-[1px]">
-                      {formatDate(r.next_due_date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
-                    </div>
-                  </div>
-                  <span className="text-[15px] font-bold text-black">
-                    {formatCurrencyShort(r.amount)}
-                  </span>
-                </button>
-                {i < Math.min(upcomingRecurring.length, 5) - 1 && (
-                  <div className="h-px w-full bg-black" />
-                )}
-              </div>
-            );
-          })}
-          {upcomingTxs.slice(0, 5).map((t, i) => {
-            const daysLeft = Math.ceil(
-              (new Date(t.date + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000
-            );
-            return (
-              <div key={t.id} className="flex flex-col">
-                {(upcomingRecurring.length > 0 || i > 0) && (
-                  <div className="h-px w-full bg-black" />
-                )}
-                <button
-                  onClick={() => openEditTransaction(t)}
-                  className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-black">{t.description}</div>
-                    <div className="text-[11px] font-normal tracking-[0.55px] text-black/70 mt-[1px]">
-                      {formatDate(t.date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
-                    </div>
-                  </div>
-                  <span className="text-[15px] font-bold text-black">
-                    {formatCurrencyShort(t.amount)}
-                  </span>
-                </button>
-              </div>
-            );
-          })}
-          {upcomingRecurring.length === 0 && upcomingTxs.length === 0 && (
-            <div className="text-sm text-black/70 py-[10px]">No upcoming payments</div>
-          )}
-        </div>
-
-        {/* Footer (Merged Divider into a Border for Perfect Spacing) */}
-        <div className="mt-[2px] border-t border-black pt-[12px] flex items-center justify-between">
-          <span className="text-[10.5px] font-bold tracking-[1px] text-black uppercase">
-            {upcomingRecurring.length + upcomingTxs.length} Total
-          </span>
-          <span className="text-[12.2px] font-normal text-black">
-            {formatCurrencyShort(upcomingTotal)}
-          </span>
-        </div>
-      </div>
     </div>
 </div>
 
