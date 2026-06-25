@@ -142,7 +142,17 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
 
         Be specific, fun, and use their actual numbers and categories. Do not use generic filler words.
         
-        Transactions: ${JSON.stringify(currentMonthTxs.map(t => ({ type: t.type, amount: t.amount, category: t.category_id, description: t.description, date: t.date })))}`
+Transactions: ${JSON.stringify(currentMonthTxs.map(t => {
+          // Resolve the category ID into a readable name so Gemini understands the context
+          const catName = seedCategories.find(c => c.id === t.category_id)?.name || 'Expense';
+          return { 
+            type: t.type, 
+            amount: t.amount, 
+            category: catName, // Sends "Transport" instead of "cat-exp-1"
+            description: t.description, 
+            date: t.date 
+          };
+        }))}`
       );
 
       await new Promise(resolve => setTimeout(resolve, 1500));
