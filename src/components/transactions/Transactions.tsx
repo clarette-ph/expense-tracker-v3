@@ -311,7 +311,6 @@ const filteredTransactions = useMemo(() => {
               {formatCurrencyShort(upcomingTotal)}
             </span>
           </div>
-        </div>
     </div>
 </div>
 
