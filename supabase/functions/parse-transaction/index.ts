@@ -277,19 +277,14 @@ User Input to Parse: "${text}"
     // Dynamic routing helper for single parsed entries
     async function insertParsedTransaction(p: ParsedTransaction) {
       if (p.type === "Subscription") {
-        // 1. Resolve text category (e.g. "Subscriptions") into its database UUID
-        const { data: catData } = await supabase
-          .from("categories")
-          .select("id")
-          .eq("name", p.category)
-          .maybeSingle();
+        // 1+2. Resolve category and context lookup in parallel to cut database latency in half
+        const [catRes, ctxRes] = await Promise.all([
+          supabase.from("categories").select("id").eq("name", p.category).maybeSingle(),
+          supabase.from("contexts").select("id").eq("name", p.context).maybeSingle()
+        ]);
 
-        // 2. Resolve text context (e.g. "Personal") into its database UUID
-        const { data: ctxData } = await supabase
-          .from("contexts")
-          .select("id")
-          .eq("name", p.context)
-          .maybeSingle();
+        const catData = catRes.data;
+        const ctxData = ctxRes.data;
 
         // 3. Build recurring payment record matching your seedRecurring structure
         const recurringPayload = {
