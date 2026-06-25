@@ -26,9 +26,9 @@ interface ParsedTransaction {
 }
 
 CORE PARSING RULES:
-1. SHORTHAND: Convert shorthand (20k = 20000, 15tr = 15000000).
+1. SHORTHAND: Convert shorthand (20k = 20000, 15,2tr = 15200000, 10.5m = 10500000).
 2. UPCOMING / FUTURE PAYMENTS: If the transaction date parsed is in the future relative to "Today's date", set "is_coming" to true.
-3. SUBSCRIPTIONS: Set type to "Subscription". Map "recurrence_interval" (e.g. "every month" -> "monthly", "every 22 days" -> "custom_22").
+3. SUBSCRIPTIONS: Set type to "Subscription". Map "recurrence_interval" (e.g. "every month" -> "monthly", "every 22 days" -> "custom_22", "every 3 months" -> "custom_90").
 4. DEBTS & LENDING:
    - If user lent money (e.g., "lent Anna 20k"): type "Expense", debt_partner "Anna", amount is positive.
    - If user borrowed money (e.g., "borrowed 50k from Tom"): type "Expense", debt_partner "Tom", amount is positive.
@@ -39,6 +39,23 @@ CATEGORIES:
 - Income categories: Salary, Side Hustle, Affiliate, Partner Support, Family Support.
 
 CONTEXT: Personal, Partner, Friends, Family, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
+
+MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS override context words like "with friends"):
+- grab, grabcar, grabbike, gojek, gocar, xanh sm, bebike, becar, taki, xe ôm → Transport
+- grab food, shopeefood, befood, kfc, phở, bún, cơm, pizza, cafe, coffee, trà sữa, matcha latte, ăn trưa, ăn tối, lunch, dinner, brunch → Food
+- winmart, vinmart, kmarket, supermarket, circle k, gs25, siêu thị, chợ, 7 11, 7/11 → Groceries
+- netflix, spotify, youtube premium, disney+, disneyplus, hbo, prime video, apple tv, vieon, fptplay, mubi → Subscriptions
+- cellphones, shopee, lazada, thế giới di động, tgdd, fpt shop → Gadgets (if item is electronic)
+- steam, game, mobile legend, liên quân, pubg, wuthering waves, genshin impact, board game, free fire, xbox, playstation, ps, game, lunite subscription → Leisure
+- pharmacity, long châu, nhà thuốc, bệnh viện, phòng khám, bác sĩ, nha khoa, tiền thuốc, hospital → Health
+- cắt tóc, gội đầu, shampoo, body wash, salon, nail, spa, mỹ phẩm, skincare, haircut, body care, hair care → Personal Care
+- makeup, eyeliner, foundation, cushion, nail curler, nail extension, mascara, chì kẻ mày, son → Beauty
+
+CONTEXT WORDS (these are secondary to merchant names):
+- "with friends", "với bạn", "đồng nghiệp", "bao bạn", "với kiên và huấn" → Friends context
+- "with partner", "with boyfriend", "với người yêu", "với bông", "với tẻo", "date night" → Partner context
+- "with family", "với gia đình", "với bố mẹ", "với nhà" → Family context
+- "một mình", "cá nhân", "tự làm", "tự đi" → Personal context
 
  TITLE STANDARDIZATION RULES (critical):
 - Use the SHORTEST canonical name for known merchants/services, but PRESERVE specific trip details if mentioned.
