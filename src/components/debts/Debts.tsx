@@ -295,6 +295,7 @@ const { error } = await supabase
   };
 
 // Settle a debt
+  // Settle a debt
   const handleSettle = async (record: DebtRecord) => {
     setSettling(record.id);
     const catName = getCategoryName(record.category_id);
@@ -315,7 +316,7 @@ const { error } = await supabase
             category: catName, 
             context: ctxName, 
             description: desc,
-            debt_partner: record.personName // <-- Ensures name is sent to database
+            debt_partner: record.personName // <-- Added here
           },
         }),
       });
@@ -323,7 +324,7 @@ const { error } = await supabase
       else console.error('Settle failed:', await res.json());
     } catch (err) {
       console.error('Settlement error:', err);
-    } finally { // <-- Semicolon removed!
+    } finally {
       setSettling(null);
     }
   };
