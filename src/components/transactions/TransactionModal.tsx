@@ -258,10 +258,40 @@ const handleDeleteTransaction = async () => {
     }
   };
 
-  const handleDeleteRecurring = () => {
+const handleDeleteRecurring = async () => {
     if (!recurring) return;
-    dispatch({ type: 'DELETE_RECURRING', id: recurring.id });
-    handleClose();
+    setSaveError(null);
+    setIsSaving(true);
+
+    // Clean up the ID by removing any frontend "upcoming-" prefix
+    const cleanId = recurring.id.startsWith('upcoming-') 
+      ? recurring.id.replace('upcoming-', '') 
+      : recurring.id;
+
+    try {
+      // 1. Delete the subscription from your Supabase database
+      const { error } = await supabase
+        .from('recurring_payments')
+        .delete()
+        .eq('id', cleanId);
+
+      if (error) {
+        console.error('Supabase delete recurring error:', error.message);
+        setSaveError('Failed to delete subscription from database.');
+        return;
+      }
+
+      // 2. Delete the subscription from your React frontend state
+      dispatch({ type: 'DELETE_RECURRING', id: cleanId });
+      
+      // 3. Close the modal
+      handleClose();
+    } catch (err) {
+      console.error('Delete recurring error:', err);
+      setSaveError('Unexpected error. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const btnBase = 'font-medium tracking-normal uppercase text-xs py-2 rounded-xl transition-all';
