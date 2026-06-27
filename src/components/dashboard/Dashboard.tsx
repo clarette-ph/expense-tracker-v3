@@ -21,7 +21,8 @@ import { useGeminiInsights } from '../../hooks/useGeminiInsights';
 export default function Dashboard() {
   const { state } = useAppState();
   const [txModalOpen, setTxModalOpen] = useState(false);
-  const [editTx, setEditTx] = useState<Transaction | null>(null);
+  const [editTx, setEditTx] = useState<any | null>(null);
+  const [modalMode, setModalMode] = useState<'transaction' | 'recurring'>('transaction');
 
   const today = getTodayStr();
   const weekDays = getWeekDays();
@@ -121,7 +122,19 @@ const weeklyBreakdown = useMemo(() => {
   const dayName = todayDate.toLocaleDateString('en-US', { weekday: 'long' });
   const dateLabel = todayDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 
-  const openEditTx = (t: Transaction) => { setEditTx(t); setTxModalOpen(true); };
+// Helper to open standard transaction modal
+  const openEditTx = (t: Transaction) => { 
+    setEditTx(t); 
+    setModalMode('transaction'); 
+    setTxModalOpen(true); 
+  };
+
+  // Helper to open dedicated subscription modal
+  const openEditRecurring = (r: any) => { 
+    setEditTx(r); 
+    setModalMode('recurring'); 
+    setTxModalOpen(true); 
+  };
 
   const recentTxs = useMemo(() =>
     state.transactions
