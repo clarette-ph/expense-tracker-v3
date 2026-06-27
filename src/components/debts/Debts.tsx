@@ -496,7 +496,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
               })()
             ) : null}
             {/* Monospace and uppercase selected category title */}
-            <span className={`font-mono tracking-wide uppercase ${categoryId ? "text-white font-bold" : "text-gray-400 font-medium"}`}>
+            <span className={`font-mono tracking-wider uppercase ${categoryId ? "text-white font-bold" : "text-gray-400 font-medium"}`}>
               {categoryId ? state.categories.find(c => c.id === categoryId)?.name : "Select Category..."}
             </span>
           </div>
@@ -510,7 +510,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             {/* Invisible backdrop - clicking outside closes the selector */}
             <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
             
-            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] tracking-wide rounded-xl shadow-2xl">
+            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] tracking-wider rounded-xl shadow-2xl">
               <div className="grid grid-cols-2 gap-1 max-h-[160px] overflow-y-auto scrollbar-none">
                 {state.categories
                   .filter(c => c.id.startsWith('cat-exp'))
@@ -526,7 +526,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                           setCatExpanded(false); // Auto-collapse on selection!
                         }}
                         // Borderless unselected buttons, turns to synced purple on selected, monospace uppercase text
-                        className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono tracking-wide uppercase rounded-lg transition-colors justify-start ${
+                        className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono tracking-wider uppercase rounded-lg transition-colors justify-start ${
                           isSelected 
                             ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
                             : 'border-transparent bg-[#1e1e1e] text-gray-400 hover:bg-white/5' // Removed border-333333 on unselected
