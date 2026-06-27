@@ -7,7 +7,7 @@ import BrutalistInput from '../shared/BrutalistInput';
 import BrutalistSelect from '../shared/BrutalistSelect';
 import BrutalistToggle from '../shared/BrutalistToggle';
 import { getTodayStr, computeNextDueDate } from '../../lib/utils';
-import { getIcon as getCategoryIcon } from '../../lib/icons'; // Adjust relative path if needed
+import { getIcon } from '../../lib/icons';
 
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL as string,
