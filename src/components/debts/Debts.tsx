@@ -368,7 +368,7 @@ const { error } = await supabase
     }
   };
 
-  const btnBase = 'font-medium tracking-normal uppercase text-xs py-2 rounded-xl transition-all';
+  const btnBase = 'font-medium tracking-wide uppercase text-xs py-2 rounded-xl transition-all';
 
   const renderDebtRow = (d: DebtRecord, isSettled: boolean) => {
     const Icon = getCategoryIcon(d.category_id);
