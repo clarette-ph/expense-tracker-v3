@@ -347,9 +347,6 @@ const handleDeleteRecurring = async () => {
 const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
   const btnBase = "font-medium uppercase text-xs py-2 rounded-xl transition-all";
 
-const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
-  const btnBase = "font-medium uppercase text-xs py-2 rounded-xl transition-all";
-
   // Determine active Category and Context IDs dynamically based on whether you are editing a Transaction or a Recurring payment
   const activeCatId = mode === 'transaction' ? categoryId : recCategory;
   const activeCtxId = mode === 'transaction' ? contextId : recContext;
