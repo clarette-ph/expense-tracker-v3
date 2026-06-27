@@ -33,6 +33,7 @@ CORE PARSING RULES:
    - If user lent money (e.g., "lent Anna 20k"): type "Expense", debt_partner "Anna", amount is positive.
    - If user borrowed money (e.g., "borrowed 50k from Tom"): type "Expense", debt_partner "Tom", amount is positive.
    - DEBT SETTLEMENTS (Repayments): If someone pays back money, or the user repays a debt (e.g., "Anna paid me back 20k" or "repaid Tom 50k"), this balances out the ledger. Log the amount as a NEGATIVE number (e.g., -20000 or -50000). Set debt_partner accordingly.
+5. LANGUAGE: Description is always in English unless it's proper names (e.g. "Tẻo", "Bông", "Nha Trang")
 
 CATEGORIES:
 - Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings.
