@@ -4,11 +4,12 @@ const USER_ID = 'mock-user-001';
 
 export const seedCategories: Category[] = [
   // Income categories
-  { id: 'cat-income-1', name: 'Salary',          icon_name: 'briefcase',    color: '#FCE34D', is_custom: false },
+  { id: 'cat-income-1', name: 'Salary',           icon_name: 'briefcase',    color: '#FCE34D', is_custom: false },
   { id: 'cat-income-2', name: 'Side Hustle',      icon_name: 'zap',          color: '#FCE34D', is_custom: false },
   { id: 'cat-income-3', name: 'Affiliate',        icon_name: 'link',         color: '#FCE34D', is_custom: false },
   { id: 'cat-income-4', name: 'Partner Support',  icon_name: 'heart',        color: '#FCE34D', is_custom: false },
   { id: 'cat-income-5', name: 'Family Support',   icon_name: 'users',        color: '#FCE34D', is_custom: false },
+  { id: 'cat-income-6', name: 'Bonus',            icon_name: 'dollar-sign',  color: '#FCE34D', is_custom: false },
   // Expense categories
   { id: 'cat-exp-1',  name: 'Transport',      icon_name: 'car',          color: '#FE5934', is_custom: false },
   { id: 'cat-exp-2',  name: 'Food',           icon_name: 'utensils',     color: '#FE5934', is_custom: false },
@@ -23,6 +24,7 @@ export const seedCategories: Category[] = [
   { id: 'cat-exp-11', name: 'Subscriptions',  icon_name: 'repeat',       color: '#FE5934', is_custom: false },
   { id: 'cat-exp-12', name: 'Gifts',          icon_name: 'gift',         color: '#FE5934', is_custom: false },
   { id: 'cat-exp-13', name: 'Savings',        icon_name: 'piggy_bank',   color: '#FE5934', is_custom: false },
+  { id: 'cat-exp-14',  name: 'Work',          icon_name: 'briefcase',    color: '#FE5934', is_custom: false },
 ];
 
 export const seedContexts: Context[] = [
@@ -31,6 +33,7 @@ export const seedContexts: Context[] = [
   { id: 'ctx-3', name: 'Friends',  icon_name: 'users',     color: '#D3DFD4', is_custom: false },
   { id: 'ctx-4', name: 'Family',   icon_name: 'home',      color: '#D3DFD4', is_custom: false },
   { id: 'ctx-5', name: 'Hustle',   icon_name: 'briefcase', color: '#D3DFD4', is_custom: false },
+  { id: 'ctx-6', name: 'Colleagues',  icon_name: 'users',     color: '#D3DFD4', is_custom: false },
 ];
 
 // Replace the entire seedRecurring block at the bottom with this:
