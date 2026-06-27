@@ -105,6 +105,7 @@ function useDebtRecords(transactions: Transaction[]): DebtRecord[] {
 // ── Component ──────────────────────────────────────────────────────────────────
 export default function Debts() {
   const { state, dispatch } = useAppState();
+  const [catExpanded, setCatExpanded] = useState(false);
   const { triggerRefresh } = useRefresh();
 
   // Add-debt modal
