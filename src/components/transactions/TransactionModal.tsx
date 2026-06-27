@@ -422,7 +422,7 @@ return (
           </div>
         </div>
 
-      {/* C. Centered Floating Category Selector (Zero modal scrolling, lighter background) */}
+      {/* C. Centered Floating Category Selector (Taller, 100% Scroll-free, Lighter Background) */}
         <div className="relative">
           <label className={labelBase}>Category</label>
           <button
@@ -442,19 +442,20 @@ return (
                 {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
               </span>
             </div>
-            {/* Added mr-2 to shift the arrow away from the right border */}
             <ChevronDown size={14} className={`text-gray-400 mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Floating Category Picker Overlay (Centered inside the modal, lighter background) */}
+          {/* Floating Category Picker Overlay */}
           {catExpanded && (
             <>
               {/* Semi-transparent backdrop - clicking outside closes the selector */}
               <div className="fixed inset-0 bg-black/40 z-40" onClick={() => setCatExpanded(false)} />
               
-              <div className="absolute top-[55%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] h-[310px] z-50 p-4 bg-[#2E2E2E] border border-[#444444] rounded-2xl shadow-2xl overflow-visible">
+              {/* Sized to h-[310px] with lighter bg-[#2E2E2E] and border-[#444444] */}
+              <div className="absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] h-[310px] z-50 p-4 bg-[#2E2E2E] border border-[#444444] rounded-2xl shadow-2xl flex flex-col justify-start">
+                
                 {/* Header of Picker */}
-                <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#444444]">
+                <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#444444] shrink-0">
                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Select Category</span>
                   <button 
                     type="button" 
@@ -465,8 +466,8 @@ return (
                   </button>
                 </div>
                 
-                {/* 2-column inline grid with text size synced to context pills */}
-                <div className="grid grid-cols-2 gap-2 max-h-[160px] overflow-y-auto scrollbar-none">
+                {/* 2-column inline grid with 100% scroll-free layout */}
+                <div className="grid grid-cols-2 gap-2 overflow-visible"> 
                   {seedCategories
                     .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
                     .map((cat) => {
@@ -476,7 +477,7 @@ return (
                         <button
                           key={cat.id}
                           type="button"
-                          // Selects category dynamically but does NOT close, allowing the user to click "Done" or backdrop to close
+                          // Selects category but does NOT close, allowing the user to click "Done" or backdrop to close
                           onClick={() => {
                             if (mode === 'transaction') {
                               setCategoryId(cat.id);
@@ -491,7 +492,7 @@ return (
                           }`}
                         >
                           <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
-                          <span className={`text-[10.5px] leading-tight text-left ${ // Matches context pill font size
+                          <span className={`text-[10.5px] leading-tight text-left truncate ${ // Matches context pill font size
                             isSelected ? 'text-black font-bold' : 'text-gray-400'
                           }`}>
                             {cat.name}
