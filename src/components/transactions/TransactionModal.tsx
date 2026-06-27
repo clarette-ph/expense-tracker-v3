@@ -8,6 +8,7 @@ import BrutalistSelect from '../shared/BrutalistSelect';
 import BrutalistToggle from '../shared/BrutalistToggle';
 import { getTodayStr, computeNextDueDate } from '../../lib/utils';
 import { getIcon } from '../../lib/icons';
+import { seedCategories, seedContexts } from '../../data/mockData';
 
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL as string,
