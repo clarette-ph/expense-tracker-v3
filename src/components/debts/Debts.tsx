@@ -428,27 +428,39 @@ const { error } = await supabase
   };
 
 const debtFormFields = (
-    <div className="flex flex-col gap-3"> {/* Compact gap-3 */}
+    <div className="flex flex-col gap-3 -mt-1"> {/* Compact gap-3 & shifted top margin */}
       
-      {/* Name & Monospace Amount Row */}
+      {/* Row 1: Person's Name (Full Width) */}
+      <div>
+        <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Person's Name</label>
+        <input 
+          type="text" 
+          value={personName} 
+          onChange={(e) => setPersonName(e.target.value)} 
+          placeholder="Who owes or is owed?" 
+          className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+        />
+      </div>
+
+      {/* Row 2: Amount & Purpose Side-by-Side (Compact) */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="col-span-2">
-          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Person's Name</label>
-          <input 
-            type="text" 
-            value={personName} 
-            onChange={(e) => setPersonName(e.target.value)} 
-            placeholder="Who owes or is owed?" 
-            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
-          />
-        </div>
-        <div>
+        <div className="col-span-1">
           <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
           <input 
             type="number" 
             value={amount} 
             onChange={(e) => setAmount(e.target.value)} 
             placeholder="0" 
+            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+          />
+        </div>
+        <div className="col-span-2">
+          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Purpose</label>
+          <input 
+            type="text" 
+            value={purpose} 
+            onChange={(e) => setPurpose(e.target.value)} 
+            placeholder="e.g. concert ticket, lunch" 
             className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
           />
         </div>
@@ -462,24 +474,12 @@ const debtFormFields = (
         options={['OWED TO ME', 'I OWE']} 
       />
 
-      {/* Purpose Input */}
-      <div>
-        <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Purpose</label>
-        <input 
-          type="text" 
-          value={purpose} 
-          onChange={(e) => setPurpose(e.target.value)} 
-          placeholder="e.g. concert ticket, lunch" 
-          className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
-        />
-      </div>
-
-      {/* 4-Column Category Grid (Unified gray/white icons, no text truncation) */}
+      {/* 4-Column Category Grid (Unified purple/gray icons, no shifting, no truncation) */}
       <div>
         <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Category</label>
-        <div className="grid grid-cols-4 gap-1.5 p-0.5 overflow-visible">
+        <div className="grid grid-cols-4 gap-1.5 p-0.5 h-[142px] overflow-y-auto scrollbar-none">
           {state.categories
-            .filter(c => c.id.startsWith('cat-exp')) // Only show expense categories for debts
+            .filter(c => c.id.startsWith('cat-exp'))
             .map((cat) => {
               const Icon = getIcon(cat.icon_name);
               const isSelected = categoryId === cat.id;
@@ -490,12 +490,14 @@ const debtFormFields = (
                   onClick={() => setCategoryId(cat.id)}
                   className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
                     isSelected 
-                      ? 'border-white bg-white/10 text-white' 
+                      ? 'border-[#B2A8D6] bg-[#B2A8D6] text-black' 
                       : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
                   }`}
                 >
-                  <Icon size={14} className={isSelected ? 'text-white' : 'text-gray-400'} />
-                  <span className="text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full">
+                  <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
+                  <span className={`text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full ${
+                    isSelected ? 'text-black' : 'text-gray-400'
+                  }`}>
                     {cat.name}
                   </span>
                 </button>
@@ -504,7 +506,7 @@ const debtFormFields = (
         </div>
       </div>
 
-      {/* Horizontal Context Pills (Not bold) */}
+      {/* Horizontal Context Pills */}
       <div>
         <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Context</label>
         <div className="flex flex-wrap gap-1.5">
