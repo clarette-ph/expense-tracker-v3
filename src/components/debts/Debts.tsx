@@ -440,10 +440,10 @@ const { error } = await supabase
   );
 
   return (
-    <div className="flex flex-col gap-4 px-[18px] pt-[42px] pb-28 md:pb-10">
+    <div className="flex flex-col gap-4 px-3 pt-[20px] pb-28 md:pb-10">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="px-3 pt-[20px] text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">Debts</h1>
+        <h1 className="text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">Debts</h1>
         <button
           onClick={openAddModal}
           className="flex items-center gap-2 bg-[#D3F5E4] text-[#1a1a1a] font-bold rounded-[14px] px-4 py-2 text-sm hover:opacity-90 transition-opacity"
