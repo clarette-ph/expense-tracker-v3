@@ -134,10 +134,10 @@ export default function Reports() {
   const canGoForward = calOffset < 0;
   const canGoBack = calOffset > -12;
 
-  return (
-    <div className="flex flex-col gap-4 px-3 pt-[20px] pb-40 md:grid md:grid-cols-3 md:max-w-6xl md:mx-auto md:w-full">
+return (
+    <div className="flex flex-col gap-4 pb-40 pt-1 md:grid md:grid-cols-3 md:max-w-6xl md:mx-auto md:w-full">
       {/* Header */}
-      <h1 className="text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">
+      <h1 className="text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight pb-1">
         Reports
       </h1>
 
