@@ -9,7 +9,7 @@ import Modal from '../shared/Modal';
 import BrutalistInput from '../shared/BrutalistInput';
 import BrutalistSelect from '../shared/BrutalistSelect';
 import BrutalistToggle from '../shared/BrutalistToggle';
-import { Plus, Check } from 'lucide-react';
+import { Plus, Check, ChevronDown, Sparkles } from 'lucide-react';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
 
