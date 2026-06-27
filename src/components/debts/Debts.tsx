@@ -477,7 +477,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
         activeColors={['bg-[#D3F5E4]', 'bg-[#B2A8D6]']} // Left (Owed to me): Mint, Right (I owe): Purple
       />
 
-     {/* 2-Column Category Dropdown (Clean, auto-collapsing, borderless uppercase list) */}
+      {/* 2-Column Category Dropdown (Clean, auto-collapsing, borderless uppercase list) */}
       <div className="relative">
         <label className={labelBase}>Category</label>
         {/* Main Accordion Trigger Button */}
