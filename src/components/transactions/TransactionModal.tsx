@@ -34,7 +34,8 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [date, setDate] = useState(today);
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
-const [categoryId, setCategoryId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [catExpanded, setCatExpanded] = useState(false); // Controls category accordion expand/collapse
   const [contextId, setContextId] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -405,36 +406,64 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
           </div>
         </div>
 
-        {/* C. Category Grid (4-column, no scrollbar, uncolored/purple icons, no text truncation) */}
+{/* C. Expandable Category Accordion (Takes up 0px of scroll space when collapsed) */}
         <div>
           <label className={labelBase}>Category</label>
-          <div className="grid grid-cols-4 gap-1.5 p-0.5 overflow-visible"> {/* Completely removed height caps and scrollbars */}
-            {seedCategories
-              .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
-              .map((cat) => {
-                const Icon = getIcon(cat.icon_name);
-                const isSelected = activeCatId === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => mode === 'transaction' ? setCategoryId(cat.id) : setRecCategory(cat.id)}
-                    className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
-                      isSelected 
-                        ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold' // Synced purple selection background
-                        : 'border-[#333333] bg-[#1A1A1A] text-gray-400 hover:border-gray-500' // Matches unselected bg
-                    }`}
-                  >
-                    <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
-                    <span className={`text-[10.5px] mt-1 leading-tight text-center break-words px-0.5 w-full ${ // Sized up to match contexts
-                      isSelected ? 'text-black font-bold' : 'text-gray-400'
-                    }`}>
-                      {cat.name}
-                    </span>
-                  </button>
-                );
-              })}
-          </div>
+          {/* Main Accordion Trigger Button */}
+          <button
+            type="button"
+            onClick={() => setCatExpanded(!catExpanded)}
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
+          >
+            <div className="flex items-center gap-2">
+              {categoryId ? (
+                (() => {
+                  const activeCat = seedCategories.find(c => c.id === categoryId);
+                  const ActiveIcon = activeCat ? getIcon(activeCat.icon_name) : null;
+                  return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
+                })()
+              ) : null}
+              <span className={categoryId ? "text-white" : "text-gray-400 font-medium"}>
+                {categoryId ? seedCategories.find(c => c.id === categoryId)?.name : "Select Category..."}
+              </span>
+            </div>
+            {/* Arrow on right rotates smoothly when expanded */}
+            <ChevronDown size={14} className={`text-gray-400 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+          </button>
+
+          {/* Sliding Grid (Renders only when expanded, collapses on select) */}
+          {catExpanded && (
+            <div className="grid grid-cols-4 gap-1.5 p-1 mt-1.5 border border-[#333333] rounded-xl overflow-visible">
+              {seedCategories
+                .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
+                .map((cat) => {
+                  const Icon = getIcon(cat.icon_name);
+                  const isSelected = activeCatId === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        mode === 'transaction' ? setCategoryId(cat.id) : setRecCategory(cat.id);
+                        setCatExpanded(false); // Auto-collapse on select!
+                      }}
+                      className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
+                        isSelected 
+                          ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
+                          : 'border-[#333333] bg-[#1A1A1A] text-gray-400 hover:border-gray-500'
+                      }`}
+                    >
+                      <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
+                      <span className={`text-[10.5px] mt-1 leading-tight text-center break-words px-0.5 w-full ${
+                        isSelected ? 'text-black font-bold' : 'text-gray-400'
+                      }`}>
+                        {cat.name}
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          )}
         </div>
 
         {/* D. Context Pills (Not bold, medium text) */}
