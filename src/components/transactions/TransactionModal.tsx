@@ -422,38 +422,51 @@ return (
           </div>
         </div>
 
-      {/* C. Expandable Category Accordion (Centered, no-scroll, auto-collapsing bypass) */}
+      {/* C. Centered Floating Category Selector (Zero modal scrolling, lighter background) */}
         <div className="relative">
           <label className={labelBase}>Category</label>
-          {/* Main Accordion Trigger Button */}
           <button
             type="button"
-            onClick={() => setCatExpanded(!catExpanded)}
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
+            onClick={toggleCat}
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl flex items-center justify-between focus:outline-none"
           >
             <div className="flex items-center gap-2">
-              {categoryId ? (
+              {activeCatId ? (
                 (() => {
-                  const activeCat = seedCategories.find(c => c.id === categoryId);
+                  const activeCat = seedCategories.find(c => c.id === activeCatId);
                   const ActiveIcon = activeCat ? getIcon(activeCat.icon_name) : null;
                   return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
                 })()
               ) : null}
-              <span className={categoryId ? "text-white" : "text-gray-400 font-medium"}>
-                {categoryId ? seedCategories.find(c => c.id === categoryId)?.name : "Select Category..."}
+              <span className={activeCatId ? "text-white" : "text-gray-400 font-medium"}>
+                {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
               </span>
             </div>
-            <ChevronDown size={14} className={`text-gray-400 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+            {/* Added mr-2 to shift the arrow away from the right border */}
+            <ChevronDown size={14} className={`text-gray-400 mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Sliding Grid Overlay (Bypasses local scrollbar, floats natively, does NOT collapse on select) */}
+          {/* Floating Category Picker Overlay (Centered inside the modal, lighter background) */}
           {catExpanded && (
             <>
-              {/* Invisible full-screen backdrop to handle clicks outside and close the dropdown */}
-              <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
+              {/* Semi-transparent backdrop - clicking outside closes the selector */}
+              <div className="fixed inset-0 bg-black/40 z-40" onClick={() => setCatExpanded(false)} />
               
-              <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl p-2.5 overflow-visible">
-                <div className="grid grid-cols-2 gap-1.5"> {/* 2 columns per row with larger text size */}
+              <div className="absolute top-[45%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] z-50 p-4 bg-[#2E2E2E] border border-[#444444] rounded-2xl shadow-2xl overflow-visible">
+                {/* Header of Picker */}
+                <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#444444]">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Select Category</span>
+                  <button 
+                    type="button" 
+                    onClick={() => setCatExpanded(false)} 
+                    className="text-[#978DAC] hover:text-white text-[11px] font-bold uppercase tracking-wider"
+                  >
+                    Done
+                  </button>
+                </div>
+                
+                {/* 2-column inline grid with text size synced to context pills */}
+                <div className="grid grid-cols-2 gap-2 max-h-[160px] overflow-y-auto scrollbar-none">
                   {seedCategories
                     .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
                     .map((cat) => {
@@ -463,8 +476,15 @@ return (
                         <button
                           key={cat.id}
                           type="button"
-                          onClick={() => mode === 'transaction' ? setCategoryId(cat.id) : setRecCategory(cat.id)} // Selects the category, keeping the panel open for confirmation
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border transition-all ${
+                          // Selects category dynamically but does NOT close, allowing the user to click "Done" or backdrop to close
+                          onClick={() => {
+                            if (mode === 'transaction') {
+                              setCategoryId(cat.id);
+                            } else {
+                              setRecCategory(cat.id);
+                            }
+                          }}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all justify-start ${
                             isSelected 
                               ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold' 
                               : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
