@@ -472,7 +472,7 @@ return (
                             setCatExpanded(false); // Auto-collapse on selection!
                           }}
                           // Added "group" class to support child hover styling
-                          className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs uppercase rounded-lg transition-colors justify-start ${
+                          className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs uppercase font-bold rounded-lg transition-colors justify-start ${
                             isSelected 
                               ? 'bg-[#978DAC] text-black font-bold' 
                               : 'text-gray-400 hover:text-white hover:bg-white/5'
