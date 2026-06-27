@@ -273,13 +273,11 @@ const navItems: { tab: Tab; label: string; icon: React.ReactNode }[] = [
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, loadState());
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'reports' | 'debts'>('dashboard');
-
-// === PASTE THIS BLOCK RIGHT HERE ===
-const activeIndex = useMemo(() => {
-  const tabs: Array<typeof activeTab> = ['dashboard', 'transactions', 'reports', 'debts'];
-  return tabs.indexOf(activeTab);
-}, [activeTab]);
+const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'reports' | 'debts'>('dashboard');
+  
+  // Clean, plain JS calculation (Requires no imports and cannot throw ReferenceErrors!)
+  const tabs = ['dashboard', 'transactions', 'reports', 'debts'];
+  const activeIndex = tabs.indexOf(activeTab);
   
   const [refreshKey, setRefreshKey] = useState(0);
 
