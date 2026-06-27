@@ -245,14 +245,8 @@ return (
                 <div key={r.id} className="flex flex-col">
                   <button
                     onClick={() => {
-                      setEditTransaction({
-                        id: `upcoming-${r.id}`, user_id: r.user_id, created_at: r.created_at,
-                        date: r.next_due_date, type: 'expense', amount: r.amount,
-                        description: r.name, category_id: r.category_id, context_id: r.context_id,
-                        is_recurring: true, recurring_id: r.id,
-                      });
-                      setModalMode('transaction');
-                      setModalOpen(true);
+                      // Open the dedicated subscription editor modal directly
+                      openEditRecurring(r);
                     }}
                     className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity" // Added py-[10px] and centered items
                   >
