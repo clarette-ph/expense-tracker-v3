@@ -51,12 +51,15 @@ MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS over
 - pharmacity, long châu, nhà thuốc, bệnh viện, phòng khám, bác sĩ, nha khoa, tiền thuốc, hospital → Health
 - cắt tóc, gội đầu, shampoo, body wash, salon, nail, spa, mỹ phẩm, skincare, haircut, body care, hair care → Personal Care
 - makeup, eyeliner, foundation, cushion, nail curler, nail extension, mascara, chì kẻ mày, son → Beauty
+- bonus, cashback, hoàn tiền, thưởng → Bonus
+- work, công việc, sếp → Work
 
 CONTEXT WORDS (these are secondary to merchant names):
 - "with friends", "với bạn", "đồng nghiệp", "bao bạn", "với kiên và huấn" → Friends context
 - "with partner", "with boyfriend", "với người yêu", "với bông", "với tẻo", "date night" → Partner context
 - "with family", "với gia đình", "với bố mẹ", "với nhà" → Family context
 - "một mình", "cá nhân", "tự làm", "tự đi" → Personal context
+- "with colleagues", "với đồng nghiệp", "với sếp", "với công ty", "team building", "đồng nghiệp" → Colleagues context
 
  TITLE STANDARDIZATION RULES (critical):
 - Use the SHORTEST canonical name for known merchants/services, but PRESERVE specific trip details if mentioned.
