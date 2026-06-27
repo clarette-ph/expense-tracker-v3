@@ -493,7 +493,7 @@ return (
         {/* D. Context Pills (Monospace, uppercase, locked border, hover light gray bg) */}
         <div>
           <label className={labelBase}>Context</label>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.3">
             {seedContexts.map((ctx) => {
               const isSelected = activeCtxId === ctx.id;
               return (
@@ -502,7 +502,7 @@ return (
                   type="button"
                   onClick={() => mode === 'transaction' ? setContextId(ctx.id) : setRecContext(ctx.id)}
                   // Added uppercase and removed hover:border-gray-500 to lock the border color
-                  className={`px-3 py-1.2 rounded-xl text-xs font-mono uppercase border border-[#333333] transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono uppercase border border-[#333333] transition-all ${
                     isSelected 
                       ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-bold' 
                       : 'bg-[#1A1A1A] text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
