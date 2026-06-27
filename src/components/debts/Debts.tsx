@@ -510,7 +510,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             {/* Invisible backdrop - clicking outside closes the selector */}
             <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
             
-            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl">
+            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] tracking-wide rounded-xl shadow-2xl">
               <div className="grid grid-cols-2 gap-1 max-h-[160px] overflow-y-auto scrollbar-none">
                 {state.categories
                   .filter(c => c.id.startsWith('cat-exp'))
