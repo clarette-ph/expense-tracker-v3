@@ -427,46 +427,48 @@ const { error } = await supabase
     );
   };
 
-const debtFormFields = (
-    <div className="flex flex-col gap-3 -mt-1"> {/* Compact gap-3 & shifted top margin */}
+const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
+
+  const debtFormFields = (
+    <div className="flex flex-col gap-3 -mt-1.5"> {/* Compact gap-3 & shifted top margin */}
       
       {/* Row 1: Person's Name (Full Width) */}
       <div>
-        <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Person's Name</label>
+        <label className={labelBase}>Person's Name</label>
         <input 
           type="text" 
           value={personName} 
           onChange={(e) => setPersonName(e.target.value)} 
           placeholder="Who owes or is owed?" 
-          className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+          className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Matches unselected bg and monospace
         />
       </div>
 
       {/* Row 2: Amount & Purpose Side-by-Side (Compact) */}
       <div className="grid grid-cols-3 gap-2">
         <div className="col-span-1">
-          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
+          <label className={labelBase}>Amount</label>
           <input 
             type="number" 
             value={amount} 
             onChange={(e) => setAmount(e.target.value)} 
             placeholder="0" 
-            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Matches unselected bg and monospace
           />
         </div>
         <div className="col-span-2">
-          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Purpose</label>
+          <label className={labelBase}>Purpose</label>
           <input 
             type="text" 
             value={purpose} 
             onChange={(e) => setPurpose(e.target.value)} 
             placeholder="e.g. concert ticket, lunch" 
-            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Matches unselected bg and monospace
           />
         </div>
       </div>
 
-      {/* Direction Toggle (Customized active colors to match your summary cards!) */}
+      {/* Direction Toggle */}
       <BrutalistToggle 
         label="Direction" 
         checked={direction === 'i_owe'} 
@@ -475,11 +477,10 @@ const debtFormFields = (
         activeColors={['bg-[#D3F5E4]', 'bg-[#B2A8D6]']} // Left (Owed to me): Mint, Right (I owe): Purple
       />
 
-      {/* 4-Column Category Grid (Unified purple/gray icons, no shifting, no truncation, no background) */}
+      {/* 4-Column Category Grid (No scrollbar, unified purple selection background, exact gray/white icons) */}
       <div>
-        <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Category</label>
-        {/* Fixed height to 144px with hidden overflow to completely lock the height */}
-        <div className="grid grid-cols-4 gap-1.5 p-0.5 h-[144px] overflow-y-hidden overflow-x-hidden">
+        <label className={labelBase}>Category</label>
+        <div className="grid grid-cols-4 gap-1.5 p-0.5 overflow-visible"> {/* Removed max-h-[] and overflow-y to render fully */}
           {state.categories
             .filter(c => c.id.startsWith('cat-exp'))
             .map((cat) => {
@@ -492,13 +493,13 @@ const debtFormFields = (
                   onClick={() => setCategoryId(cat.id)}
                   className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
                     isSelected 
-                      ? 'border-[#B2A8D6] bg-[#B2A8D6] text-black' 
-                      : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
+                      ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold' // Synced purple selection background
+                      : 'border-[#333333] bg-[#1A1A1A] text-gray-400 hover:border-gray-500' // Matches unselected bg
                   }`}
                 >
                   <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
-                  <span className={`text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full ${
-                    isSelected ? 'text-black font-semibold' : 'text-gray-400'
+                  <span className={`text-[10.5px] mt-1 leading-tight text-center break-words px-0.5 w-full ${ // Sized up to match context pills
+                    isSelected ? 'text-black font-bold' : 'text-gray-400'
                   }`}>
                     {cat.name}
                   </span>
@@ -510,7 +511,7 @@ const debtFormFields = (
 
       {/* Horizontal Context Pills */}
       <div>
-        <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Context</label>
+        <label className={labelBase}>Context</label>
         <div className="flex flex-wrap gap-1.5">
           {state.contexts.map((ctx) => {
             const isSelected = contextId === ctx.id;
@@ -521,8 +522,8 @@ const debtFormFields = (
                 onClick={() => setContextId(ctx.id)}
                 className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${
                   isSelected 
-                    ? 'bg-[#D3DFD4] text-black border-[#D3DFD4]' 
-                    : 'bg-[#1e1e1e] text-gray-400 border-[#333333] hover:border-gray-500'
+                    ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-bold' 
+                    : 'bg-[#1A1A1A] text-gray-400 border-[#333333] hover:border-gray-500' // Matches unselected bg
                 }`}
               >
                 {ctx.name}
