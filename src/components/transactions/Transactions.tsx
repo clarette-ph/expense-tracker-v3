@@ -316,7 +316,7 @@ return (
 </div>
 
       {/* Transaction history groups */}
-      <div className="pt-3.5 pb-4 flex flex-col gap-[7px]">
+      <div className="pt-3 pb-4 flex flex-col gap-[7px]">
         {sortedDays.map((date) => {
             const dayTxs = groupedByDay[date];
             const dayIncome = dayTxs.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
