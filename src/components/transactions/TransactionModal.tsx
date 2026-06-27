@@ -460,7 +460,6 @@ return (
                       const Icon = getIcon(cat.icon_name);
                       const isSelected = activeCatId === cat.id;
                       return (
-                        return (
                         <button
                           key={cat.id}
                           type="button"
