@@ -3,6 +3,7 @@ import { Send, Sparkles, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
 import { useRefresh } from '../../App';
 import { formatCurrencyShort } from '../../lib/utils';
 import { getIcon } from '../../lib/icons';
+import { seedCategories } from '../../data/mockData';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
 
@@ -48,7 +49,29 @@ export default function FloatingChatBar() {
     target.style.height = 'auto';
     target.style.height = `${Math.min(target.scrollHeight, 120)}px`;
   };
+  
+// Standardizes both regular transactions and recurring payments for clean chat rendering
+  const sanitizeChatTx = (tx: any) => {
+    const type = tx.type || 'Subscription';
+    
+    // Subscriptions use 'name', standard transactions use 'description'
+    const description = tx.description || tx.name || 'Transaction';
+    
+    // Subscriptions only have 'category_id', so we resolve it to the text name
+    let category = tx.category || 'Expense';
+    if (tx.category_id) {
+      category = seedCategories.find(c => c.id === tx.category_id)?.name || 'Subscriptions';
+    }
 
+    return {
+      amount: Number(tx.amount || 0),
+      type: type as 'Expense' | 'Income' | 'Subscription',
+      category,
+      description,
+      date: tx.date || tx.start_date || new Date().toISOString().slice(0, 10),
+    };
+  };
+  
   const handleSend = async () => {
     const text = chatInput.trim();
     if (!text || loading) return;
@@ -68,15 +91,18 @@ export default function FloatingChatBar() {
         setError(data?.error ?? 'Could not parse. Please rephrase.');
         return;
       }
-
-      // Convert parsed response to array
+      
+// Convert parsed response to array
       const parsedArray = Array.isArray(data) ? data : [data];
+
+      // Sanitize the transactions first so both standard and recurring entries share identical keys
+      const sanitizedArray = parsedArray.map(sanitizeChatTx);
 
       // Save to chat state
       const newMsg: ChatMessage = {
         id: Math.random().toString(),
         text,
-        transactions: parsedArray,
+        transactions: sanitizedArray, // Saves the clean, normalized array
       };
 
       const updatedHistory = [...messages, newMsg];
