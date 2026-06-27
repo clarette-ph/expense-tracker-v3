@@ -529,7 +529,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                         className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-bold uppercase rounded-lg transition-colors justify-start ${
                           isSelected 
                             ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
-                            : 'border-transparent bg-[#1e1e1e] text-gray-400 hover:bg-white/5' // Removed border-333333 on unselected
+                            : 'border-transparent bg-[#1a1a1a] text-gray-400 hover:bg-white/5' // Removed border-333333 on unselected
                         }`}
                       >
                         {/* Synced icon color to turn white on hover */}
