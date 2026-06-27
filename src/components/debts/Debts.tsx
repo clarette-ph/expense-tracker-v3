@@ -556,7 +556,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                 type="button"
                 onClick={() => setContextId(ctx.id)}
                 // Added uppercase and removed hover:border-gray-500 to lock the border color
-                className={`px-3 py-1.5 rounded-xl tracking-wide text-xs font-mono uppercase border border-[#333333] transition-all ${
+                className={`px-3 py-1.5 rounded-xl tracking-wider text-xs font-mono uppercase border border-[#333333] transition-all ${
                   isSelected 
                     ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-bold' 
                     : 'bg-[#1A1A1A] text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
