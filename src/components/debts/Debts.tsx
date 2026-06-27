@@ -509,7 +509,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
         </div>
       </div>
 
-      {/* Horizontal Context Pills */}
+      {/* Horizontal Context Pills (Monospace, uppercase, locked border, hover light gray bg) */}
       <div>
         <label className={labelBase}>Context</label>
         <div className="flex flex-wrap gap-1.5">
@@ -520,10 +520,11 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                 key={ctx.id}
                 type="button"
                 onClick={() => setContextId(ctx.id)}
-                className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${
+                // Added uppercase and removed hover:border-gray-500 to lock the border color
+                className={`px-3 py-1.5 rounded-full text-[10.5px] font-mono uppercase border border-[#333333] transition-all ${
                   isSelected 
                     ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-bold' 
-                    : 'bg-[#1A1A1A] text-gray-400 border-[#333333] hover:border-gray-500' // Matches unselected bg
+                    : 'bg-[#1A1A1A] text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
                 }`}
               >
                 {ctx.name}
