@@ -663,7 +663,7 @@ return (
       </Modal>
 
       {/* Edit Debt Modal */}
-      <Modal isOpen={editEditModal || editModalOpen} onClose={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} title="Edit Debt">
+      <Modal isOpen={editModalOpen} onClose={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} title="Edit Debt">
         <div className="flex flex-col justify-between h-[420px] -mt-1.5 relative"> {/* Fixed height wrapper */}
           {debtFormFields}
           <div className="flex gap-3 mt-auto"> {/* mt-auto locks buttons to bottom */}
