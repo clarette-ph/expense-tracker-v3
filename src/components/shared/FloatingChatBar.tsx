@@ -218,7 +218,7 @@ export default function FloatingChatBar() {
               // Styled the loading spinner to be purple too!
               <div className="w-4 h-4 border-2 border-[#B2A8D6] border-t-transparent rounded-full animate-spin" />
             ) : (
-              <Send size={15} />
+              <Send size={20} />
             )}
           </button>
         </div>
