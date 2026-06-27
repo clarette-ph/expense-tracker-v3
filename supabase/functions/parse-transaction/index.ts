@@ -3,12 +3,12 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const EXPENSE_CATEGORIES = [
   "Transport", "Food", "Groceries", "Personal Care", "Beauty",
-  "Health", "Home", "Pets", "Leisure", "Gadgets", "Subscriptions", "Gifts", "Savings",
+  "Health", "Home", "Pets", "Leisure", "Gadgets", "Subscriptions", "Gifts", "Savings", "Work",
 ];
 const INCOME_CATEGORIES = [
-  "Salary", "Side Hustle", "Affiliate", "Partner Support", "Family Support",
+  "Salary", "Side Hustle", "Affiliate", "Bonus", "Partner Support", "Family Support",
 ];
-const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Hustle"];
+const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Colleagues", "Hustle"];
 
 function buildSystemPrompt(): string {
   return `You are a financial transaction parser. Extract data from the user's input and return STRICTLY a JSON object (or JSON array of objects if multiple transactions are detected) matching this TypeScript interface:
@@ -36,10 +36,10 @@ CORE PARSING RULES:
 5. LANGUAGE: Description is always in English unless it's proper names (e.g. "Tẻo", "Bông", "Nha Trang")
 
 CATEGORIES:
-- Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings.
-- Income categories: Salary, Side Hustle, Affiliate, Partner Support, Family Support.
+- Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings, Work.
+- Income categories: Salary, Side Hustle, Affiliate, Bonus, Partner Support, Family Support.
 
-CONTEXT: Personal, Partner, Friends, Family, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
+CONTEXT: Personal, Partner, Friends, Family, Colleagues, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
 
 MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS override context words like "with friends"):
 - grab, grabcar, grabbike, gojek, gocar, xanh sm, bebike, becar, taki, xe ôm → Transport
