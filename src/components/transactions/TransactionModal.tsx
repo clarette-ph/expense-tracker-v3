@@ -493,7 +493,7 @@ return (
         {/* D. Context Pills (Monospace, uppercase, locked border, hover light gray bg) */}
         <div>
           <label className={labelBase}>Context</label>
-          <div className="flex flex-wrap gap-1.3">
+          <div className="flex flex-wrap gap-1">
             {seedContexts.map((ctx) => {
               const isSelected = activeCtxId === ctx.id;
               return (
