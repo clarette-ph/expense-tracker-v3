@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Send, Sparkles, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
-import { useRefresh } from '../App'; // Adjust relative paths if needed
+import { useRefresh } from '../App.tsx'; // Adjust relative paths if needed
 import { formatCurrencyShort } from '../lib/utils';
 import { getIcon } from '../lib/icons';
 
