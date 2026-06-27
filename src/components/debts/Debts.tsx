@@ -649,14 +649,16 @@ return (
 
       {/* Add Debt Modal */}
       <Modal isOpen={addModalOpen} onClose={() => { setAddModalOpen(false); resetForm(); }} title="Add Debt">
-        {debtFormFields}
-        <div className="flex gap-3 mt-4">
-          <button onClick={handleSave} disabled={saving} className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-          <button onClick={() => { setAddModalOpen(false); resetForm(); }} className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}>
-            Cancel
-          </button>
+        <div className="flex flex-col justify-between h-[420px] -mt-1.5 relative"> {/* Fixed height wrapper */}
+          {debtFormFields}
+          <div className="flex gap-3 mt-auto"> {/* mt-auto locks buttons to bottom */}
+            <button onClick={handleSave} disabled={saving} className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+            <button onClick={() => { setAddModalOpen(false); resetForm(); }} className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}>
+              Cancel
+            </button>
+          </div>
         </div>
       </Modal>
 
