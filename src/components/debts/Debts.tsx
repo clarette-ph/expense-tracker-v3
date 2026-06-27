@@ -487,7 +487,6 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
               const Icon = getIcon(cat.icon_name);
               const isSelected = categoryId === cat.id;
               return (
-                return (
                         <button
                           key={cat.id}
                           type="button"
