@@ -301,19 +301,19 @@ const handleDeleteRecurring = async () => {
 return (
     <Modal 
       isOpen={isOpen} 
-      // Squeezed top margin by removing default outer padding inside the header area
       onClose={handleClose} 
       title={mode === 'transaction' ? (isEdit ? 'Edit Transaction' : 'Add Transaction') : (isEdit ? 'Edit Recurring' : 'Add Recurring')}
     >
-      <div className="flex flex-col gap-2.5 -mt-1"> {/* Tightened top margin & gap to 2.5 */}
+      <div className="flex flex-col gap-3 -mt-1"> {/* Squeezed top spacing close to title */}
         
-        {/* A. Dynamic Header Toggle */}
+        {/* A. Dynamic Header Toggle (Expense/Income uses Muted Purple/Mint Green) */}
         {mode === 'transaction' ? (
           <BrutalistToggle 
             label="Type" 
             checked={type === 'income'} 
             onChange={v => setType(v ? 'income' : 'expense')} 
             options={['EXPENSE', 'INCOME']} 
+            activeColors={['bg-[#978DAC]', 'bg-[#D3F5E4]']}
           />
         ) : (
           <BrutalistToggle 
@@ -321,10 +321,11 @@ return (
             checked={customEnabled} 
             onChange={setCustomEnabled} 
             options={['STANDARD', 'CUSTOM']} 
+            activeColors={['bg-[#978DAC]', 'bg-[#D3F5E4]']}
           />
         )}
 
-        {/* B. COMPACT FORM FIELDS */}
+        {/* B. SHARED COMPACT FORM FIELDS (Used for BOTH Transaction & Recurring Modes!) */}
         {/* Row 1: Description (Full Width) */}
         <div>
           <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
@@ -335,7 +336,7 @@ return (
             value={description} 
             onChange={(e) => setDescription(e.target.value)} 
             placeholder={mode === 'transaction' ? "What was this for?" : "Subscription Name"} 
-            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+            className="w-full bg-[#1e1e1e] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Monospace
           />
         </div>
 
@@ -348,7 +349,7 @@ return (
               value={amount} 
               onChange={(e) => setAmount(e.target.value)} 
               placeholder="0" 
-              className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+              className="w-full bg-[#1e1e1e] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Monospace
             />
           </div>
           <div>
@@ -359,16 +360,16 @@ return (
               type="date" 
               value={date} 
               onChange={(e) => setDate(e.target.value)} 
-              className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+              className="w-full bg-[#1e1e1e] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Monospace
             />
           </div>
         </div>
 
-        {/* C. Category Grid (4-column, fixed height to prevent tab shifting, minimal purple/gray icons) */}
+        {/* C. Category Grid (4-columns, fixed height to prevent tab shifting, gray/purple icons, wraps cleanly, no background) */}
         <div>
           <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Category</label>
-          {/* Fixed height to h-[142px] and hidden scrollbars to prevent any height shifting */}
-          <div className="grid grid-cols-4 gap-1.5 p-0.5 h-[142px] overflow-y-auto scrollbar-none"> 
+          {/* Fixed height to exactly 144px with hidden overflow to completely lock the height */}
+          <div className="grid grid-cols-4 gap-1.5 p-0.5 h-[144px] overflow-y-hidden overflow-x-hidden"> 
             {seedCategories
               .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
               .map((cat) => {
@@ -379,17 +380,17 @@ return (
                     key={cat.id}
                     type="button"
                     onClick={() => setCategoryId(cat.id)}
-                    // Uses your beautiful Brutalist Purple when selected
+                    // High-contrast Brutalist Purple selection styling
                     className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
                       isSelected 
                         ? 'border-[#B2A8D6] bg-[#B2A8D6] text-black' 
                         : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
                     }`}
                   >
-                    {/* Turns icon to black when selected for clean contrast */}
+                    {/* Icon turns solid black when selected for perfect contrast */}
                     <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
                     <span className={`text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full ${
-                      isSelected ? 'text-black' : 'text-gray-400'
+                      isSelected ? 'text-black font-semibold' : 'text-gray-400'
                     }`}>
                       {cat.name}
                     </span>
@@ -399,7 +400,7 @@ return (
           </div>
         </div>
 
-        {/* D. Context Pills (Not bold) */}
+        {/* D. Context Pills (Not bold, medium text) */}
         <div>
           <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Context</label>
           <div className="flex flex-wrap gap-1.5">
@@ -410,7 +411,7 @@ return (
                   key={ctx.id}
                   type="button"
                   onClick={() => setContextId(ctx.id)}
-                  className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${
+                  className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${ // Changed font-bold to font-medium
                     isSelected 
                       ? 'bg-[#D3DFD4] text-black border-[#D3DFD4]' 
                       : 'bg-[#1e1e1e] text-gray-400 border-[#333333] hover:border-gray-500'
