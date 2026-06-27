@@ -208,14 +208,15 @@ export default function FloatingChatBar() {
             disabled={loading}
           />
 
-          {/* Send Button */}
+         {/* Send Button */}
           <button
             onClick={handleSend}
             disabled={loading || !chatInput.trim()}
-            className="p-2 bg-[#D3F5E4] hover:opacity-90 disabled:opacity-40 disabled:hover:opacity-40 text-[#1a1a1a] rounded-xl transition-all shrink-0 w-9 h-9 flex items-center justify-center"
+            className="p-2 bg-transparent hover:opacity-80 disabled:opacity-30 text-[#B2A8D6] transition-all shrink-0 w-9 h-9 flex items-center justify-center" // Removed bg and changed text color to purple
           >
             {loading ? (
-              <div className="w-4 h-4 border-2 border-[#1a1a1a] border-t-transparent rounded-full animate-spin" />
+              // Styled the loading spinner to be purple too!
+              <div className="w-4 h-4 border-2 border-[#B2A8D6] border-t-transparent rounded-full animate-spin" />
             ) : (
               <Send size={15} />
             )}
