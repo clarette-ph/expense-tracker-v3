@@ -384,7 +384,7 @@ export default function App() {
             ))}
           </nav>
 
-          <main className="px-3 pt-3 pb-24 md:px-6 md:pt-6 md:pb-8 max-w-6xl mx-auto">
+          <main className="px-4 pt-3 pb-24 md:px-6 md:pt-6 md:pb-8 max-w-6xl mx-auto">
             {renderTab()}
           </main>
 
