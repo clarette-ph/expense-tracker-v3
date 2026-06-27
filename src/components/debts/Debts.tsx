@@ -496,7 +496,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
               })()
             ) : null}
             {/* Monospace and uppercase selected category title */}
-            <span className={`font-mono uppercase ${categoryId ? "text-white font-bold" : "text-gray-400 font-medium"}`}>
+            <span className={`font-mono tracking-wide uppercase ${categoryId ? "text-white font-bold" : "text-gray-400 font-medium"}`}>
               {categoryId ? state.categories.find(c => c.id === categoryId)?.name : "Select Category..."}
             </span>
           </div>
