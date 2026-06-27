@@ -304,7 +304,7 @@ return (
       title={mode === 'transaction' ? (isEdit ? 'Edit Transaction' : 'Add Transaction') : (isEdit ? 'Edit Recurring' : 'Add Recurring')}
     >
       {mode === 'transaction' ? (
-        <div className="flex flex-col gap-3"> {/* Compact container wrapping form fields */}
+        <div className="flex flex-col gap-2.5"> {/* Extremely compact gap-2.5 */}
           
           {/* A. Type Toggle */}
           <BrutalistToggle 
@@ -314,74 +314,73 @@ return (
             options={['EXPENSE', 'INCOME']} 
           />
 
-          {/* B. ── COMPACT FORM FIELDS & INTERACTIVE SELECTORS ── */}
-          {/* Description & Amount Row */}
+          {/* B. Compact Inputs (Sized down padding to py-1.5, px-2.5 and text-xs) */}
           <div className="grid grid-cols-3 gap-2">
             <div className="col-span-2">
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Description</label>
+              <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Description</label>
               <input 
                 type="text" 
                 value={description} 
                 onChange={(e) => setDescription(e.target.value)} 
                 placeholder="What was this for?" 
-                className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl focus:outline-none focus:border-[#B2A8D6]"
+                className="w-full bg-[#1e1e1e] border border-[#333333] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6]"
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
+              <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
               <input 
                 type="number" 
                 value={amount} 
                 onChange={(e) => setAmount(e.target.value)} 
                 placeholder="0" 
-                className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl focus:outline-none focus:border-[#B2A8D6]"
+                className="w-full bg-[#1e1e1e] border border-[#333333] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6]"
               />
             </div>
           </div>
 
-          {/* Date Input */}
+          {/* Date Input (Compact) */}
           <div>
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Date</label>
+            <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Date</label>
             <input 
               type="date" 
               value={date} 
               onChange={(e) => setDate(e.target.value)} 
-              className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl focus:outline-none focus:border-[#B2A8D6]"
+              className="w-full bg-[#1e1e1e] border border-[#333333] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6]"
             />
           </div>
 
-          {/* Interactive Category Grid (Replaces old dropdown!) */}
+          {/* C. Compact Category Grid (5-column, no scrollbars, exact icons!) */}
           <div>
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Category</label>
-            <div className="grid grid-cols-4 gap-1.5 max-h-[130px] overflow-y-auto p-1.5 bg-[#141414] border border-[#333333] rounded-xl scrollbar-thin">
+            <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Category</label>
+            <div className="grid grid-cols-5 gap-1.5 p-1 bg-[#141414] border border-[#333333] rounded-xl overflow-visible">
               {state.categories
                 .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
                 .map((cat) => {
-                  const Icon = getCategoryIcon(cat.id);
+                  const Icon = getIcon(cat.icon_name); // Resolves the exact icon
                   const isSelected = categoryId === cat.id;
                   return (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => setCategoryId(cat.id)}
-                      className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
+                      className={`flex flex-col items-center justify-center py-2 px-0.5 rounded-xl border transition-all ${
                         isSelected 
                           ? 'border-white bg-white/10 text-white' 
                           : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
                       }`}
                     >
-                      <Icon size={14} style={{ color: cat.color }} />
-                      <span className="text-[9px] font-medium mt-1 truncate w-full text-center px-1">{cat.name}</span>
+                      <Icon size={13} style={{ color: cat.color }} />
+                      <span className="text-[8.5px] font-medium mt-1 truncate w-full text-center px-0.5">{cat.name}</span>
                     </button>
                   );
                 })}
             </div>
           </div>
 
-          {/* Horizontal Context Pills (Replaces old dropdown!) */}
+          {/* D. Compact Context Pills (No scrollbars) */}
           <div>
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Context</label>
-            <div className="flex gap-1.5 overflow-x-auto pb-1.5 scrollbar-none">
+            <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Context</label>
+            <div className="flex flex-wrap gap-1">
               {state.contexts.map((ctx) => {
                 const isSelected = contextId === ctx.id;
                 return (
@@ -389,7 +388,7 @@ return (
                     key={ctx.id}
                     type="button"
                     onClick={() => setContextId(ctx.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all shrink-0 ${
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-all ${
                       isSelected 
                         ? 'bg-[#D3DFD4] text-black border-[#D3DFD4]' 
                         : 'bg-[#1e1e1e] text-gray-400 border-[#333333] hover:border-gray-500'
@@ -402,36 +401,25 @@ return (
             </div>
           </div>
 
-          {/* C. Action Buttons */}
+          {/* E. Action Buttons */}
           {saveError && <p className="text-[11px] text-[#FF613D] font-bold">{saveError}</p>}
           
-          <div className="flex gap-3 mt-1">
-            <button 
-              onClick={handleSaveTransaction} 
-              disabled={isSaving} 
-              className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}
-            >
+          <div className="flex gap-2.5 mt-1">
+            <button onClick={handleSaveTransaction} disabled={isSaving} className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
               {isSaving ? 'Saving...' : 'Save'}
             </button>
             {isEdit && (
-              <button 
-                onClick={handleDeleteTransaction} 
-                disabled={isSaving} 
-                className={`px-4 border border-[#555555] text-[#FFFFFF] ${btnBase} hover:bg-[#333333] disabled:opacity-50`}
-              >
+              <button onClick={handleDeleteTransaction} disabled={isSaving} className={`px-4 border border-[#555555] text-[#FFFFFF] ${btnBase} hover:bg-[#333333] disabled:opacity-50`}>
                 Delete
               </button>
             )}
-            <button 
-              onClick={handleClose} 
-              className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}
-            >
+            <button onClick={handleClose} className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}>
               Cancel
             </button>
           </div>
         </div>
       ) : (
-        // Recurring Form Rendering (Keep this exactly as you had it before)
+        // ── RESTORED FULL RECURRING PAYMENTS FORM ──
         <div className="flex flex-col gap-3">
           <BrutalistToggle 
             label="Custom Interval" 
@@ -439,7 +427,23 @@ return (
             onChange={setCustomEnabled} 
             options={['STANDARD', 'CUSTOM']} 
           />
-          {/* ... rest of your recurring select form ... */}
+          {customEnabled ? (
+            <BrutalistInput 
+              label="Every X Days" 
+              type="number" 
+              value={customDays} 
+              onChange={setCustomDays} 
+              placeholder="e.g. 5, 22" 
+            />
+          ) : (
+            <BrutalistSelect 
+              label="Interval" 
+              value={intervalType} 
+              onChange={v => setIntervalType(v as RecurringPayment['interval_type'])} 
+              options={intervalOptions} 
+            />
+          )}
+          
           <div className="flex gap-3 mt-1">
             <button onClick={handleSaveRecurring} className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4`}>
               Save
