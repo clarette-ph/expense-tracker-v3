@@ -230,7 +230,8 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
     }
   };
 
-const handleSaveRecurring = () => {
+// Save or Update subscription directly in Supabase recurring_payments table
+  const handleSaveRecurring = async () => {
     const numAmount = Number(recAmount);
     if (!numAmount || numAmount <= 0 || !recName.trim()) {
       setSaveError('Please fill in Name and Amount.');
@@ -245,6 +246,9 @@ const handleSaveRecurring = () => {
       return;
     }
 
+    setIsSaving(true);
+    setSaveError(null);
+
     const effectiveInterval: RecurringPayment['interval_type'] = customEnabled ? 'custom' : intervalType;
     
     // Calculate final days based on standard vs custom days/weeks/months selection
@@ -253,24 +257,89 @@ const handleSaveRecurring = () => {
       let days = parseInt(customDays);
       if (isNaN(days) || days <= 0) {
         setSaveError('Please enter a valid custom number.');
+        setIsSaving(false);
         return;
       }
       if (customUnit === 'weeks') days *= 7;
       else if (customUnit === 'months') days *= 30;
       intervalDays = days;
     }
-    const payload: RecurringPayment = {
-      id: recurring?.id ?? `r-${Date.now()}`,
-      user_id: recurring?.user_id ?? 'mock-user-001',
-      created_at: recurring?.created_at ?? new Date().toISOString(),
-      name: recName.trim(), amount: numAmount, category_id: recCategory, context_id: recContext,
-      start_date: startDate, interval_type: effectiveInterval, interval_days: intervalDays,
-      duration_repeats: durationRepeats ? Number(durationRepeats) : undefined,
-      next_due_date: computeNextDueDate(startDate, effectiveInterval, intervalDays),
-      is_active: true,
-    };
-    dispatch({ type: recurring ? 'UPDATE_RECURRING' : 'ADD_RECURRING', payload });
-    handleClose();
+
+    const cleanId = recurring?.id?.startsWith('upcoming-') 
+      ? recurring.id.replace('upcoming-', '') 
+      : recurring?.id;
+
+    try {
+      // Build the local payload exactly as you had before
+      const payload: RecurringPayment = {
+        id: cleanId ?? `r-${Date.now()}`,
+        user_id: recurring?.user_id ?? 'mock-user-001',
+        created_at: recurring?.created_at ?? new Date().toISOString(),
+        name: recName.trim(), 
+        amount: numAmount, 
+        category_id: recCategory, 
+        context_id: recContext,
+        start_date: startDate, 
+        interval_type: effectiveInterval, 
+        interval_days: intervalDays,
+        duration_repeats: durationRepeats ? Number(durationRepeats) : undefined,
+        next_due_date: computeNextDueDate(startDate, effectiveInterval, intervalDays),
+        is_active: true,
+      };
+
+      if (recurring && cleanId) {
+        // A. UPDATE existing subscription in Supabase
+        const { error } = await supabase
+          .from('recurring_payments')
+          .update({
+            name: payload.name,
+            amount: payload.amount,
+            category_id: payload.category_id,
+            context_id: payload.context_id,
+            start_date: payload.start_date,
+            interval_type: payload.interval_type,
+            interval_days: payload.interval_days,
+            duration_repeats: payload.duration_repeats,
+            next_due_date: payload.next_due_date,
+          })
+          .eq('id', cleanId);
+
+        if (error) throw error;
+        
+        // Dispatch standard react state update
+        dispatch({ type: 'UPDATE_RECURRING', payload });
+      } else {
+        // B. INSERT brand-new subscription into Supabase
+        const { error } = await supabase
+          .from('recurring_payments')
+          .insert({
+            name: payload.name,
+            amount: payload.amount,
+            category_id: payload.category_id,
+            context_id: payload.context_id,
+            start_date: payload.start_date,
+            interval_type: payload.interval_type,
+            interval_days: payload.interval_days,
+            duration_repeats: payload.duration_repeats,
+            next_due_date: payload.next_due_date,
+            is_active: payload.is_active,
+          });
+
+        if (error) throw error;
+
+        // Dispatch standard react state insert
+        dispatch({ type: 'ADD_RECURRING', payload });
+      }
+
+      // Trigger global refresh to reload lists on the dashboard
+      triggerRefresh();
+      handleClose();
+    } catch (err: any) {
+      console.error('Supabase save recurring error:', err);
+      setSaveError(err.message || 'Failed to save subscription.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
 const handleDeleteTransaction = async () => {
