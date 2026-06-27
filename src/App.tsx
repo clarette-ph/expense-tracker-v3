@@ -272,7 +272,15 @@ const navItems: { tab: Tab; label: string; icon: React.ReactNode }[] = [
 // ── Root component ─────────────────────────────────────────────────────────────
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, loadState());
-  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'reports' | 'debts'>('dashboard');
+
+// === PASTE THIS BLOCK RIGHT HERE ===
+const activeIndex = useMemo(() => {
+  const tabs: Array<typeof activeTab> = ['dashboard', 'transactions', 'reports', 'debts'];
+  return tabs.indexOf(activeTab);
+}, [activeTab]);
+  
   const [refreshKey, setRefreshKey] = useState(0);
 
   const triggerRefresh = useCallback(() => setRefreshKey(k => k + 1), []);
@@ -364,17 +372,27 @@ export default function App() {
             </div>
           </nav>
 
-{/* Mobile bottom nav */}
-          <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 items-center justify-around bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] py-2 px-2 ${
-            isKeyboardOpen ? 'hidden' : 'flex' // <-- Dynamic hide/show check
+{/* Mobile bottom nav (Auto-hides when typing, transitions smoothly when switching) */}
+          <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] py-2 px-2 ${
+            isKeyboardOpen ? 'hidden' : 'grid'
           }`}>
+            
+            {/* Smooth Sliding Pill Background */}
+            <div 
+              className="absolute top-2 bottom-2 left-2 w-[calc(25%-4px)] bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0"
+              style={{
+                transform: `translateX(${activeIndex * 100}%)`,
+              }}
+            />
+
             {navItems.map(item => (
               <button
                 key={item.tab}
                 onClick={() => setActiveTab(item.tab)}
-                className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all ${
+                // Sits above the sliding background pill, transitions text/icon color seamlessly
+                className={`relative z-10 flex flex-col items-center gap-1 py-1 rounded-xl transition-colors duration-300 ${
                   activeTab === item.tab
-                    ? 'bg-[#B2A8D6] text-[#000000]'
+                    ? 'text-[#000000]'
                     : 'text-[#8B8B8B]'
                 }`}
               >
