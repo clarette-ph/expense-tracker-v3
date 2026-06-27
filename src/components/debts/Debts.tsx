@@ -547,7 +547,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
       {/* Horizontal Context Pills (Monospace, uppercase, locked border, hover light gray bg) */}
       <div>
         <label className={labelBase}>Context</label>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1">
           {state.contexts.map((ctx) => {
             const isSelected = contextId === ctx.id;
             return (
