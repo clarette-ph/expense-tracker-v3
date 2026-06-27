@@ -384,7 +384,8 @@ export default function App() {
             ))}
           </nav>
 
-          <main className="px-4 pt-3 pb-24 md:px-6 md:pt-6 md:pb-8 max-w-6xl mx-auto">
+{/* Main layout container (Handles 100% of your page padding) */}
+          <main className="px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-8 max-w-6xl mx-auto">
             {renderTab()}
           </main>
 
