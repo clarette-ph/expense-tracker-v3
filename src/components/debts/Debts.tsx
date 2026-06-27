@@ -487,17 +487,22 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
               const Icon = getIcon(cat.icon_name);
               const isSelected = categoryId === cat.id;
               return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategoryId(cat.id)}
-                  className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
-                    isSelected 
-                      ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold' // Synced purple selection background
-                      : 'border-[#333333] bg-[#1A1A1A] text-gray-400 hover:border-gray-500' // Matches unselected bg
-                  }`}
-                >
-                  <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
+                return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            setCategoryId(cat.id);
+                            setCatExpanded(false); // Auto-collapse on selection!
+                          }}
+                          className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono uppercase rounded-lg transition-colors justify-start ${
+                            isSelected 
+                              ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
+                              : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
+                          }`}
+                        >
+                          {/* Added group-hover:text-white */}
+                          <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400 transition-colors group-hover:text-white'} />
                   <span className={`text-[10.5px] mt-1 leading-tight text-center break-words px-0.5 w-full ${ // Sized up to match context pills
                     isSelected ? 'text-black font-bold' : 'text-gray-400'
                   }`}>
