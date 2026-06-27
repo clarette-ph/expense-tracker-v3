@@ -370,8 +370,10 @@ return (
       onClose={handleClose} 
       title={mode === 'transaction' ? (isEdit ? 'Edit Transaction' : 'Add Transaction') : (isEdit ? 'Edit Recurring' : 'Add Recurring')}
     >
-{/* Expanded to h-[495px] with justify-start to make all input gaps perfectly identical */}
-      <div className="flex flex-col justify-start gap-3 h-[495px] -mt-1.5 relative">
+      {/* Set dynamic height: h-[355px] for compact transactions, h-[445px] for spacious recurring */}
+      <div className={`flex flex-col justify-start gap-2.5 -mt-1.5 relative ${
+        mode === 'transaction' ? 'h-[355px]' : 'h-[445px]'
+      }`}>
         
         {/* A. Dynamic Header Toggle */}
         {mode === 'transaction' ? (
@@ -420,62 +422,66 @@ return (
           </div>
         </div>
 
-      {/* C. Floating Category Selector (Absolute positioned so it never pushes the layout down) */}
-        <div className="relative"> {/* Sits in a relative container */}
+      {/* C. Expandable Category Accordion (Centered, no-scroll, auto-collapsing bypass) */}
+        <div className="relative">
           <label className={labelBase}>Category</label>
+          {/* Main Accordion Trigger Button */}
           <button
             type="button"
-            onClick={toggleCat}
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl flex items-center justify-between focus:outline-none"
+            onClick={() => setCatExpanded(!catExpanded)}
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
           >
             <div className="flex items-center gap-2">
-              {activeCatId ? (
+              {categoryId ? (
                 (() => {
-                  const activeCat = seedCategories.find(c => c.id === activeCatId);
+                  const activeCat = seedCategories.find(c => c.id === categoryId);
                   const ActiveIcon = activeCat ? getIcon(activeCat.icon_name) : null;
                   return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
                 })()
               ) : null}
-              <span className={activeCatId ? "text-white" : "text-gray-400 font-medium"}>
-                {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
+              <span className={categoryId ? "text-white" : "text-gray-400 font-medium"}>
+                {categoryId ? seedCategories.find(c => c.id === categoryId)?.name : "Select Category..."}
               </span>
             </div>
-            {/* Added mr-1.5 to shift the chevron away from the border */}
-            <ChevronDown size={14} className={`text-gray-400 mr-1.5 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+            <ChevronDown size={14} className={`text-gray-400 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Absolute floating panel with zero scrollbars */}
+          {/* Sliding Grid Overlay (Bypasses local scrollbar, floats natively, does NOT collapse on select) */}
           {catExpanded && (
-            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl grid grid-cols-4 gap-1.5 overflow-visible">
-              {seedCategories
-                .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
-                .map((cat) => {
-                  const Icon = getIcon(cat.icon_name);
-                  const isSelected = activeCatId === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        mode === 'transaction' ? setCategoryId(cat.id) : setRecCategory(cat.id);
-                        setCatExpanded(false); // Auto-collapse on select!
-                      }}
-                      className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
-                        isSelected 
-                          ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
-                          : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
-                      }`}
-                    >
-                      <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
-                      <span className={`text-[10.5px] mt-1 leading-tight text-center break-words px-0.5 w-full ${
-                        isSelected ? 'text-black font-bold' : 'text-gray-400'
-                      }`}>
-                        {cat.name}
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
+            <>
+              {/* Invisible full-screen backdrop to handle clicks outside and close the dropdown */}
+              <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
+              
+              <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl p-2.5 overflow-visible">
+                <div className="grid grid-cols-2 gap-1.5"> {/* 2 columns per row with larger text size */}
+                  {seedCategories
+                    .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
+                    .map((cat) => {
+                      const Icon = getIcon(cat.icon_name);
+                      const isSelected = activeCatId === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => mode === 'transaction' ? setCategoryId(cat.id) : setRecCategory(cat.id)} // Selects the category, keeping the panel open for confirmation
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border transition-all ${
+                            isSelected 
+                              ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold' 
+                              : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
+                          }`}
+                        >
+                          <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
+                          <span className={`text-[10.5px] leading-tight text-left ${ // Matches context pill font size
+                            isSelected ? 'text-black font-bold' : 'text-gray-400'
+                          }`}>
+                            {cat.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            </>
           )}
         </div>
 
