@@ -81,15 +81,16 @@ const filteredTransactions = useMemo(() => {
 
   const filterTypes = ['All', 'Income', 'Expense'] as const;
 
-  return (
-    <div className="flex flex-col gap-0 pb-12 md:pb-12">
+return (
+    // Standardized to max-w-6xl, removed pt-5 to prevent double-padding
+    <div className="flex flex-col gap-4 pb-12 pt-1 md:pb-12 md:max-w-6xl md:mx-auto md:w-full">
       {/* Header */}
-      <h1 className="pt-5 pb-0 text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">
+      <h1 className="pb-1 text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">
         Transactions
       </h1>
 
-      {/* Filter row */}
-      <div className="mt-5 flex items-center gap-[10.5px] px-[18px]">
+      {/* Filter row (Removed px-[18px] so it aligns perfectly with the card edges) */}
+      <div className="mt-5 flex items-center gap-[10.5px]">
         {/* Type tabs — in a single container */}
         <div
           role="tablist"
