@@ -372,7 +372,7 @@ return (
     >
       {/* Dynamic heights locked to h-[420px] and h-[515px] to guarantee zero layout scrolling */}
       <div className={`flex flex-col justify-start gap-3 -mt-1.5 relative ${
-        mode === 'transaction' ? 'h-[420px]' : 'h-[515px]'
+        mode === 'transaction' ? 'h-[420px]' : 'h-[525px]'
       }`}>
         
         {/* A. Dynamic Header Toggle */}
