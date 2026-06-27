@@ -451,9 +451,9 @@ return (
               {/* Invisible backdrop - clicking outside closes the selector */}
               <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
               
-              {/* Standardized dropdown menu floating above and behind other selectors */}
+              {/* Standardized dropdown menu floating above other selectors */}
               <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl">
-                <div className="grid grid-cols-2 gap-1.5 max-h-[160px] overflow-y-auto scrollbar-none"> {/* Sleek 2-column scroll limit list */}
+                <div className="grid grid-cols-2 gap-1 max-h-[160px] overflow-y-auto scrollbar-none">
                   {seedCategories
                     .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
                     .map((cat) => {
@@ -471,18 +471,15 @@ return (
                             }
                             setCatExpanded(false); // Auto-collapse on selection!
                           }}
-                          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all justify-start ${
+                          // Border removed, uses hover:bg-white/5, font-mono, and uppercase
+                          className={`flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono uppercase rounded-lg transition-colors justify-start ${
                             isSelected 
-                              ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold' 
-                              : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
+                              ? 'bg-[#978DAC] text-black font-bold' 
+                              : 'text-gray-400 hover:text-white hover:bg-white/5'
                           }`}
                         >
                           <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400'} />
-                          <span className={`text-[10.5px] leading-tight text-left truncate ${
-                            isSelected ? 'text-black font-bold' : 'text-gray-400'
-                          }`}>
-                            {cat.name}
-                          </span>
+                          <span className="truncate w-full">{cat.name}</span>
                         </button>
                       );
                     })}
@@ -492,7 +489,7 @@ return (
           )}
         </div>
 
-        {/* D. Context Pills (Not bold, medium text) */}
+        {/* D. Context Pills (Monospace, keeps border, light gray background on hover) */}
         <div>
           <label className={labelBase}>Context</label>
           <div className="flex flex-wrap gap-1.5">
@@ -503,10 +500,11 @@ return (
                   key={ctx.id}
                   type="button"
                   onClick={() => mode === 'transaction' ? setContextId(ctx.id) : setRecContext(ctx.id)}
-                  className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${ // Changed font-bold to font-medium
+                  // Changed font to font-mono, kept border, added hover:bg-white/5
+                  className={`px-3 py-1.5 rounded-full text-[10.5px] font-mono border transition-all ${
                     isSelected 
                       ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-bold' 
-                      : 'bg-[#1A1A1A] text-gray-400 border-[#333333] hover:border-gray-500' // Matches unselected bg
+                      : 'bg-[#1A1A1A] text-gray-400 border-[#333333] hover:bg-white/5 hover:border-gray-500'
                   }`}
                 >
                   {ctx.name}
