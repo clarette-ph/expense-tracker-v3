@@ -526,7 +526,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                           setCatExpanded(false); // Auto-collapse on selection!
                         }}
                         // Borderless unselected buttons, turns to synced purple on selected, monospace uppercase text
-                        className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono uppercase rounded-lg transition-colors justify-start ${
+                        className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono tracking-wide uppercase rounded-lg transition-colors justify-start ${
                           isSelected 
                             ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
                             : 'border-transparent bg-[#1e1e1e] text-gray-400 hover:bg-white/5' // Removed border-333333 on unselected
