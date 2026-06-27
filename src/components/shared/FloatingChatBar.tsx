@@ -1,60 +1,96 @@
-import { useState, useRef } from 'react';
-import { useRefresh } from '../../App';
-import { useAppState } from '../../App';
-import { Sparkles, Send, Loader2 } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Send, Sparkles, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
+import { useRefresh } from '../App'; // Adjust relative paths if needed
+import { formatCurrencyShort } from '../lib/utils';
+import { getIcon } from '../lib/icons';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
 
+interface ChatMessage {
+  id: string;
+  text: string;
+  transactions: Array<{
+    amount: number;
+    type: 'Expense' | 'Income' | 'Subscription';
+    category: string;
+    description: string;
+    date: string;
+  }>;
+}
+
 export default function FloatingChatBar() {
   const { triggerRefresh } = useRefresh();
-  const { state } = useAppState();
   const [chatInput, setChatInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showToast, setShowToast] = useState(false);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isChatExpanded, setIsChatExpanded] = useState(false);
 
-  const fireToast = () => {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setShowToast(true);
-    toastTimer.current = setTimeout(() => setShowToast(false), 3000);
+  // Persistent Chat History saved in localStorage
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    const cached = localStorage.getItem('finance_chat_history');
+    return cached ? JSON.parse(cached) : [];
+  });
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to the bottom of the chat list on new messages
+  useEffect(() => {
+    if (isChatExpanded) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, isChatExpanded]);
+
+  // Handle auto-expanding height of textarea up to 120px
+  const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const target = e.target;
+    setChatInput(target.value);
+    target.style.height = 'auto';
+    target.style.height = `${Math.min(target.scrollHeight, 120)}px`;
   };
 
-  const handleChatSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSend = async () => {
     const text = chatInput.trim();
     if (!text || loading) return;
 
     setLoading(true);
     setError(null);
 
-    // Pass recent transactions as context for better AI categorization
-    const recentTransactions = state.transactions.slice(0, 30).map(t => {
-      const cat = state.categories.find(c => c.id === t.category_id);
-      const ctx = state.contexts.find(c => c.id === t.context_id);
-      return {
-        description: t.description,
-        category: cat?.name ?? '',
-        amount: t.amount,
-        type: t.type === 'income' ? 'Income' : 'Expense',
-      };
-    });
-
     try {
       const res = await fetch(EDGE_FN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, recentTransactions }),
+        body: JSON.stringify({ text }),
       });
+      
       const data = await res.json();
       if (!res.ok) {
         setError(data?.error ?? 'Could not parse. Please rephrase.');
         return;
       }
+
+      // Convert parsed response to array
+      const parsedArray = Array.isArray(data) ? data : [data];
+
+      // Save to chat state
+      const newMsg: ChatMessage = {
+        id: Math.random().toString(),
+        text,
+        transactions: parsedArray,
+      };
+
+      const updatedHistory = [...messages, newMsg];
+      setMessages(updatedHistory);
+      localStorage.setItem('finance_chat_history', JSON.stringify(updatedHistory));
+
       triggerRefresh();
-      fireToast();
       setChatInput('');
-      setError(null);
+      setIsChatExpanded(true); // Open panel to show cards
+
+      // Reset textarea height
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+      }
     } catch {
       setError('Network error. Please try again.');
     } finally {
@@ -62,47 +98,130 @@ export default function FloatingChatBar() {
     }
   };
 
+  const handleClearHistory = () => {
+    setMessages([]);
+    localStorage.removeItem('finance_chat_history');
+  };
+
   return (
-    <>
-      {/* Toast — sits above the fixed bar */}
-      {showToast && (
-        <div className="fixed bottom-[104px] left-1/2 -translate-x-1/2 z-50 pointer-events-none md:bottom-[72px]">
-          <div className="flex items-center gap-2 bg-[#1a2e1f] border border-[#2a5c35] text-[#CFF4D2] text-[13px] font-medium px-4 py-2.5 rounded-xl shadow-lg">
-            <div className="w-1.5 h-1.5 rounded-full bg-[#CFF4D2] shrink-0" />
-            Transaction logged!
+    <div className="fixed bottom-[74px] left-0 right-0 z-40 px-4 max-w-6xl mx-auto flex flex-col items-center">
+      
+      {/* ── SLIDING CHAT HISTORY PANEL ── */}
+      {isChatExpanded && (
+        <div className="w-full max-h-[300px] bg-[#181818]/95 border border-[#333333] border-b-0 rounded-t-[21px] backdrop-blur-md flex flex-col overflow-hidden shadow-2xl transition-all duration-300">
+          {/* Header of Panel */}
+          <div className="flex items-center justify-between px-5 py-2.5 bg-[#232323] border-b border-[#333333]">
+            <span className="text-[10px] font-bold text-[#8B8B8B] tracking-wider uppercase">Console Logs</span>
+            <button 
+              onClick={handleClearHistory}
+              className="text-[#8B8B8B] hover:text-[#FF613D] transition-colors"
+              title="Clear history"
+            >
+              <Trash2 size={12} />
+            </button>
+          </div>
+
+          {/* Messages Scroll Area */}
+          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+            {messages.map((msg) => (
+              <div key={msg.id} className="flex flex-col gap-2">
+                {/* User Input Bubble */}
+                <div className="self-end bg-[#2e2e2e] text-[#FFFFFF] text-[13px] px-4 py-2.5 rounded-2xl rounded-tr-sm max-w-[85%] leading-relaxed border border-[#3c3c3c]">
+                  {msg.text}
+                </div>
+
+                {/* Parsed Result Database Cards */}
+                <div className="flex flex-col gap-2 w-full max-w-[90%]">
+                  {msg.transactions.map((tx, idx) => {
+                    const isIncome = tx.type === 'Income';
+                    return (
+                      <div 
+                        key={idx} 
+                        className="bg-[#232323] border border-[#333333] rounded-[18px] p-4 flex items-center justify-between gap-3 shadow-md"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
+                            <Sparkles size={16} className={isIncome ? "text-[#CFF4D2]" : "text-[#B2A8D6]"} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[11px] text-[#8B8B8B] tracking-widest uppercase font-semibold">
+                              Recorded {tx.type}
+                            </div>
+                            <div className="text-sm font-semibold text-[#FFFFFF] mt-0.5 truncate">
+                              {tx.description}
+                            </div>
+                            <div className="text-[11px] text-[#8B8B8B] mt-0.5">
+                              {tx.category}
+                            </div>
+                          </div>
+                        </div>
+                        <span className={`text-sm font-bold shrink-0 ${isIncome ? 'text-[#CFF4D2]' : 'text-[#FFFFFF]'}`}>
+                          {isIncome ? '+' : '-'}{formatCurrencyShort(tx.amount)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            <div ref={chatEndRef} />
           </div>
         </div>
       )}
 
-      <div className="fixed bottom-20 left-0 right-0 z-30 px-4 md:bottom-4 md:px-8">
-        <div className="max-w-6xl mx-auto">
-          {error && (
-            <p className="mb-2 text-[12.5px] text-[#FF613D] px-1">{error}</p>
+      {/* ── FLOATING typing BAR ── */}
+      <div className={`w-full bg-[#181818]/95 border border-[#333333] shadow-lg flex flex-col p-2.5 backdrop-blur-md transition-all duration-300 ${
+        isChatExpanded ? 'rounded-b-[21px] border-t-0' : 'rounded-[21px]'
+      }`}>
+        
+        {/* Error text overlay */}
+        {error && (
+          <p className="text-[11px] text-[#FF613D] font-bold px-3 pb-2">{error}</p>
+        )}
+
+        <div className="flex items-end gap-2.5">
+          {/* Toggle History Button */}
+          {messages.length > 0 && (
+            <button
+              onClick={() => setIsChatExpanded(!isChatExpanded)}
+              className="p-2 text-[#8B8B8B] hover:text-[#FFFFFF] transition-colors rounded-xl bg-[#232323] border border-[#333333] shrink-0"
+              title={isChatExpanded ? "Collapse history" : "Expand history"}
+            >
+              {isChatExpanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+            </button>
           )}
 
-          <form
-            onSubmit={handleChatSubmit}
-            className="flex items-center gap-3 rounded-xl bg-[#232323] border border-[#333333] px-5 py-3"
+          {/* Auto-expanding Textarea */}
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={chatInput}
+            onChange={handleInput}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+            placeholder="dinner 50k with friends..."
+            className="flex-1 resize-none bg-transparent text-[#FFFFFF] text-sm py-2 px-3 focus:outline-none placeholder-[#8B8B8B] min-h-[36px] max-h-[120px] overflow-y-auto leading-relaxed"
+            disabled={loading}
+          />
+
+          {/* Send Button */}
+          <button
+            onClick={handleSend}
+            disabled={loading || !chatInput.trim()}
+            className="p-2 bg-[#D3F5E4] hover:opacity-90 disabled:opacity-40 disabled:hover:opacity-40 text-[#1a1a1a] rounded-xl transition-all shrink-0 w-9 h-9 flex items-center justify-center"
           >
-            <Sparkles size={18} className="text-[#B2A8D6] shrink-0" />
-            <input
-              type="text"
-              value={chatInput}
-              onChange={(e) => { setChatInput(e.target.value); if (error) setError(null); }}
-              placeholder="Log your expense..."
-              disabled={loading}
-              className="flex-1 bg-transparent text-white text-sm outline-none placeholder:text-[#555555] disabled:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={loading || !chatInput.trim()}
-              className="shrink-0 text-[#B2A8D6] hover:text-[#FFFFFF] transition-colors disabled:opacity-40"
-            >
-              {loading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
-            </button>
-          </form>
+            {loading ? (
+              <div className="w-4 h-4 border-2 border-[#1a1a1a] border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Send size={15} />
+            )}
+          </button>
         </div>
       </div>
-    </>
+    </div>
   );
 }
