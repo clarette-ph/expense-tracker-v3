@@ -466,18 +466,20 @@ const debtFormFields = (
         </div>
       </div>
 
-      {/* Direction Toggle */}
+      {/* Direction Toggle (Customized active colors to match your summary cards!) */}
       <BrutalistToggle 
         label="Direction" 
         checked={direction === 'i_owe'} 
         onChange={v => setDirection(v ? 'i_owe' : 'owed_to_me')} 
         options={['OWED TO ME', 'I OWE']} 
+        activeColors={['bg-[#D3F5E4]', 'bg-[#B2A8D6]']} // Left (Owed to me): Mint, Right (I owe): Purple
       />
 
-      {/* 4-Column Category Grid (Unified purple/gray icons, no shifting, no truncation) */}
+      {/* 4-Column Category Grid (Unified purple/gray icons, no shifting, no truncation, no background) */}
       <div>
         <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Category</label>
-        <div className="grid grid-cols-4 gap-1.5 p-0.5 h-[142px] overflow-y-auto scrollbar-none">
+        {/* Fixed height to 144px with hidden overflow to completely lock the height */}
+        <div className="grid grid-cols-4 gap-1.5 p-0.5 h-[144px] overflow-y-hidden overflow-x-hidden">
           {state.categories
             .filter(c => c.id.startsWith('cat-exp'))
             .map((cat) => {
@@ -496,7 +498,7 @@ const debtFormFields = (
                 >
                   <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
                   <span className={`text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full ${
-                    isSelected ? 'text-black' : 'text-gray-400'
+                    isSelected ? 'text-black font-semibold' : 'text-gray-400'
                   }`}>
                     {cat.name}
                   </span>
