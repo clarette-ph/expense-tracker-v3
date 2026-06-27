@@ -422,7 +422,7 @@ return (
           </div>
         </div>
 
-      {/* C. Centered Floating Category Selector (Taller, 100% Scroll-free, Lighter Background) */}
+      {/* C. Clean Absolute Category Dropdown (2-Column, auto-collapsing, click-outside close) */}
         <div className="relative">
           <label className={labelBase}>Category</label>
           <button
@@ -445,29 +445,15 @@ return (
             <ChevronDown size={14} className={`text-gray-400 mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Floating Category Picker Overlay */}
+          {/* Simple Dropdown list directly below the button */}
           {catExpanded && (
             <>
-              {/* Semi-transparent backdrop - clicking outside closes the selector */}
-              <div className="fixed inset-0 bg-black/40 z-40" onClick={() => setCatExpanded(false)} />
+              {/* Invisible backdrop - clicking outside closes the selector */}
+              <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
               
-              {/* Sized to h-[310px] with lighter bg-[#2E2E2E] and border-[#444444] */}
-              <div className="absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] h-[310px] z-50 p-4 bg-[#2E2E2E] border border-[#444444] rounded-2xl shadow-2xl flex flex-col justify-start">
-                
-                {/* Header of Picker */}
-                <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#444444] shrink-0">
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Select Category</span>
-                  <button 
-                    type="button" 
-                    onClick={() => setCatExpanded(false)} 
-                    className="text-[#978DAC] hover:text-white text-[11px] font-bold uppercase tracking-wider"
-                  >
-                    Done
-                  </button>
-                </div>
-                
-                {/* 2-column inline grid with 100% scroll-free layout */}
-                <div className="grid grid-cols-2 gap-2 overflow-visible"> 
+              {/* Standardized dropdown menu floating above and behind other selectors */}
+              <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl">
+                <div className="grid grid-cols-2 gap-1.5 max-h-[160px] overflow-y-auto scrollbar-none"> {/* Sleek 2-column scroll limit list */}
                   {seedCategories
                     .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
                     .map((cat) => {
@@ -477,22 +463,22 @@ return (
                         <button
                           key={cat.id}
                           type="button"
-                          // Selects category but does NOT close, allowing the user to click "Done" or backdrop to close
                           onClick={() => {
                             if (mode === 'transaction') {
                               setCategoryId(cat.id);
                             } else {
                               setRecCategory(cat.id);
                             }
+                            setCatExpanded(false); // Auto-collapse on selection!
                           }}
-                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all justify-start ${
+                          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all justify-start ${
                             isSelected 
                               ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold' 
                               : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
                           }`}
                         >
-                          <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
-                          <span className={`text-[10.5px] leading-tight text-left truncate ${ // Matches context pill font size
+                          <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400'} />
+                          <span className={`text-[10.5px] leading-tight text-left truncate ${
                             isSelected ? 'text-black font-bold' : 'text-gray-400'
                           }`}>
                             {cat.name}
