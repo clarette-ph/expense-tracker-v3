@@ -36,7 +36,19 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [catExpanded, setCatExpanded] = useState(false); // Controls category accordion expand/collapse
+  const [catExpanded, setCatExpanded] = useState(false);
+  const [intervalExpanded, setIntervalExpanded] = useState(false); // Controls standard interval selector
+
+  // Safe toggles to ensure only one dropdown is open at a time
+  const toggleCat = () => {
+    setCatExpanded(!catExpanded);
+    setIntervalExpanded(false);
+  };
+
+  const toggleInterval = () => {
+    setIntervalExpanded(!intervalExpanded);
+    setCatExpanded(false);
+  };
   const [contextId, setContextId] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -352,13 +364,14 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
   const activeCatId = mode === 'transaction' ? categoryId : recCategory;
   const activeCtxId = mode === 'transaction' ? contextId : recContext;
 
-  return (
+return (
     <Modal 
       isOpen={isOpen} 
       onClose={handleClose} 
       title={mode === 'transaction' ? (isEdit ? 'Edit Transaction' : 'Add Transaction') : (isEdit ? 'Edit Recurring' : 'Add Recurring')}
     >
-      <div className="flex flex-col gap-3 -mt-2"> {/* Squeezed top spacing close to title */}
+      {/* Locked to a static h-[425px] height so the modal never shifts size */}
+      <div className="flex flex-col justify-between h-[425px] -mt-1.5 relative">
         
         {/* A. Dynamic Header Toggle */}
         {mode === 'transaction' ? (
@@ -407,34 +420,33 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
           </div>
         </div>
 
-{/* C. Expandable Category Accordion (Takes up 0px of scroll space when collapsed) */}
-        <div>
+      {/* C. Floating Category Selector (Absolute positioned so it never pushes the layout down) */}
+        <div className="relative"> {/* Sits in a relative container */}
           <label className={labelBase}>Category</label>
-          {/* Main Accordion Trigger Button */}
           <button
             type="button"
-            onClick={() => setCatExpanded(!catExpanded)}
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
+            onClick={toggleCat}
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl flex items-center justify-between focus:outline-none"
           >
             <div className="flex items-center gap-2">
-              {categoryId ? (
+              {activeCatId ? (
                 (() => {
-                  const activeCat = seedCategories.find(c => c.id === categoryId);
+                  const activeCat = seedCategories.find(c => c.id === activeCatId);
                   const ActiveIcon = activeCat ? getIcon(activeCat.icon_name) : null;
                   return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
                 })()
               ) : null}
-              <span className={categoryId ? "text-white" : "text-gray-400 font-medium"}>
-                {categoryId ? seedCategories.find(c => c.id === categoryId)?.name : "Select Category..."}
+              <span className={activeCatId ? "text-white" : "text-gray-400 font-medium"}>
+                {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
               </span>
             </div>
-            {/* Arrow on right rotates smoothly when expanded */}
-            <ChevronDown size={14} className={`text-gray-400 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+            {/* Added mr-1.5 to shift the chevron away from the border */}
+            <ChevronDown size={14} className={`text-gray-400 mr-1.5 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Sliding Grid (Renders only when expanded, collapses on select) */}
+          {/* Absolute floating panel with scrollbar inside */}
           {catExpanded && (
-            <div className="grid grid-cols-4 gap-1.5 p-1 mt-1.5 border border-[#333333] rounded-xl overflow-visible">
+            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl grid grid-cols-4 gap-1.5 max-h-[142px] overflow-y-auto scrollbar-none">
               {seedCategories
                 .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
                 .map((cat) => {
@@ -451,7 +463,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                       className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
                         isSelected 
                           ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
-                          : 'border-[#333333] bg-[#1A1A1A] text-gray-400 hover:border-gray-500'
+                          : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
                       }`}
                     >
                       <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
@@ -491,13 +503,16 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
           </div>
         </div>
 
-        {/* E. Custom Interval & Select Block (Relocated right above interval selectors) */}
+        {/* E. Custom Interval & Select Block (Custom Brutalist Floating Dropdown) */}
         {mode === 'recurring' && (
           <div className="flex flex-col gap-3">
             <BrutalistToggle 
               label="Custom Interval" 
               checked={customEnabled} 
-              onChange={setCustomEnabled} 
+              onChange={(v) => {
+                setCustomEnabled(v);
+                setIntervalExpanded(false);
+              }} 
               options={['STANDARD', 'CUSTOM']} 
               activeColors={['bg-[#978DAC]', 'bg-[#D3F5E4]']}
             />
@@ -517,7 +532,6 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                 <div className="col-span-2">
                   <label className={labelBase}>Unit</label>
                   <div className="flex bg-[#1A1A1A] rounded-2xl p-1 border border-[#333333] h-[32px] items-center relative overflow-hidden select-none">
-                    {/* Inline Sliding Pill */}
                     <div 
                       className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-[#D3F5E4] rounded-xl transition-all duration-300 ease-out z-0"
                       style={{
@@ -543,19 +557,39 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                 </div>
               </div>
             ) : (
-              // Standard dropdown interval selector
-              <div>
+              // ── Beautiful Custom Absolute Floating Interval Dropdown ──
+              <div className="relative">
                 <label className={labelBase}>Interval</label>
-                <select
-                  value={intervalType}
-                  onChange={(e) => setIntervalType(e.target.value as any)}
-                  className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono select-none"
+                <button
+                  type="button"
+                  onClick={toggleInterval}
+                  className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl flex items-center justify-between focus:outline-none font-mono"
                 >
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="yearly">Yearly</option>
-                </select>
+                  <span>{intervalType.toUpperCase()}</span>
+                  <ChevronDown size={14} className={`text-gray-400 mr-1.5 transition-transform duration-300 ${intervalExpanded ? 'rotate-180' : ''}`} />
+                </button>
+
+                {intervalExpanded && (
+                  <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl flex flex-col p-1">
+                    {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          setIntervalType(opt);
+                          setIntervalExpanded(false); // Collapse on select
+                        }}
+                        className={`w-full py-1.5 px-3 text-left text-xs font-semibold rounded-lg transition-colors ${
+                          intervalType === opt 
+                            ? 'bg-[#978DAC] text-black font-bold' 
+                            : 'text-gray-400 hover:text-white hover:bg-white/5'
+                        }`}
+                      >
+                        {opt.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
