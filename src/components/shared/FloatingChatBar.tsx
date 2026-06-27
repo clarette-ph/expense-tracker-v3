@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
-import { Send, Sparkles, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
-import { useRefresh } from '../../App';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { Send, Sparkles, ChevronUp, ChevronDown } from 'lucide-react';
+import { useRefresh, useAppState } from '../../App'; // Imported useAppState
 import { formatCurrencyShort } from '../../lib/utils';
 import { getIcon } from '../../lib/icons';
 import { seedCategories } from '../../data/mockData';
@@ -11,6 +11,7 @@ interface ChatMessage {
   id: string;
   text: string;
   transactions: Array<{
+    id: string; // Keep track of database ID
     amount: number;
     type: 'Expense' | 'Income' | 'Subscription';
     category: string;
@@ -20,13 +21,14 @@ interface ChatMessage {
 }
 
 export default function FloatingChatBar() {
+  const { state } = useAppState(); // Retrieve live state to check for deletions
   const { triggerRefresh } = useRefresh();
   const [chatInput, setChatInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isChatExpanded, setIsChatExpanded] = useState(false);
 
-  // Persistent Chat History saved in localStorage
+  // Persistent Chat History saved in localStorage (un-deletable)
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const cached = localStorage.getItem('finance_chat_history');
     return cached ? JSON.parse(cached) : [];
@@ -49,21 +51,19 @@ export default function FloatingChatBar() {
     target.style.height = 'auto';
     target.style.height = `${Math.min(target.scrollHeight, 120)}px`;
   };
-  
-// Standardizes both regular transactions and recurring payments for clean chat rendering
+
+  // Standardizes both regular transactions and recurring payments for clean chat rendering
   const sanitizeChatTx = (tx: any) => {
     const type = tx.type || 'Subscription';
-    
-    // Subscriptions use 'name', standard transactions use 'description'
     const description = tx.description || tx.name || 'Transaction';
     
-    // Subscriptions only have 'category_id', so we resolve it to the text name
     let category = tx.category || 'Expense';
     if (tx.category_id) {
       category = seedCategories.find(c => c.id === tx.category_id)?.name || 'Subscriptions';
     }
 
     return {
+      id: String(tx.id), // Ensure string ID for robust comparison
       amount: Number(tx.amount || 0),
       type: type as 'Expense' | 'Income' | 'Subscription',
       category,
@@ -71,7 +71,7 @@ export default function FloatingChatBar() {
       date: tx.date || tx.start_date || new Date().toISOString().slice(0, 10),
     };
   };
-  
+
   const handleSend = async () => {
     const text = chatInput.trim();
     if (!text || loading) return;
@@ -91,18 +91,16 @@ export default function FloatingChatBar() {
         setError(data?.error ?? 'Could not parse. Please rephrase.');
         return;
       }
-      
-// Convert parsed response to array
-      const parsedArray = Array.isArray(data) ? data : [data];
 
-      // Sanitize the transactions first so both standard and recurring entries share identical keys
+      // Convert parsed response to array
+      const parsedArray = Array.isArray(data) ? data : [data];
       const sanitizedArray = parsedArray.map(sanitizeChatTx);
 
       // Save to chat state
       const newMsg: ChatMessage = {
         id: Math.random().toString(),
         text,
-        transactions: sanitizedArray, // Saves the clean, normalized array
+        transactions: sanitizedArray,
       };
 
       const updatedHistory = [...messages, newMsg];
@@ -113,7 +111,6 @@ export default function FloatingChatBar() {
       setChatInput('');
       setIsChatExpanded(true); // Open panel to show cards
 
-      // Reset textarea height
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
@@ -124,27 +121,16 @@ export default function FloatingChatBar() {
     }
   };
 
-  const handleClearHistory = () => {
-    setMessages([]);
-    localStorage.removeItem('finance_chat_history');
-  };
-
   return (
     <div className="fixed bottom-[74px] left-0 right-0 z-40 px-4 max-w-6xl mx-auto flex flex-col items-center">
       
       {/* ── SLIDING CHAT HISTORY PANEL ── */}
       {isChatExpanded && (
         <div className="w-full max-h-[300px] bg-[#181818]/95 border border-[#333333] border-b-0 rounded-t-[21px] backdrop-blur-md flex flex-col overflow-hidden shadow-2xl transition-all duration-300">
-          {/* Header of Panel */}
+          {/* Header of Panel (Un-deletable Log Style) */}
           <div className="flex items-center justify-between px-5 py-2.5 bg-[#232323] border-b border-[#333333]">
             <span className="text-[10px] font-bold text-[#8B8B8B] tracking-wider uppercase">Console Logs</span>
-            <button 
-              onClick={handleClearHistory}
-              className="text-[#8B8B8B] hover:text-[#FF613D] transition-colors"
-              title="Clear history"
-            >
-              <Trash2 size={12} />
-            </button>
+            <span className="text-[9px] text-[#8B8B8B]/60 italic">Read-only System Ledger</span>
           </div>
 
           {/* Messages Scroll Area */}
@@ -160,18 +146,34 @@ export default function FloatingChatBar() {
                 <div className="flex flex-col gap-2 w-full max-w-[90%]">
                   {msg.transactions.map((tx, idx) => {
                     const isIncome = tx.type === 'Income';
+                    
+                    // Check if the transaction still exists in the database
+                    const exists = tx.type === 'Subscription'
+                      ? state.recurringPayments.some(r => String(r.id) === String(tx.id))
+                      : state.transactions.some(t => String(t.id) === String(tx.id));
+
                     return (
                       <div 
                         key={idx} 
-                        className="bg-[#232323] border border-[#333333] rounded-[18px] p-4 flex items-center justify-between gap-3 shadow-md"
+                        // Fade and grayscale the card if it was deleted from the database
+                        className={`bg-[#232323] border border-[#333333] rounded-[18px] p-4 flex items-center justify-between gap-3 shadow-md transition-all duration-300 ${
+                          !exists ? 'opacity-40 grayscale' : ''
+                        }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-10 h-10 rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
-                            <Sparkles size={16} className={isIncome ? "text-[#CFF4D2]" : "text-[#B2A8D6]"} />
+                            {/* Gray out icon if deleted */}
+                            <Sparkles size={16} className={!exists ? "text-[#8B8B8B]" : isIncome ? "text-[#CFF4D2]" : "text-[#B2A8D6]"} />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-[11px] text-[#8B8B8B] tracking-widest uppercase font-semibold">
-                              Recorded {tx.type}
+                            <div className="text-[11px] text-[#8B8B8B] tracking-widest uppercase font-semibold flex items-center gap-2">
+                              <span>Recorded {tx.type}</span>
+                              {/* Display "Deleted" badge if not found in database */}
+                              {!exists && (
+                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#FF613D]/20 text-[#FF613D] font-bold border border-[#FF613D]/30 normal-case tracking-normal">
+                                  Deleted
+                                </span>
+                              )}
                             </div>
                             <div className="text-sm font-semibold text-[#FFFFFF] mt-0.5 truncate">
                               {tx.description}
@@ -181,7 +183,9 @@ export default function FloatingChatBar() {
                             </div>
                           </div>
                         </div>
-                        <span className={`text-sm font-bold shrink-0 ${isIncome ? 'text-[#CFF4D2]' : 'text-[#FFFFFF]'}`}>
+                        <span className={`text-sm font-bold shrink-0 ${
+                          !exists ? 'text-[#8B8B8B] line-through' : isIncome ? 'text-[#CFF4D2]' : 'text-[#FFFFFF]'
+                        }`}>
                           {isIncome ? '+' : '-'}{formatCurrencyShort(tx.amount)}
                         </span>
                       </div>
@@ -206,7 +210,7 @@ export default function FloatingChatBar() {
         )}
 
         <div className="flex items-end gap-2.5">
-          {/* Toggle History Button */}
+          {/* Toggle History Button (Always available to collapse if logs exist) */}
           {messages.length > 0 && (
             <button
               onClick={() => setIsChatExpanded(!isChatExpanded)}
@@ -229,22 +233,21 @@ export default function FloatingChatBar() {
                 handleSend();
               }
             }}
-            placeholder="Log your expenses..."
+            placeholder="dinner 50k with friends..."
             className="flex-1 resize-none bg-transparent text-[#FFFFFF] text-sm py-2 px-3 focus:outline-none placeholder-[#8B8B8B] min-h-[36px] max-h-[120px] overflow-y-auto leading-relaxed"
             disabled={loading}
           />
 
-         {/* Send Button */}
+          {/* Send Button */}
           <button
             onClick={handleSend}
             disabled={loading || !chatInput.trim()}
-            className="p-2 bg-transparent hover:opacity-80 disabled:opacity-30 text-[#B2A8D6] transition-all shrink-0 w-9 h-9 flex items-center justify-center" // Removed bg and changed text color to purple
+            className="p-2 bg-transparent hover:opacity-80 disabled:opacity-30 text-[#B2A8D6] transition-all shrink-0 w-9 h-9 flex items-center justify-center"
           >
             {loading ? (
-              // Styled the loading spinner to be purple too!
               <div className="w-4 h-4 border-2 border-[#B2A8D6] border-t-transparent rounded-full animate-spin" />
             ) : (
-              <Send size={20} />
+              <Send size={15} />
             )}
           </button>
         </div>
