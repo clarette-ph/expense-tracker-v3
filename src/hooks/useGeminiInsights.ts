@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { Transaction } from '../types'; // Adjust path if needed
 import { createClient } from '@supabase/supabase-js';
-import { seedCategories } from '../data/mockData';
+import { seedCategories, seedContexts } from '../data/mockData'; // <-- Added seedContexts
 
 // Setup Supabase or retrieve API Key as you had before
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
@@ -132,14 +132,18 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
       const healthRaw = await callGeminiWithTimeout(
         `You are a witty, slightly sarcastic financial mentor who gives brutal but deeply insightful advice. 
         Analyze the following transactions for this month. 
+        CRITICAL RULES:
+        1. CATEGORY BOUNDARIES: Keep categories strictly separated. "Grab Bike", "Grab Car", and "Xanh SM" belong to the Transport category and are entirely separate from eating out or food spending.
+        2. CONTEXT AWARENESS: Analyze the "context" field (Personal, Partner, Friends, Family, Hustle, Colleagues) to make specific observations about WHO they spend their money with (e.g., spending too much with "Colleagues" on lunches, or expensive dates with their "Partner" - "Bông" or "Tẻo").
+        
         Find the user's biggest spending category or any notable patterns (like high food spending, multiple subscriptions, or outstanding debts).
         
         Write a single highly engaging, punchy sentence (under 45 words) that seamlessly merges a clever, fun financial quote or sarcastic insight with their ACTUAL transaction data. 
         
         Example style:
         - "Your subscription list is currently longer than your sleep schedule (150k on Netflix this week). Time to audit."
-        - "You spent 1.5M on Groceries but Anne still owes you 300k. Maybe eat some of those groceries instead of lending more cash."
-        - "A budget is telling your money where to go, but 2M on Food says you're letting your stomach do the driving."
+        - "You spent 1.5M on dates with Bông this month. Love is expensive, but your wallet doesn't have to pay the ultimate price."
+        - "Lending 300k to your friend Anne is generous, but spending 1.5M on lunches with Colleagues is just feeding the corporate machine."
 
         Be specific, fun, and use their actual numbers and categories. Do not use generic filler words.
         
@@ -150,6 +154,7 @@ Transactions: ${JSON.stringify(currentMonthTxs.map(t => {
             type: t.type, 
             amount: t.amount, 
             category: catName, // Sends "Transport" instead of "cat-exp-1"
+            context: ctxName,   // Sends "Colleagues" instead of "ctx-6"
             description: t.description, 
             date: t.date 
           };
