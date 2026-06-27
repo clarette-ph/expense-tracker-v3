@@ -45,3 +45,9 @@ input::-webkit-inner-spin-button {
 input[type=number] {
   -moz-appearance: textfield;
 }
+
+/* Ensure dropdown lists inside select elements match your dark theme */
+select option {
+  background-color: #1A1A1A !important;
+  color: #FFFFFF !important;
+}
