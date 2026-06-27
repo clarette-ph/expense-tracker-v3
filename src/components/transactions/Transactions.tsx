@@ -84,7 +84,7 @@ const filteredTransactions = useMemo(() => {
   return (
     <div className="flex flex-col gap-0 pb-12 md:pb-12">
       {/* Header */}
-      <h1 className="px-[18px] pt-[42px] pb-0 text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">
+      <h1 className="px-3 pt-[20px] pb-0 text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">
         Transactions
       </h1>
 
