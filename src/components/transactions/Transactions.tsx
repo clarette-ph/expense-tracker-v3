@@ -165,7 +165,7 @@ return (
           )}
         </div>
       </div>
-<div className="mt-3.5 px-[18px] flex flex-col md:grid md:grid-cols-2 gap-4">
+<div className="mt-3.5 flex flex-col md:grid md:grid-cols-2 gap-4">
   {/* Subscriptions — mint green */}
     <div className="w-full rounded-[21px] bg-[#D3F5E4] p-[18px] pb-[16px]">
       <div className="flex flex-col">
