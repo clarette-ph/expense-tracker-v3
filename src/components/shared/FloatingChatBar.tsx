@@ -156,7 +156,7 @@ export default function FloatingChatBar() {
                       <div 
                         key={idx} 
                         // Fade and grayscale the card if it was deleted from the database
-                        className={`bg-[#232323] border border-[#333333] rounded-[18px] p-4 flex items-center justify-between gap-3 shadow-md transition-all duration-300 ${
+                        className={`bg-[#232323] border border-[#333333] rounded-[18px] p-2 flex items-center justify-between gap-3 shadow-md transition-all duration-300 ${
                           !exists ? 'opacity-40 grayscale' : ''
                         }`}
                       >
