@@ -428,15 +428,108 @@ const { error } = await supabase
     );
   };
 
-  const debtFormFields = (
-    <div className="flex flex-col gap-4">
-      <BrutalistInput label="Person's Name" value={personName} onChange={setPersonName} placeholder="Who owes or is owed?" />
-      <BrutalistToggle label="Direction" checked={direction === 'i_owe'} onChange={v => setDirection(v ? 'i_owe' : 'owed_to_me')} options={['OWED TO ME', 'I OWE']} />
-      <BrutalistInput label="Amount" type="number" value={amount} onChange={setAmount} placeholder="0" min="0" />
-      <BrutalistInput label="Purpose" value={purpose} onChange={setPurpose} placeholder="e.g. concert ticket, lunch" />
-      <BrutalistSelect label="Category" value={categoryId} onChange={setCategoryId} options={categoryOptions} />
-      <BrutalistSelect label="Context"  value={contextId}  onChange={setContextId}  options={contextOptions} />
-      {formError && <p className="text-[12px] text-[#FF613D]">{formError}</p>}
+const debtFormFields = (
+    <div className="flex flex-col gap-3"> {/* Compact gap-3 */}
+      
+      {/* Name & Monospace Amount Row */}
+      <div className="grid grid-cols-3 gap-2">
+        <div className="col-span-2">
+          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Person's Name</label>
+          <input 
+            type="text" 
+            value={personName} 
+            onChange={(e) => setPersonName(e.target.value)} 
+            placeholder="Who owes or is owed?" 
+            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+          />
+        </div>
+        <div>
+          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
+          <input 
+            type="number" 
+            value={amount} 
+            onChange={(e) => setAmount(e.target.value)} 
+            placeholder="0" 
+            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+          />
+        </div>
+      </div>
+
+      {/* Direction Toggle */}
+      <BrutalistToggle 
+        label="Direction" 
+        checked={direction === 'i_owe'} 
+        onChange={v => setDirection(v ? 'i_owe' : 'owed_to_me')} 
+        options={['OWED TO ME', 'I OWE']} 
+      />
+
+      {/* Purpose Input */}
+      <div>
+        <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Purpose</label>
+        <input 
+          type="text" 
+          value={purpose} 
+          onChange={(e) => setPurpose(e.target.value)} 
+          placeholder="e.g. concert ticket, lunch" 
+          className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+        />
+      </div>
+
+      {/* 4-Column Category Grid (Unified gray/white icons, no text truncation) */}
+      <div>
+        <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Category</label>
+        <div className="grid grid-cols-4 gap-1.5 p-0.5 overflow-visible">
+          {state.categories
+            .filter(c => c.id.startsWith('cat-exp')) // Only show expense categories for debts
+            .map((cat) => {
+              const Icon = getIcon(cat.icon_name);
+              const isSelected = categoryId === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryId(cat.id)}
+                  className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
+                    isSelected 
+                      ? 'border-white bg-white/10 text-white' 
+                      : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
+                  }`}
+                >
+                  <Icon size={14} className={isSelected ? 'text-white' : 'text-gray-400'} />
+                  <span className="text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full">
+                    {cat.name}
+                  </span>
+                </button>
+              );
+            })}
+        </div>
+      </div>
+
+      {/* Horizontal Context Pills (Not bold) */}
+      <div>
+        <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Context</label>
+        <div className="flex flex-wrap gap-1.5">
+          {state.contexts.map((ctx) => {
+            const isSelected = contextId === ctx.id;
+            return (
+              <button
+                key={ctx.id}
+                type="button"
+                onClick={() => setContextId(ctx.id)}
+                className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${
+                  isSelected 
+                    ? 'bg-[#D3DFD4] text-black border-[#D3DFD4]' 
+                    : 'bg-[#1e1e1e] text-gray-400 border-[#333333] hover:border-gray-500'
+                }`}
+              >
+                {ctx.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {formError && <p className="text-[11px] text-[#FF613D] font-bold mt-1">{formError}</p>}
     </div>
   );
 
