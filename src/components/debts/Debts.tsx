@@ -477,40 +477,70 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
         activeColors={['bg-[#D3F5E4]', 'bg-[#B2A8D6]']} // Left (Owed to me): Mint, Right (I owe): Purple
       />
 
-      {/* 4-Column Category Grid (No scrollbar, unified purple selection background, exact gray/white icons) */}
-      <div>
+     {/* 2-Column Category Dropdown (Clean, auto-collapsing, borderless uppercase list) */}
+      <div className="relative">
         <label className={labelBase}>Category</label>
-        <div className="grid grid-cols-4 gap-1.5 p-0.5 overflow-visible"> {/* Removed max-h-[] and overflow-y to render fully */}
-          {state.categories
-            .filter(c => c.id.startsWith('cat-exp'))
-            .map((cat) => {
-              const Icon = getIcon(cat.icon_name);
-              const isSelected = categoryId === cat.id;
-              return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => {
-                            setCategoryId(cat.id);
-                            setCatExpanded(false); // Auto-collapse on selection!
-                          }}
-                          className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono uppercase rounded-lg transition-colors justify-start ${
-                            isSelected 
-                              ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
-                              : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
-                          }`}
-                        >
-                          {/* Added group-hover:text-white */}
-                          <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400 transition-colors group-hover:text-white'} />
-                  <span className={`text-[10.5px] mt-1 leading-tight text-center break-words px-0.5 w-full ${ // Sized up to match context pills
-                    isSelected ? 'text-black font-bold' : 'text-gray-400'
-                  }`}>
-                    {cat.name}
-                  </span>
-                </button>
-              );
-            })}
-        </div>
+        {/* Main Accordion Trigger Button */}
+        <button
+          type="button"
+          onClick={() => setCatExpanded(!catExpanded)}
+          className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
+        >
+          <div className="flex items-center gap-2">
+            {categoryId ? (
+              (() => {
+                const activeCat = state.categories.find(c => c.id === categoryId);
+                const ActiveIcon = activeCat ? getIcon(activeCat.icon_name) : null;
+                return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
+              })()
+            ) : null}
+            {/* Monospace and uppercase selected category title */}
+            <span className={`font-mono uppercase ${categoryId ? "text-white font-bold" : "text-gray-400 font-medium"}`}>
+              {categoryId ? state.categories.find(c => c.id === categoryId)?.name : "Select Category..."}
+            </span>
+          </div>
+          {/* Chevron shifted away from the right border slightly */}
+          <ChevronDown size={14} className={`text-gray-400 mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+        </button>
+
+        {/* Simple Dropdown list directly below the button */}
+        {catExpanded && (
+          <>
+            {/* Invisible backdrop - clicking outside closes the selector */}
+            <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
+            
+            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl">
+              <div className="grid grid-cols-2 gap-1 max-h-[160px] overflow-y-auto scrollbar-none">
+                {state.categories
+                  .filter(c => c.id.startsWith('cat-exp'))
+                  .map((cat) => {
+                    const Icon = getIcon(cat.icon_name);
+                    const isSelected = categoryId === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setCategoryId(cat.id);
+                          setCatExpanded(false); // Auto-collapse on selection!
+                        }}
+                        // Borderless unselected buttons, turns to synced purple on selected, monospace uppercase text
+                        className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono uppercase rounded-lg transition-colors justify-start ${
+                          isSelected 
+                            ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
+                            : 'border-transparent bg-[#1e1e1e] text-gray-400 hover:bg-white/5' // Removed border-333333 on unselected
+                        }`}
+                      >
+                        {/* Synced icon color to turn white on hover */}
+                        <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400 transition-colors group-hover:text-white'} />
+                        <span className="truncate w-full">{cat.name}</span>
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Horizontal Context Pills (Monospace, uppercase, locked border, hover light gray bg) */}
