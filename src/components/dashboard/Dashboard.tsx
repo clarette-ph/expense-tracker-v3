@@ -186,7 +186,7 @@ const weeklyBreakdown = useMemo(() => {
                     }`}
                   >
                     <div>
-                      <div className="text-[15px] font-semibold text-[#1a1a1a]">{r.name}</div>
+                      <div className="text-[12px] font-semibold text-[#1a1a1a]">{r.name}</div>
                       <div className="text-[11px] text-[#1a1a1a]/70 mt-[1px]">
                         {formatDate(r.next_due_date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
                       </div>
