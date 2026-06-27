@@ -150,6 +150,7 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
 Transactions: ${JSON.stringify(currentMonthTxs.map(t => {
           // Resolve the category ID into a readable name so Gemini understands the context
           const catName = seedCategories.find(c => c.id === t.category_id)?.name || 'Expense';
+            const ctxName = seedContexts.find(c => c.id === t.context_id)?.name || 'Personal';
           return { 
             type: t.type, 
             amount: t.amount, 
