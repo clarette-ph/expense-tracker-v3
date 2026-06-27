@@ -152,38 +152,38 @@ export default function FloatingChatBar() {
                       ? state.recurringPayments.some(r => String(r.id) === String(tx.id))
                       : state.transactions.some(t => String(t.id) === String(tx.id));
 
-                    return (
+return (
                       <div 
                         key={idx} 
-                        // Fade and grayscale the card if it was deleted from the database
-                        className={`bg-[#232323] border border-[#333333] rounded-[18px] p-2.5 flex items-center justify-between gap-3 shadow-md transition-all duration-300 ${
+                        // Reduced padding to p-2.5 and rounded corners to [14px]
+                        className={`bg-[#232323] border border-[#333333] rounded-[14px] p-2.5 flex items-center justify-between gap-3 shadow-md transition-all duration-300 ${
                           !exists ? 'opacity-40 grayscale' : ''
                         }`}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
-                            {/* Gray out icon if deleted */}
-                            <Sparkles size={16} className={!exists ? "text-[#8B8B8B]" : isIncome ? "text-[#CFF4D2]" : "text-[#B2A8D6]"} />
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {/* Sized down the icon wrapper to w-8 h-8 */}
+                          <div className="w-8 h-8 rounded-lg bg-[#2e2e2e] flex items-center justify-center shrink-0">
+                            <Sparkles size={14} className={!exists ? "text-[#8B8B8B]" : isIncome ? "text-[#CFF4D2]" : "text-[#B2A8D6]"} />
                           </div>
-                          <div className="min-w-0">
-                            <div className="text-[11px] text-[#8B8B8B] tracking-widest uppercase font-semibold flex items-center gap-2">
-                              <span>{tx.type}</span>
-                              {/* Display "Deleted" badge if not found in database */}
+                          <div className="min-w-0 leading-tight">
+                            {/* Adjusted text to text-[9.5px] and text-xs */}
+                            <div className="text-[9.5px] text-[#8B8B8B] tracking-widest uppercase font-semibold flex items-center gap-1.5">
+                              <span>Recorded {tx.type}</span>
                               {!exists && (
-                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#FF613D]/20 text-[#FF613D] font-bold border border-[#FF613D]/30 normal-case tracking-normal">
+                                <span className="text-[8px] px-1.5 py-0.2 rounded bg-[#FF613D]/20 text-[#FF613D] font-bold border border-[#FF613D]/30 normal-case tracking-normal">
                                   Deleted
                                 </span>
                               )}
                             </div>
-                            <div className="text-sm font-semibold text-[#FFFFFF] mt-0.5 truncate">
+                            <div className="text-xs font-semibold text-[#FFFFFF] mt-0.5 truncate">
                               {tx.description}
                             </div>
-                            <div className="text-[11px] text-[#8B8B8B] mt-0.5">
+                            <div className="text-[10px] text-[#8B8B8B] mt-0.5">
                               {tx.category}
                             </div>
                           </div>
                         </div>
-                        <span className={`text-sm font-bold shrink-0 ${
+                        <span className={`text-xs font-bold shrink-0 ${
                           !exists ? 'text-[#8B8B8B] line-through' : isIncome ? 'text-[#CFF4D2]' : 'text-[#FFFFFF]'
                         }`}>
                           {isIncome ? '+' : '-'}{formatCurrencyShort(tx.amount)}
@@ -209,19 +209,19 @@ export default function FloatingChatBar() {
           <p className="text-[11px] text-[#FF613D] font-bold px-3 pb-2">{error}</p>
         )}
 
-        <div className="flex items-end gap-2.5">
-          {/* Toggle History Button (Always available to collapse if logs exist) */}
+<div className="flex items-end gap-2.5">
+          {/* Toggle History Button (Standardized to w-10 h-10) */}
           {messages.length > 0 && (
             <button
               onClick={() => setIsChatExpanded(!isChatExpanded)}
-              className="p-2 text-[#8B8B8B] hover:text-[#FFFFFF] transition-colors rounded-xl bg-[#232323] border border-[#333333] shrink-0"
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-[#8B8B8B] hover:text-[#FFFFFF] transition-colors bg-[#232323] border border-[#333333] shrink-0"
               title={isChatExpanded ? "Collapse history" : "Expand history"}
             >
-              {isChatExpanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+              {isChatExpanded ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
             </button>
           )}
 
-          {/* Auto-expanding Textarea */}
+          {/* Auto-expanding Textarea (Matched min-h-[40px] to the button heights) */}
           <textarea
             ref={textareaRef}
             rows={1}
@@ -234,20 +234,20 @@ export default function FloatingChatBar() {
               }
             }}
             placeholder="dinner 50k with friends..."
-            className="flex-1 resize-none bg-transparent text-[#FFFFFF] text-sm py-2 px-3 focus:outline-none placeholder-[#8B8B8B] min-h-[36px] max-h-[120px] overflow-y-auto leading-relaxed"
+            className="flex-1 resize-none bg-transparent text-[#FFFFFF] text-sm py-2 px-3 focus:outline-none placeholder-[#8B8B8B] min-h-[40px] max-h-[120px] overflow-y-auto leading-relaxed"
             disabled={loading}
           />
 
-          {/* Send Button */}
+          {/* Send Button (Standardized to w-10 h-10 with size 17 icon) */}
           <button
             onClick={handleSend}
             disabled={loading || !chatInput.trim()}
-            className="p-2 bg-transparent hover:opacity-80 disabled:opacity-30 text-[#B2A8D6] transition-all shrink-0 w-9 h-9 flex items-center justify-center"
+            className="w-10 h-10 rounded-xl bg-transparent hover:opacity-80 disabled:opacity-30 text-[#B2A8D6] transition-all shrink-0 flex items-center justify-center"
           >
             {loading ? (
-              <div className="w-4 h-4 border-2 border-[#B2A8D6] border-t-transparent rounded-full animate-spin" />
+              <div className="w-5 h-5 border-2 border-[#B2A8D6] border-t-transparent rounded-full animate-spin" />
             ) : (
-              <Send size={15} />
+              <Send size={17} />
             )}
           </button>
         </div>
