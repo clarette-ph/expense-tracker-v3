@@ -130,7 +130,7 @@ export default function FloatingChatBar() {
           {/* Header of Panel (Un-deletable Log Style) */}
           <div className="flex items-center justify-between px-5 py-2.5 bg-[#232323] border-b border-[#333333]">
             <span className="text-[10px] font-bold text-[#8B8B8B] tracking-wider uppercase">Console Logs</span>
-            <span className="text-[9px] text-[#8B8B8B]/60 italic">Read-only System Ledger</span>
+            <span className="text-[9px] text-[#8B8B8B]/60 italic">Read-only</span>
           </div>
 
           {/* Messages Scroll Area */}
@@ -247,7 +247,7 @@ return (
             {loading ? (
               <div className="w-5 h-5 border-2 border-[#B2A8D6] border-t-transparent rounded-full animate-spin" />
             ) : (
-              <Send size={17} />
+              <Send size={19} />
             )}
           </button>
         </div>
