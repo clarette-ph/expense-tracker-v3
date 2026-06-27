@@ -389,11 +389,12 @@ return (
         </div>
       </div>
 
-      <TransactionModal
+<TransactionModal
         isOpen={txModalOpen}
         onClose={() => { setTxModalOpen(false); setEditTx(null); }}
-        transaction={editTx}
-        mode="transaction"
+        transaction={modalMode === 'transaction' ? editTx : null}
+        recurring={modalMode === 'recurring' ? editTx : null} // Safely passes subscription details
+        mode={modalMode} // Directs the modal to render the correct form
       />
     </div>
   );
