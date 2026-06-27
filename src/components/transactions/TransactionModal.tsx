@@ -438,7 +438,7 @@ return (
                   return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
                 })()
               ) : null}
-              <span className={`font-mono uppercase ${activeCatId ? "text-white font-bold" : "text-gray-400 font-medium"}`}>
+              <span className={`font-mono tracking-wider uppercase ${activeCatId ? "text-white font-bold" : "text-gray-400 font-medium"}`}>
                 {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
               </span>
             </div>
@@ -472,7 +472,7 @@ return (
                             setCatExpanded(false); // Auto-collapse on selection!
                           }}
                           // Added "group" class to support child hover styling
-                          className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono uppercase rounded-lg transition-colors justify-start ${
+                          className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono tracking-wider uppercase rounded-lg transition-colors justify-start ${
                             isSelected 
                               ? 'bg-[#978DAC] text-black font-bold' 
                               : 'text-gray-400 hover:text-white hover:bg-white/5'
@@ -502,7 +502,7 @@ return (
                   type="button"
                   onClick={() => mode === 'transaction' ? setContextId(ctx.id) : setRecContext(ctx.id)}
                   // Added uppercase and removed hover:border-gray-500 to lock the border color
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono uppercase border border-[#333333] transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono tracking-wider uppercase border border-[#333333] transition-all ${
                     isSelected 
                       ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-bold' 
                       : 'bg-[#1A1A1A] text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
@@ -538,7 +538,7 @@ return (
                     value={customDays} 
                     onChange={(e) => setCustomDays(e.target.value)} 
                     placeholder="e.g. 5" 
-                    className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
+                    className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] tracking-wider font-mono"
                   />
                 </div>
                 <div className="col-span-2">
@@ -575,7 +575,7 @@ return (
                 <button
                   type="button"
                   onClick={toggleInterval}
-                  className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl flex items-center justify-between focus:outline-none font-mono"
+                  className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl flex items-center justify-between focus:outline-none tracking-wider font-mono"
                 >
                   <span>{intervalType.toUpperCase()}</span>
                   <ChevronDown size={14} className={`text-gray-400 mr-1.5 transition-transform duration-300 ${intervalExpanded ? 'rotate-180' : ''}`} />
