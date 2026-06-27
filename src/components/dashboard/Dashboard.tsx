@@ -176,11 +176,18 @@ return (
                 return (
                   <button
                     key={r.id}
-                    onClick={() => openEditTx({
-                      id: `upcoming-${r.id}`, user_id: r.user_id, created_at: r.created_at,
-                      date: r.next_due_date, type: 'expense', amount: r.amount, description: r.name,
-                      category_id: r.category_id, context_id: r.context_id, is_recurring: true, recurring_id: r.id,
-                    })}
+                    onClick={() => {
+                      if (r.is_one_time) {
+                        openEditTx({
+                          id: `upcoming-${r.id}`, user_id: r.user_id, created_at: r.created_at,
+                          date: r.next_due_date, type: 'expense', amount: r.amount, description: r.name,
+                          category_id: r.category_id, context_id: r.context_id, is_recurring: false,
+                        } as any);
+                      } else {
+                        // Open the dedicated subscription editor modal
+                        openEditRecurring(r);
+                      }
+                    }}
                     className={`flex w-full items-center justify-between py-3 text-left hover:opacity-75 transition-opacity ${
                       i !== 0 ? 'border-t border-[#000000]' : ''
                     }`}
