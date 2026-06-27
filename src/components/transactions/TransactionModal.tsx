@@ -438,7 +438,7 @@ return (
                   return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
                 })()
               ) : null}
-              <span className={activeCatId ? "text-white" : "text-gray-400 font-medium"}>
+              <span className={`font-mono uppercase ${activeCatId ? "text-white font-bold" : "text-gray-400 font-medium"}`}>
                 {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
               </span>
             </div>
@@ -460,6 +460,7 @@ return (
                       const Icon = getIcon(cat.icon_name);
                       const isSelected = activeCatId === cat.id;
                       return (
+                        return (
                         <button
                           key={cat.id}
                           type="button"
@@ -471,14 +472,15 @@ return (
                             }
                             setCatExpanded(false); // Auto-collapse on selection!
                           }}
-                          // Border removed, uses hover:bg-white/5, font-mono, and uppercase
-                          className={`flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono uppercase rounded-lg transition-colors justify-start ${
+                          // Added "group" class to support child hover styling
+                          className={`group flex items-center gap-2 px-3 py-1.5 text-left text-xs font-mono uppercase rounded-lg transition-colors justify-start ${
                             isSelected 
                               ? 'bg-[#978DAC] text-black font-bold' 
                               : 'text-gray-400 hover:text-white hover:bg-white/5'
                           }`}
                         >
-                          <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400'} />
+                          {/* Added group-hover:text-white so icon changes to white with the text */}
+                          <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400 transition-colors group-hover:text-white'} />
                           <span className="truncate w-full">{cat.name}</span>
                         </button>
                       );
@@ -489,7 +491,7 @@ return (
           )}
         </div>
 
-        {/* D. Context Pills (Monospace, keeps border, light gray background on hover) */}
+        {/* D. Context Pills (Monospace, uppercase, locked border, hover light gray bg) */}
         <div>
           <label className={labelBase}>Context</label>
           <div className="flex flex-wrap gap-1.5">
@@ -500,11 +502,11 @@ return (
                   key={ctx.id}
                   type="button"
                   onClick={() => mode === 'transaction' ? setContextId(ctx.id) : setRecContext(ctx.id)}
-                  // Changed font to font-mono, kept border, added hover:bg-white/5
-                  className={`px-3 py-1.5 rounded-full text-[10.5px] font-mono border transition-all ${
+                  // Added uppercase and removed hover:border-gray-500 to lock the border color
+                  className={`px-3 py-1.5 rounded-full text-[10.5px] font-mono uppercase border border-[#333333] transition-all ${
                     isSelected 
                       ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-bold' 
-                      : 'bg-[#1A1A1A] text-gray-400 border-[#333333] hover:bg-white/5 hover:border-gray-500'
+                      : 'bg-[#1A1A1A] text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
                   }`}
                 >
                   {ctx.name}
