@@ -349,22 +349,33 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     <RefreshContext.Provider value={{ refreshKey, triggerRefresh }}>
       <AppContext.Provider value={{ state, dispatch }}>
         <div className="min-h-screen bg-[#181818] text-[#FFFFFF] font-sans antialiased">
-          {/* Desktop nav */}
+{/* Desktop nav (Header slides smoothly on tap with no letter spacing) */}
           <nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-[#181818]/90 backdrop-blur-md border-b border-[#333333]">
             <div className="text-sm font-semibold tracking-tight text-[#FFFFFF]">Finance</div>
-            <div className="flex items-center gap-1">
+            
+            <div className="relative flex items-center gap-1">
+              {/* Smooth Sliding Pill Background (112px width, slides by 116px per step) */}
+              <div 
+                className="absolute top-0 bottom-0 left-0 w-28 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0"
+                style={{
+                  transform: `translateX(${activeIndex * 116}px)`,
+                }}
+              />
+
               {navItems.map(item => (
                 <button
                   key={item.tab}
                   onClick={() => setActiveTab(item.tab)}
-                  className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all ${
+                  // Standardized button width to w-28 (112px) to support smooth sliding background
+                  className={`relative z-10 flex items-center justify-center gap-2 w-28 py-2 text-sm font-medium rounded-xl transition-colors duration-300 ${
                     activeTab === item.tab
-                      ? 'bg-[#B2A8D6] text-[#000000]'
+                      ? 'text-[#000000]'
                       : 'text-[#8B8B8B] hover:text-[#FFFFFF]'
                   }`}
                 >
                   {item.icon}
-                  <span className="hidden lg:inline tracking-wider">{item.label}</span>
+                  {/* Removed 'tracking-wider' to remove the letter-spacing */}
+                  <span className="hidden lg:inline">{item.label}</span>
                 </button>
               ))}
             </div>
@@ -395,7 +406,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
                 }`}
               >
                 {item.icon}
-                <span className="text-[9px] font-medium tracking-wider">{item.label}</span>
+                <span className="text-[9px] font-medium">{item.label}</span>
               </button>
             ))}
           </nav>
