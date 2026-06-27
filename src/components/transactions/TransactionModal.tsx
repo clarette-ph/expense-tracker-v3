@@ -34,10 +34,14 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [date, setDate] = useState(today);
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
-  const [categoryId, setCategoryId] = useState('');
+const [categoryId, setCategoryId] = useState('');
   const [contextId, setContextId] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Added customUnit state for the immersive days/weeks/months selector
+  const [customUnit, setCustomUnit] = useState<'days' | 'weeks' | 'months'>('days');
+
   // Declare once at the top level of the component (with null-safety guards)
   const cleanId = transaction?.id?.startsWith('upcoming-') 
     ? transaction.id.replace('upcoming-', '') 
@@ -53,7 +57,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [customDays, setCustomDays] = useState('10');
   const [durationRepeats, setDurationRepeats] = useState('');
 
-  // Populate form from props whenever modal opens or transaction changes
+// Populate form from props whenever modal opens or transaction changes
   useEffect(() => {
     if (!isOpen) return;
     setSaveError(null);
@@ -62,17 +66,35 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
       setDate(transaction?.date ?? today);
       setAmount(transaction?.amount != null ? String(transaction.amount) : '');
       setDescription(transaction?.description ?? '');
-      setCategoryId(transaction?.category_id ?? state.categories[0]?.id ?? '');
-      setContextId(transaction?.context_id ?? state.contexts[0]?.id ?? '');
+      setCategoryId(transaction?.category_id ?? ''); // Default to "" (No selection)
+      setContextId(transaction?.context_id ?? '');   // Default to "" (No selection)
     } else {
       setRecName(recurring?.name ?? '');
       setRecAmount(recurring?.amount != null ? String(recurring.amount) : '');
-      setRecCategory(recurring?.category_id ?? state.categories[0]?.id ?? '');
-      setRecContext(recurring?.context_id ?? state.contexts[0]?.id ?? '');
+      setRecCategory(recurring?.category_id ?? ''); // Default to "" (No selection)
+      setRecContext(recurring?.context_id ?? '');   // Default to "" (No selection)
       setStartDate(recurring?.start_date ?? today);
       setIntervalType(recurring?.interval_type ?? 'monthly');
-      setCustomEnabled(recurring?.interval_type === 'custom');
-      setCustomDays(recurring?.interval_days ? String(recurring.interval_days) : '10');
+      
+      // Safe custom interval parsing
+      const isCustom = recurring?.interval_type === 'custom';
+      setCustomEnabled(isCustom);
+      if (isCustom && recurring?.interval_days) {
+        const totalDays = recurring.interval_days;
+        if (totalDays % 30 === 0) {
+          setCustomDays(String(totalDays / 30));
+          setCustomUnit('months');
+        } else if (totalDays % 7 === 0) {
+          setCustomDays(String(totalDays / 7));
+          setCustomUnit('weeks');
+        } else {
+          setCustomDays(String(totalDays));
+          setCustomUnit('days');
+        }
+      } else {
+        setCustomDays(recurring?.interval_days ? String(recurring.interval_days) : '');
+        setCustomUnit('days');
+      }
       setDurationRepeats(recurring?.duration_repeats ? String(recurring.duration_repeats) : '');
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -194,11 +216,35 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
     }
   };
 
-  const handleSaveRecurring = () => {
+const handleSaveRecurring = () => {
     const numAmount = Number(recAmount);
-    if (!numAmount || numAmount <= 0 || !recName.trim()) return;
+    if (!numAmount || numAmount <= 0 || !recName.trim()) {
+      setSaveError('Please fill in Name and Amount.');
+      return;
+    }
+    if (!recCategory) {
+      setSaveError('Please select a Category.');
+      return;
+    }
+    if (!recContext) {
+      setSaveError('Please select a Context.');
+      return;
+    }
+
     const effectiveInterval: RecurringPayment['interval_type'] = customEnabled ? 'custom' : intervalType;
-    const intervalDays = customEnabled ? Number(customDays) || 10 : undefined;
+    
+    // Calculate final days based on standard vs custom days/weeks/months selection
+    let intervalDays = undefined;
+    if (customEnabled) {
+      let days = parseInt(customDays);
+      if (isNaN(days) || days <= 0) {
+        setSaveError('Please enter a valid custom number.');
+        return;
+      }
+      if (customUnit === 'weeks') days *= 7;
+      else if (customUnit === 'months') days *= 30;
+      intervalDays = days;
+    }
     const payload: RecurringPayment = {
       id: recurring?.id ?? `r-${Date.now()}`,
       user_id: recurring?.user_id ?? 'mock-user-001',
@@ -298,15 +344,25 @@ const handleDeleteRecurring = async () => {
 
   const btnBase = 'font-medium tracking-normal uppercase text-xs py-2 rounded-xl transition-all';
 
-return (
+const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
+  const btnBase = "font-medium uppercase text-xs py-2 rounded-xl transition-all";
+
+const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
+  const btnBase = "font-medium uppercase text-xs py-2 rounded-xl transition-all";
+
+  // Determine active Category and Context IDs dynamically based on whether you are editing a Transaction or a Recurring payment
+  const activeCatId = mode === 'transaction' ? categoryId : recCategory;
+  const activeCtxId = mode === 'transaction' ? contextId : recContext;
+
+  return (
     <Modal 
       isOpen={isOpen} 
       onClose={handleClose} 
       title={mode === 'transaction' ? (isEdit ? 'Edit Transaction' : 'Add Transaction') : (isEdit ? 'Edit Recurring' : 'Add Recurring')}
     >
-      <div className="flex flex-col gap-3 -mt-1"> {/* Squeezed top spacing close to title */}
+      <div className="flex flex-col gap-3 -mt-2"> {/* Squeezed top spacing close to title */}
         
-        {/* A. Dynamic Header Toggle (Expense/Income uses Muted Purple/Mint Green) */}
+        {/* A. Dynamic Header Toggle */}
         {mode === 'transaction' ? (
           <BrutalistToggle 
             label="Type" 
@@ -315,82 +371,67 @@ return (
             options={['EXPENSE', 'INCOME']} 
             activeColors={['bg-[#978DAC]', 'bg-[#D3F5E4]']}
           />
-        ) : (
-          <BrutalistToggle 
-            label="Custom Interval" 
-            checked={customEnabled} 
-            onChange={setCustomEnabled} 
-            options={['STANDARD', 'CUSTOM']} 
-            activeColors={['bg-[#978DAC]', 'bg-[#D3F5E4]']}
-          />
-        )}
+        ) : null}
 
-        {/* B. SHARED COMPACT FORM FIELDS (Used for BOTH Transaction & Recurring Modes!) */}
+        {/* B. SHARED COMPACT FORM FIELDS */}
         {/* Row 1: Description (Full Width) */}
         <div>
-          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
-            {mode === 'transaction' ? 'Description' : 'Name'}
-          </label>
+          <label className={labelBase}>{mode === 'transaction' ? 'Description' : 'Name'}</label>
           <input 
             type="text" 
-            value={description} 
-            onChange={(e) => setDescription(e.target.value)} 
+            value={mode === 'transaction' ? description : recName} 
+            onChange={(e) => mode === 'transaction' ? setDescription(e.target.value) : setRecName(e.target.value)} 
             placeholder={mode === 'transaction' ? "What was this for?" : "Subscription Name"} 
-            className="w-full bg-[#1e1e1e] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Monospace
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono" // Matches unselected bg and monospace
           />
         </div>
 
-        {/* Row 2: Amount & Date Side-by-Side (Compact) */}
+        {/* Row 2: Amount & Date Side-by-Side (Compact & Symmetric) */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
+            <label className={labelBase}>Amount</label>
             <input 
               type="number" 
-              value={amount} 
-              onChange={(e) => setAmount(e.target.value)} 
+              value={mode === 'transaction' ? amount : recAmount} 
+              onChange={(e) => mode === 'transaction' ? setAmount(e.target.value) : setRecAmount(e.target.value)} 
               placeholder="0" 
-              className="w-full bg-[#1e1e1e] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Monospace
+              className="w-full bg-[#1A1A1A] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono" // Matches unselected bg and monospace
             />
           </div>
           <div>
-            <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
-              {mode === 'transaction' ? 'Date' : 'Start Date'}
-            </label>
+            <label className={labelBase}>{mode === 'transaction' ? 'Date' : 'Start Date'}</label>
             <input 
               type="date" 
-              value={date} 
-              onChange={(e) => setDate(e.target.value)} 
-              className="w-full bg-[#1e1e1e] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Monospace
+              value={mode === 'transaction' ? date : startDate} 
+              onChange={(e) => mode === 'transaction' ? setDate(e.target.value) : setStartDate(e.target.value)} 
+              className="w-full bg-[#1A1A1A] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono" // Matches unselected bg and monospace
             />
           </div>
         </div>
 
-        {/* C. Category Grid (4-columns, fixed height to prevent tab shifting, gray/purple icons, wraps cleanly, no background) */}
+        {/* C. Category Grid (4-column, no scrollbar, uncolored/purple icons, no text truncation) */}
         <div>
-          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Category</label>
-          {/* Fixed height to exactly 144px with hidden overflow to completely lock the height */}
-          <div className="grid grid-cols-4 gap-1.5 p-0.5 h-[144px] overflow-y-hidden overflow-x-hidden"> 
+          <label className={labelBase}>Category</label>
+          <div className="grid grid-cols-4 gap-1.5 p-0.5 overflow-visible"> {/* Completely removed height caps and scrollbars */}
             {seedCategories
               .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
               .map((cat) => {
                 const Icon = getIcon(cat.icon_name);
-                const isSelected = categoryId === cat.id;
+                const isSelected = activeCatId === cat.id;
                 return (
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => setCategoryId(cat.id)}
-                    // High-contrast Brutalist Purple selection styling
+                    onClick={() => mode === 'transaction' ? setCategoryId(cat.id) : setRecCategory(cat.id)}
                     className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
                       isSelected 
-                        ? 'border-[#B2A8D6] bg-[#B2A8D6] text-black' 
-                        : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
+                        ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold' // Synced purple selection background
+                        : 'border-[#333333] bg-[#1A1A1A] text-gray-400 hover:border-gray-500' // Matches unselected bg
                     }`}
                   >
-                    {/* Icon turns solid black when selected for perfect contrast */}
                     <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
-                    <span className={`text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full ${
-                      isSelected ? 'text-black font-semibold' : 'text-gray-400'
+                    <span className={`text-[10.5px] mt-1 leading-tight text-center break-words px-0.5 w-full ${ // Sized up to match contexts
+                      isSelected ? 'text-black font-bold' : 'text-gray-400'
                     }`}>
                       {cat.name}
                     </span>
@@ -402,19 +443,19 @@ return (
 
         {/* D. Context Pills (Not bold, medium text) */}
         <div>
-          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Context</label>
+          <label className={labelBase}>Context</label>
           <div className="flex flex-wrap gap-1.5">
             {seedContexts.map((ctx) => {
-              const isSelected = contextId === ctx.id;
+              const isSelected = activeCtxId === ctx.id;
               return (
                 <button
                   key={ctx.id}
                   type="button"
-                  onClick={() => setContextId(ctx.id)}
+                  onClick={() => mode === 'transaction' ? setContextId(ctx.id) : setRecContext(ctx.id)}
                   className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${ // Changed font-bold to font-medium
                     isSelected 
-                      ? 'bg-[#D3DFD4] text-black border-[#D3DFD4]' 
-                      : 'bg-[#1e1e1e] text-gray-400 border-[#333333] hover:border-gray-500'
+                      ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-bold' 
+                      : 'bg-[#1A1A1A] text-gray-400 border-[#333333] hover:border-gray-500' // Matches unselected bg
                   }`}
                 >
                   {ctx.name}
@@ -424,20 +465,78 @@ return (
           </div>
         </div>
 
-        {/* E. Mode-Specific Interval Fields */}
-        {mode === 'recurring' && !customEnabled && (
-          <div>
-            <BrutalistSelect 
-              label="Interval" 
-              value={intervalType} 
-              onChange={v => setIntervalType(v as RecurringPayment['interval_type'])} 
-              options={intervalOptions} 
+        {/* E. Custom Interval & Select Block (Relocated right above interval selectors) */}
+        {mode === 'recurring' && (
+          <div className="flex flex-col gap-3">
+            <BrutalistToggle 
+              label="Custom Interval" 
+              checked={customEnabled} 
+              onChange={setCustomEnabled} 
+              options={['STANDARD', 'CUSTOM']} 
+              activeColors={['bg-[#978DAC]', 'bg-[#D3F5E4]']}
             />
+            {customEnabled ? (
+              // Immersive Custom Days/Weeks/Months Selector
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-1">
+                  <label className={labelBase}>Every</label>
+                  <input 
+                    type="number" 
+                    value={customDays} 
+                    onChange={(e) => setCustomDays(e.target.value)} 
+                    placeholder="e.g. 5" 
+                    className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className={labelBase}>Unit</label>
+                  <div className="flex bg-[#1A1A1A] rounded-2xl p-1 border border-[#333333] h-[32px] items-center relative overflow-hidden select-none">
+                    {/* Inline Sliding Pill */}
+                    <div 
+                      className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-[#D3F5E4] rounded-xl transition-all duration-300 ease-out z-0"
+                      style={{
+                        transform: `translateX(${customUnit === 'days' ? '0%' : customUnit === 'weeks' ? '100%' : '200%'})`,
+                      }}
+                    />
+                    {(['days', 'weeks', 'months'] as const).map((unit) => {
+                      const isSelected = customUnit === unit;
+                      return (
+                        <button
+                          key={unit}
+                          type="button"
+                          onClick={() => setCustomUnit(unit)}
+                          className={`relative z-10 flex-1 py-1 text-[9.5px] font-bold rounded-xl transition-colors duration-300 ${
+                            isSelected ? 'text-black' : 'text-[#666666] hover:text-[#FFFFFF]'
+                          }`}
+                        >
+                          {unit.toUpperCase()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              // Standard dropdown interval selector
+              <div>
+                <label className={labelBase}>Interval</label>
+                <select
+                  value={intervalType}
+                  onChange={(e) => setIntervalType(e.target.value as any)}
+                  className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono select-none"
+                >
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </div>
+            )}
           </div>
         )}
 
         {/* F. Action Buttons */}
-        {saveError && <p className="text-[11px] text-[#FF613D] font-bold">{saveError}</p>}
+        {saveError && <p className="text-[11px] text-[#FF613D] font-bold mt-1">{saveError}</p>}
         
         <div className="flex gap-2.5 mt-1.5">
           <button 
