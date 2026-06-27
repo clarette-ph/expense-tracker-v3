@@ -167,7 +167,7 @@ export default function FloatingChatBar() {
                           </div>
                           <div className="min-w-0">
                             <div className="text-[11px] text-[#8B8B8B] tracking-widest uppercase font-semibold flex items-center gap-2">
-                              <span>Recorded {tx.type}</span>
+                              <span>{tx.type}</span>
                               {/* Display "Deleted" badge if not found in database */}
                               {!exists && (
                                 <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#FF613D]/20 text-[#FF613D] font-bold border border-[#FF613D]/30 normal-case tracking-normal">
