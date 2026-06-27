@@ -370,8 +370,8 @@ return (
       onClose={handleClose} 
       title={mode === 'transaction' ? (isEdit ? 'Edit Transaction' : 'Add Transaction') : (isEdit ? 'Edit Recurring' : 'Add Recurring')}
     >
-      {/* Locked to a static h-[425px] height so the modal never shifts size */}
-      <div className="flex flex-col justify-between h-[425px] -mt-1.5 relative">
+{/* Expanded to h-[495px] with justify-start to make all input gaps perfectly identical */}
+      <div className="flex flex-col justify-start gap-3 h-[495px] -mt-1.5 relative">
         
         {/* A. Dynamic Header Toggle */}
         {mode === 'transaction' ? (
@@ -444,9 +444,9 @@ return (
             <ChevronDown size={14} className={`text-gray-400 mr-1.5 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Absolute floating panel with scrollbar inside */}
+          {/* Absolute floating panel with zero scrollbars */}
           {catExpanded && (
-            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl grid grid-cols-4 gap-1.5 max-h-[142px] overflow-y-auto scrollbar-none">
+            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl grid grid-cols-4 gap-1.5 overflow-visible">
               {seedCategories
                 .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
                 .map((cat) => {
@@ -598,7 +598,7 @@ return (
         {/* F. Action Buttons */}
         {saveError && <p className="text-[11px] text-[#FF613D] font-bold mt-1">{saveError}</p>}
         
-        <div className="flex gap-2.5 mt-1.5">
+        <div className="flex gap-2.5 mt-auto"> 
           <button 
             onClick={mode === 'transaction' ? handleSaveTransaction : handleSaveRecurring} 
             disabled={isSaving} 
