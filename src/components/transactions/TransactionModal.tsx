@@ -301,10 +301,11 @@ const handleDeleteRecurring = async () => {
 return (
     <Modal 
       isOpen={isOpen} 
+      // Squeezed top margin by removing default outer padding inside the header area
       onClose={handleClose} 
       title={mode === 'transaction' ? (isEdit ? 'Edit Transaction' : 'Add Transaction') : (isEdit ? 'Edit Recurring' : 'Add Recurring')}
     >
-      <div className="flex flex-col gap-3"> {/* Compact gap-3 */}
+      <div className="flex flex-col gap-2.5 -mt-1"> {/* Tightened top margin & gap to 2.5 */}
         
         {/* A. Dynamic Header Toggle */}
         {mode === 'transaction' ? (
@@ -323,21 +324,23 @@ return (
           />
         )}
 
-        {/* B. SHARED COMPACT FORM FIELDS (Used for BOTH Transaction & Recurring Modes!) */}
-        {/* Description/Name & Monospace Amount Row */}
-        <div className="grid grid-cols-3 gap-2">
-          <div className="col-span-2">
-            <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
-              {mode === 'transaction' ? 'Description' : 'Name'}
-            </label>
-            <input 
-              type="text" 
-              value={description} 
-              onChange={(e) => setDescription(e.target.value)} 
-              placeholder={mode === 'transaction' ? "What was this for?" : "Subscription Name"} 
-              className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Added font-mono
-            />
-          </div>
+        {/* B. COMPACT FORM FIELDS */}
+        {/* Row 1: Description (Full Width) */}
+        <div>
+          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+            {mode === 'transaction' ? 'Description' : 'Name'}
+          </label>
+          <input 
+            type="text" 
+            value={description} 
+            onChange={(e) => setDescription(e.target.value)} 
+            placeholder={mode === 'transaction' ? "What was this for?" : "Subscription Name"} 
+            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+          />
+        </div>
+
+        {/* Row 2: Amount & Date Side-by-Side (Compact) */}
+        <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
             <input 
@@ -345,28 +348,27 @@ return (
               value={amount} 
               onChange={(e) => setAmount(e.target.value)} 
               placeholder="0" 
-              className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Added font-mono
+              className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
+            />
+          </div>
+          <div>
+            <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              {mode === 'transaction' ? 'Date' : 'Start Date'}
+            </label>
+            <input 
+              type="date" 
+              value={date} 
+              onChange={(e) => setDate(e.target.value)} 
+              className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono"
             />
           </div>
         </div>
 
-        {/* Date Input */}
-        <div>
-          <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
-            {mode === 'transaction' ? 'Date' : 'Start Date'}
-          </label>
-          <input 
-            type="date" 
-            value={date} 
-            onChange={(e) => setDate(e.target.value)} 
-            className="w-full bg-[#1e1e1e] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Added font-mono
-          />
-        </div>
-
-        {/* 4-Column Category Grid (No background, unified gray/white icons, no text truncation) */}
+        {/* C. Category Grid (4-column, fixed height to prevent tab shifting, minimal purple/gray icons) */}
         <div>
           <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Category</label>
-          <div className="grid grid-cols-4 gap-1.5 p-0.5 overflow-visible"> {/* Removed background and made 4-columns */}
+          {/* Fixed height to h-[142px] and hidden scrollbars to prevent any height shifting */}
+          <div className="grid grid-cols-4 gap-1.5 p-0.5 h-[142px] overflow-y-auto scrollbar-none"> 
             {seedCategories
               .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
               .map((cat) => {
@@ -377,15 +379,18 @@ return (
                     key={cat.id}
                     type="button"
                     onClick={() => setCategoryId(cat.id)}
+                    // Uses your beautiful Brutalist Purple when selected
                     className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
                       isSelected 
-                        ? 'border-white bg-white/10 text-white' 
+                        ? 'border-[#B2A8D6] bg-[#B2A8D6] text-black' 
                         : 'border-[#333333] bg-[#1e1e1e] text-gray-400 hover:border-gray-500'
                     }`}
                   >
-                    {/* Sized down icon and removed color mapping for clean minimal look */}
-                    <Icon size={14} className={isSelected ? 'text-white' : 'text-gray-400'} />
-                    <span className="text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full">
+                    {/* Turns icon to black when selected for clean contrast */}
+                    <Icon size={14} className={isSelected ? 'text-black' : 'text-gray-400'} />
+                    <span className={`text-[8.5px] font-medium mt-1 leading-tight text-center break-words px-0.5 w-full ${
+                      isSelected ? 'text-black' : 'text-gray-400'
+                    }`}>
                       {cat.name}
                     </span>
                   </button>
@@ -394,7 +399,7 @@ return (
           </div>
         </div>
 
-        {/* Context Pills (Not bold) */}
+        {/* D. Context Pills (Not bold) */}
         <div>
           <label className="text-[9.5px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Context</label>
           <div className="flex flex-wrap gap-1.5">
@@ -405,7 +410,7 @@ return (
                   key={ctx.id}
                   type="button"
                   onClick={() => setContextId(ctx.id)}
-                  className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${ // Changed font-bold to font-medium
+                  className={`px-3 py-1.5 rounded-full text-[10.5px] font-medium border transition-all ${
                     isSelected 
                       ? 'bg-[#D3DFD4] text-black border-[#D3DFD4]' 
                       : 'bg-[#1e1e1e] text-gray-400 border-[#333333] hover:border-gray-500'
@@ -418,7 +423,7 @@ return (
           </div>
         </div>
 
-        {/* C. MODE-SPECIFIC INTERVAL FIELDS (Rendered at the bottom) */}
+        {/* E. Mode-Specific Interval Fields */}
         {mode === 'recurring' && !customEnabled && (
           <div>
             <BrutalistSelect 
@@ -430,7 +435,7 @@ return (
           </div>
         )}
 
-        {/* D. Action Buttons */}
+        {/* F. Action Buttons */}
         {saveError && <p className="text-[11px] text-[#FF613D] font-bold">{saveError}</p>}
         
         <div className="flex gap-2.5 mt-1.5">
