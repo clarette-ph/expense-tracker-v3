@@ -663,18 +663,20 @@ return (
       </Modal>
 
       {/* Edit Debt Modal */}
-      <Modal isOpen={editModalOpen} onClose={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} title="Edit Debt">
-        {debtFormFields}
-        <div className="flex gap-3 mt-4">
-          <button onClick={handleUpdate} disabled={saving} className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-          <button onClick={handleDeleteDebt} disabled={saving} className={`px-4 border border-[#555555] text-[#FFFFFF] ${btnBase} hover:bg-[#333333] disabled:opacity-50`}>
-            Delete
-          </button>
-          <button onClick={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}>
-            Cancel
-          </button>
+      <Modal isOpen={editEditModal || editModalOpen} onClose={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} title="Edit Debt">
+        <div className="flex flex-col justify-between h-[420px] -mt-1.5 relative"> {/* Fixed height wrapper */}
+          {debtFormFields}
+          <div className="flex gap-3 mt-auto"> {/* mt-auto locks buttons to bottom */}
+            <button onClick={handleUpdate} disabled={saving} className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+            <button onClick={handleDeleteDebt} disabled={saving} className={`px-4 border border-[#555555] text-[#FFFFFF] ${btnBase} hover:bg-[#333333] disabled:opacity-50`}>
+              Delete
+            </button>
+            <button onClick={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}>
+              Cancel
+            </button>
+          </div>
         </div>
       </Modal>
     </div>
