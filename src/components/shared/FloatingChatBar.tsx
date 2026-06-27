@@ -1,6 +1,8 @@
-import { useRefresh } from '../../App'; // Adjusted to go up two folders
-import { formatCurrencyShort } from '../../lib/utils'; // Adjusted to go up two folders
-import { getIcon } from '../../../../lib/icons'; // Adjusting to '../../lib/icons'
+import { useState, useEffect, useRef } from 'react';
+import { Send, Sparkles, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
+import { useRefresh } from '../../App';
+import { formatCurrencyShort } from '../../lib/utils';
+import { getIcon } from '../../lib/icons';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
 
