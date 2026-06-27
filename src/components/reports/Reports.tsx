@@ -416,7 +416,7 @@ return (
       </div>
 
       {/* 4. Yearly chart — mustard */}
-      <div className="rounded-[21px] bg-[#8E8101] p-[18px] pb-[10px]">
+      <div className="rounded-[21px] bg-[#8E8101] p-[18px] pb-[5px]">
         <div className="mb-3">
           <div className="inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[4px] border border-black/15">
             <button
