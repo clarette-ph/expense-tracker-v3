@@ -429,6 +429,8 @@ const { error } = await supabase
 
 const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
 
+const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
+
   const debtFormFields = (
     <div className="flex flex-col gap-3 -mt-1.5"> {/* Compact gap-3 & shifted top margin */}
       
@@ -440,7 +442,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
           value={personName} 
           onChange={(e) => setPersonName(e.target.value)} 
           placeholder="Who owes or is owed?" 
-          className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Matches unselected bg and monospace
+          className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
         />
       </div>
 
@@ -453,7 +455,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             value={amount} 
             onChange={(e) => setAmount(e.target.value)} 
             placeholder="0" 
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Matches unselected bg and monospace
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
           />
         </div>
         <div className="col-span-2">
@@ -463,12 +465,12 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             value={purpose} 
             onChange={(e) => setPurpose(e.target.value)} 
             placeholder="e.g. concert ticket, lunch" 
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#B2A8D6] font-mono" // Matches unselected bg and monospace
+            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
           />
         </div>
       </div>
 
-      {/* Direction Toggle */}
+      {/* Direction Toggle (Customized active colors to match your summary cards!) */}
       <BrutalistToggle 
         label="Direction" 
         checked={direction === 'i_owe'} 
