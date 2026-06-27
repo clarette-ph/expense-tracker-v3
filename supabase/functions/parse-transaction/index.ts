@@ -3,7 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const EXPENSE_CATEGORIES = [
   "Transport", "Food", "Groceries", "Personal Care", "Beauty",
-  "Health", "Home", "Pets", "Leisure", "Gadgets", "Subscriptions", "Gifts", "Savings", "Work",
+  "Health", "Home", "Pets", "Leisure", "Gadgets", "Subscriptions", "Gifts", "Savings", "Work", "Utilities", "Hobbies"
+];
 ];
 const INCOME_CATEGORIES = [
   "Salary", "Side Hustle", "Affiliate", "Bonus", "Partner Support", "Family Support",
@@ -36,7 +37,7 @@ CORE PARSING RULES:
 5. LANGUAGE: Description is always in English unless it's proper names (e.g. "Tẻo", "Bông", "Nha Trang")
 
 CATEGORIES:
-- Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings, Work.
+- Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings, Work, Utilities, Hobbies.
 - Income categories: Salary, Side Hustle, Affiliate, Bonus, Partner Support, Family Support.
 
 CONTEXT: Personal, Partner, Friends, Family, Colleagues, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
@@ -53,6 +54,8 @@ MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS over
 - makeup, eyeliner, foundation, cushion, nail curler, nail extension, mascara, chì kẻ mày, son → Beauty
 - bonus, cashback, hoàn tiền, thưởng → Bonus
 - work, công việc, sếp → Work
+- phone bill, 4g, 5g, internet, mobile data, wifi, viettel, vinaphone, mobifone → Utilities
+- witchcraft, spells, ritual, wishes, paints, brushes, books, kindle, e-reader, art supplies, canvas → Hobbies
 
 CONTEXT WORDS (these are secondary to merchant names):
 - "with friends", "với bạn", "đồng nghiệp", "bao bạn", "với kiên và huấn" → Friends context
