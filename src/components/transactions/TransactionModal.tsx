@@ -452,7 +452,7 @@ return (
               {/* Semi-transparent backdrop - clicking outside closes the selector */}
               <div className="fixed inset-0 bg-black/40 z-40" onClick={() => setCatExpanded(false)} />
               
-              <div className="absolute top-[40%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] h-[310px] z-50 p-4 bg-[#2E2E2E] border border-[#444444] rounded-2xl shadow-2xl overflow-visible">
+              <div className="absolute top-[45%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] h-[310px] z-50 p-4 bg-[#2E2E2E] border border-[#444444] rounded-2xl shadow-2xl overflow-visible">
                 {/* Header of Picker */}
                 <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#444444]">
                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Select Category</span>
