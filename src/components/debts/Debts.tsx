@@ -439,8 +439,8 @@ const { error } = await supabase
     </div>
   );
 
-  return (
-    <div className="flex flex-col gap-4 px-3 pt-[20px] pb-28 md:pb-10">
+return (
+  <div className="flex flex-col gap-4 pt-5 pb-28 md:pb-10">
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">Debts</h1>
