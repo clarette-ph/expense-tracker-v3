@@ -290,7 +290,7 @@ return (
               <span className="text-[13.5px] font-semibold text-[#1a1a1a] w-[95px] shrink-0 truncate">{c.label}</span>
               
               {/* Replaced standard grey track with a 2px solid black line, and active progress to a thicker 3px line */}
-              <div className="flex-1 h-[2px] bg-black relative overflow-visible"> 
+              <div className="flex-1 h-[2px] bg-black relative overflow-visible rounded-full"> 
                 <div className="absolute top-1/2 left-0 h-[6px] bg-black rounded-full -translate-y-1/2" style={{ width: `${c.pct}%` }} />
               </div>
               
