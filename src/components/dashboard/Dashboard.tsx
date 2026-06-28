@@ -282,8 +282,8 @@ return (
 
       {/* 4. Weekly Breakdown — mint */}
       <div className="rounded-[21px] bg-[#D3F5E4] p-[18px] pt-[10px]">
-        <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase pb-[20px]">Weekly Breakdown</span>
-        <div className="flex flex-col gap-[14px] mt-2.5"> {/* Squeezed top margin to mt-2.5 */}
+        <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">Weekly Breakdown</span>
+        <div className="flex flex-col gap-[14px] mt-3"> {/* Squeezed top margin to mt-2.5 */}
           {weeklyBreakdown.length > 0 ? weeklyBreakdown.map((c, i) => (
             <div key={i} className="flex items-center gap-3">
               {/* Sized up category label width to w-[95px] to prevent any text truncation */}
