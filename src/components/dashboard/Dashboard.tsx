@@ -303,7 +303,7 @@ return (
       </div>
 
       {/* 6. Trend Insights — yellow */}
-      <div className="rounded-[21px] p-[18px] pt-[12px]" style={{ backgroundColor: '#E4C334' }}>
+      <div className="rounded-[21px] p-[18px] pt-[10px]" style={{ backgroundColor: '#E4C334' }}>
         <span className="text-[10.5px] font-semibold tracking-[1.05px] uppercase" style={{ color: 'rgba(0,0,0,0.5)' }}>Trend Insights</span>
         <div className="text-[44px] font-bold tracking-tight leading-tight mt-1" style={{ color: '#1a1a1a' }}>
           {momChange >= 0 ? '+' : ''}{momChange}%
