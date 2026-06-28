@@ -333,8 +333,10 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
           const mapped = data.map(mapRecurringRow);
           dispatch({ type: 'SET_RECURRING', payload: mapped });
 
-          // Uses your bulletproof local helper to prevent formatting bugs
-          const todayStr = getTodayStr(); 
+          // ── AUTOMATED LEDGER: AUTO-BILL DUE SUBSCRIPTIONS ──
+          // Zero-dependency local date string (YYYY-MM-DD) in Vietnam timezone (UTC+7)
+          const localDate = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
+          const todayStr = localDate.toISOString().split('T')[0];
 
           // ── DIAGNOSTIC LOGS ──
           console.log("=== AUTO-BILL DIAGNOSTICS ===");
