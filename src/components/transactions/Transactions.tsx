@@ -91,29 +91,33 @@ return (
 
       {/* Filter row (Removed px-[18px] so it aligns perfectly with the card edges) */}
       <div className="mt-5 flex items-center gap-[10.5px]">
-        {/* Type tabs — in a single container */}
+        {/* Type tabs — with smooth sliding background pill */}
         <div
           role="tablist"
-          className="flex h-[37px] flex-1 items-center gap-0 rounded-[15px] border border-[#333333] bg-[#1e1e1e] p-[4.5px]"
+          className="relative flex h-[37px] flex-1 items-center gap-0 rounded-[15px] border border-[#333333] bg-[#1e1e1e] p-[4.5px] overflow-hidden select-none"
         >
-          {filterTypes.map((type) => {
-            const isActive = filterType === type;
-            return (
-              <button
-                key={type}
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setFilterType(type)}
-                className={`flex-1 h-full rounded-[10.5px] text-[12.2px] font-medium leading-none transition-all ${
-                  isActive
-                    ? 'bg-[#E4C334] text-[#000000] font-semibold'
-                    : 'bg-transparent text-[#8B8B8B] hover:text-[#FFFFFF]'
-                }`}
-              >
-                {type}
-              </button>
-            );
-          })}
+          {/* Sliding Highlight Indicator (Width is exactly 1/3 of the container) */}
+          <div 
+            className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-[#B2A8D6] rounded-[11px] transition-all duration-300 ease-out z-0"
+            style={{
+              transform: `translateX(${
+                filterType === 'All' ? '0%' : filterType === 'Income' ? '100%' : '200%'
+              })`,
+            }}
+          />
+
+          {filterTypes.map((type) => (
+            <button
+              key={type}
+              onClick={() => setFilterType(type)}
+              // Sits above the sliding background pill, transitions text color
+              className={`relative z-10 flex-1 text-xs font-semibold h-full rounded-[11px] transition-colors duration-300 ${
+                filterType === type ? 'text-black font-bold' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              {type}
+            </button>
+          ))}
         </div>
         {/* Multi-select category dropdown */}
         <div className="relative" ref={catDropdownRef}>
