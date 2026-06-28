@@ -626,7 +626,7 @@ return (
                           key={unit}
                           type="button"
                           onClick={() => setCustomUnit(unit)}
-                          className={`relative z-10 flex-1 py-1 text-xs font-bold rounded-xl transition-colors duration-300 ${
+                          className={`relative z-10 flex-1 py-1 text-[9.5px] font-bold rounded-xl transition-colors duration-300 ${
                             isSelected ? 'text-black' : 'text-[#666666] hover:text-[#FFFFFF]'
                           }`}
                         >
