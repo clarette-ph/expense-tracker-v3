@@ -173,19 +173,29 @@ return (
           <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">
             Financial Summary
           </span>
-          <div className="flex items-center rounded-full border border-[#1a1a1a]/20 p-[3px]">
+          {/* Sized to a static w-[120px] width to support the hardware-accelerated sliding background */}
+          <div className="relative flex items-center rounded-full border border-[#1a1a1a]/20 p-[3px] select-none w-[120px] overflow-hidden h-[28px]">
+            
+            {/* Sliding Highlight Indicator */}
+            <div 
+              className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
+              style={{
+                transform: `translateX(${summaryPeriod === 'year' ? '100%' : '0%'})`,
+              }}
+            />
+
             <button
               onClick={() => setSummaryPeriod('month')}
-              className={`px-3 py-1 text-[11px] font-semibold rounded-full transition-all ${
-                summaryPeriod === 'month' ? 'bg-[#1a1a1a] text-white' : 'bg-transparent text-[#1a1a1a]/60'
+              className={`relative z-10 flex-1 py-0.5 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+                summaryPeriod === 'month' ? 'text-white font-bold' : 'text-[#1a1a1a]/60'
               }`}
             >
               Month
             </button>
             <button
               onClick={() => setSummaryPeriod('year')}
-              className={`px-3 py-1 text-[11px] font-semibold rounded-full transition-all ${
-                summaryPeriod === 'year' ? 'bg-[#1a1a1a] text-white' : 'bg-transparent text-[#1a1a1a]/60'
+              className={`relative z-10 flex-1 py-0.5 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+                summaryPeriod === 'year' ? 'text-white font-bold' : 'text-[#1a1a1a]/60'
               }`}
             >
               Year
@@ -418,19 +428,29 @@ return (
       {/* 4. Yearly chart — mustard */}
       <div className="rounded-[21px] bg-[#8E8101] p-[18px] pb-[10px]">
         <div className="mb-3">
-          <div className="inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[4px] border border-black/15">
+          {/* Sized to a static w-[170px] width to support the hardware-accelerated sliding background */}
+          <div className="relative inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[4px] border border-black/15 select-none w-[170px] overflow-hidden h-[30px]">
+            
+            {/* Sliding Highlight Indicator */}
+            <div 
+              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
+              style={{
+                transform: `translateX(${chartMode === 'earning' ? '100%' : '0%'})`,
+              }}
+            />
+
             <button
               onClick={() => setChartMode('spending')}
-              className={`px-[14px] py-[5px] text-[11px] font-semibold rounded-full transition-all ${
-                chartMode === 'spending' ? 'bg-[#1a1a1a] text-[#A19A15]' : 'bg-transparent text-[#1a1a1a]/70 hover:text-[#1a1a1a]'
+              className={`relative z-10 flex-1 py-1 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+                chartMode === 'spending' ? 'text-[#A19A15] font-bold' : 'text-[#1a1a1a]/70 hover:text-[#1a1a1a]'
               }`}
             >
               Spending
             </button>
             <button
               onClick={() => setChartMode('earning')}
-              className={`px-[14px] py-[5px] text-[11px] font-semibold rounded-full transition-all ${
-                chartMode === 'earning' ? 'bg-[#1a1a1a] text-[#A19A15]' : 'bg-transparent text-[#1a1a1a]/70 hover:text-[#1a1a1a]'
+              className={`relative z-10 flex-1 py-1 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+                chartMode === 'earning' ? 'text-[#A19A15] font-bold' : 'text-[#1a1a1a]/70 hover:text-[#1a1a1a]'
               }`}
             >
               Earning
