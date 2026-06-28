@@ -3,13 +3,14 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const EXPENSE_CATEGORIES = [
   "Transport", "Food", "Groceries", "Personal Care", "Beauty",
-  "Health", "Home", "Pets", "Leisure", "Gadgets", "Subscriptions", "Gifts", "Savings", "Work", "Utilities", "Hobbies"
+  "Health", "Home", "Pets", "Leisure", "Gadgets", "Subscriptions", "Gifts", "Savings", "Work"
 ];
-];
+
 const INCOME_CATEGORIES = [
-  "Salary", "Side Hustle", "Affiliate", "Bonus", "Partner Support", "Family Support",
+  "Salary", "Side Hustle", "Affiliate", "Partner Support", "Family Support", "Bonus"
 ];
-const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Work", "Hustle"];
+
+const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Hustle", "Work"];
 
 function buildSystemPrompt(): string {
   return `You are a financial transaction parser. Extract data from the user's input and return STRICTLY a JSON object (or JSON array of objects if multiple transactions are detected) matching this TypeScript interface:
