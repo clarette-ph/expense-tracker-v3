@@ -439,18 +439,18 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
             </div>
           </nav>
 
-{/* Mobile bottom nav (Auto-hides when typing, transitions smoothly when switching) */}
-          <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] py-2 px-2 ${
+{/* Mobile bottom nav (Taller and more comfortable) */}
+          <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 grid grid-cols-4 bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] py-3 px-2 ${ // Changed py-2 to py-3
             isKeyboardOpen ? 'hidden' : 'grid'
           }`}>
             
-            {/* Smooth Sliding Pill Background */}
-            <div 
-              className="absolute top-2 bottom-2 left-2 w-[calc(25%-4px)] bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0"
-              style={{
-                transform: `translateX(${activeIndex * 100}%)`,
-              }}
-            />
+            {/* Smooth Sliding Pill Background (Floats inside the bar, preventing border-touching) */}
+              <div 
+                className="absolute top-1.5 bottom-1.5 left-1 w-28 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0" // Adjusted top-0 bottom-0 left-0 to top-1.5 bottom-1.5 left-1
+                style={{
+                  transform: `translateX(${activeIndex * 116}px)`,
+                }}
+              />
 
             {navItems.map(item => (
               <button
