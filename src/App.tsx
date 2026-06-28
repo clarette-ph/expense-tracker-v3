@@ -414,7 +414,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
             <div className="relative flex items-center gap-1">
               {/* Smooth Sliding Pill Background (112px width, slides by 116px per step) */}
               <div 
-                className="absolute top-0 bottom-0 left-0 w-28 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0"
+                className="absolute top-0 bottom-[-1px] left-0 w-28 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0"
                 style={{
                   transform: `translateX(${activeIndex * 116}px)`,
                 }}
