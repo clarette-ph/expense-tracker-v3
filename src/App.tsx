@@ -303,24 +303,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     return () => window.visualViewport?.removeEventListener('resize', handleResize);
   }, []);
   
-// Re-fetch from Supabase whenever refreshKey increments (including on mount)
-  useEffect(() => {
-    // 1. Fetch normal transactions (which now includes the debt_partner mapping)
-    supabase
-      .from('parsed_transactions')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (error) {
-          console.error('Supabase fetch error:', error.message);
-          return;
-        }
-        if (data) {
-          dispatch({ type: 'SET_TRANSACTIONS', payload: (data as SupabaseRow[]).map(mapRow) });
-        }
-      });
-
-    // 2. Fetch recurring payments / subscriptions
+// 2. Fetch recurring payments, trigger Auto-Billing, and run diagnostic logs
     supabase
       .from('recurring_payments')
       .select('*')
@@ -333,25 +316,18 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
           const mapped = data.map(mapRecurringRow);
           dispatch({ type: 'SET_RECURRING', payload: mapped });
 
-          // ── ADD THESE DIAGNOSTIC LOGS ──
           const todayStr = getTodayStr();
+
+          // ── DIAGNOSTIC LOGS ──
           console.log("=== AUTO-BILL DIAGNOSTICS ===");
           console.log("Today's Date String:", todayStr);
-          console.log("Raw Subscriptions in DB:", data);
           console.log("Mapped Subscriptions in React:", mapped);
           
-          const due = mapped.filter(r => r.is_active && r.next_due_date && r.next_due_date <= todayStr);
-          console.log("Due Payments Found:", due);
+          const duePayments = mapped.filter(r => r.is_active && r.next_due_date && r.next_due_date <= todayStr);
+          console.log("Due Payments Found:", duePayments);
           console.log("=============================");
-        }
-      });
 
           // ── AUTOMATED LEDGER: AUTO-BILL DUE SUBSCRIPTIONS ──
-          const todayStr = getTodayStr();
-          
-          // Find any active subscriptions whose due date has been reached (today or past due)
-          const duePayments = data.filter(r => r.is_active && r.next_due_date && r.next_due_date <= todayStr);
-          
           if (duePayments.length > 0) {
             (async () => {
               try {
@@ -362,7 +338,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
 
                   // B. Auto-log a completed transaction history row in parsed_transactions
                   const { error: insErr } = await supabase.from('parsed_transactions').insert({
-                    user_id: r.user_id, // ✅ Passes the correct user_id to prevent database constraint failures!
+                    user_id: r.user_id, // Passes the correct user_id
                     amount: r.amount,
                     type: 'Expense',
                     category: catName,
@@ -393,7 +369,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
             })();
           }
         }
-      ));
+      });
   }, [refreshKey]);
 
   const renderTab = useCallback(() => {
