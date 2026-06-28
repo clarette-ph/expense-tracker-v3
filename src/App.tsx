@@ -364,7 +364,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
                     type: 'Expense',
                     category: catName,
                     context: ctxName,
-                    description: `${r.name} Subscription Charge`,
+                    description: `${r.name} subscription charge`,
                     date: r.next_due_date, // Logged exactly on its due date
                   });
 
