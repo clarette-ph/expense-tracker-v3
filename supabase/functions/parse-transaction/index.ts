@@ -9,7 +9,7 @@ const EXPENSE_CATEGORIES = [
 const INCOME_CATEGORIES = [
   "Salary", "Side Hustle", "Affiliate", "Bonus", "Partner Support", "Family Support",
 ];
-const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Colleagues", "Hustle"];
+const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Work", "Hustle"];
 
 function buildSystemPrompt(): string {
   return `You are a financial transaction parser. Extract data from the user's input and return STRICTLY a JSON object (or JSON array of objects if multiple transactions are detected) matching this TypeScript interface:
