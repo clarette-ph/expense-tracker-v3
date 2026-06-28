@@ -412,11 +412,11 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
             <div className="text-sm font-semibold tracking-tight text-[#FFFFFF]">Finance</div>
             
             <div className="relative flex items-center gap-1">
-              {/* Smooth Sliding Pill Background (112px width, slides by 116px per step) */}
+              {/* Expanded sliding pill to w-32 (128px) and adjusted transition step to 132px */}
               <div 
-                className="absolute top-0 bottom-[-1px] left-0 w-28 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0"
+                className="absolute top-1.5 bottom-1.5 left-1 w-32 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0" 
                 style={{
-                  transform: `translateX(${activeIndex * 116}px)`,
+                  transform: `translateX(${activeIndex * 132}px)`, // 128px button + 4px gap = 132px step
                 }}
               />
 
@@ -424,8 +424,8 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
                 <button
                   key={item.tab}
                   onClick={() => setActiveTab(item.tab)}
-                  // Standardized button width to w-28 (112px) to support smooth sliding background
-                  className={`relative z-10 flex items-center justify-center gap-2 w-28 py-2 text-sm font-medium rounded-xl transition-colors duration-300 ${
+                  // Expanded button to w-32 and shrank text to text-xs to make it look premium and spacious
+                  className={`relative z-10 flex items-center justify-center gap-2 w-32 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
                     activeTab === item.tab
                       ? 'text-[#000000]'
                       : 'text-[#8B8B8B] hover:text-[#FFFFFF]'
