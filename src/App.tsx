@@ -320,7 +320,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
         }
       });
 
-    // 2. Fetch recurring payments & trigger Auto-Billing for due items
+    // 2. Fetch recurring payments / subscriptions
     supabase
       .from('recurring_payments')
       .select('*')
@@ -330,7 +330,21 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
           return;
         }
         if (data) {
-          dispatch({ type: 'SET_RECURRING', payload: data.map(mapRecurringRow) });
+          const mapped = data.map(mapRecurringRow);
+          dispatch({ type: 'SET_RECURRING', payload: mapped });
+
+          // ── ADD THESE DIAGNOSTIC LOGS ──
+          const todayStr = getTodayStr();
+          console.log("=== AUTO-BILL DIAGNOSTICS ===");
+          console.log("Today's Date String:", todayStr);
+          console.log("Raw Subscriptions in DB:", data);
+          console.log("Mapped Subscriptions in React:", mapped);
+          
+          const due = mapped.filter(r => r.is_active && r.next_due_date && r.next_due_date <= todayStr);
+          console.log("Due Payments Found:", due);
+          console.log("=============================");
+        }
+      });
 
           // ── AUTOMATED LEDGER: AUTO-BILL DUE SUBSCRIPTIONS ──
           const todayStr = getTodayStr();
