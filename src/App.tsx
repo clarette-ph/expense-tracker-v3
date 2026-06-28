@@ -128,6 +128,7 @@ function mapRecurringRow(r: any): RecurringPayment {
     context_id: String(r.context_id || ''),
     start_date: String(r.start_date || ''),
     interval_type: String(r.interval_type || 'monthly'),
+    interval_days: r.interval_days ? Number(r.interval_days) : undefined, 
     next_due_date: r.next_due_date ? String(r.next_due_date) : null,
     is_active: Boolean(r.is_active)
   };
