@@ -457,7 +457,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
               <button
                 key={item.tab}
                 onClick={() => setActiveTab(item.tab)}
-                className={`relative z-10 flex flex-col items-center gap-1 py-1 rounded-xl transition-colors duration-300 ${
+                className={`relative z-10 flex flex-col items-center gap-1 pt-[6px] pb-[2px] rounded-xl transition-colors duration-300 ${
                   activeTab === item.tab
                     ? 'text-[#000000]'
                     : 'text-[#8B8B8B]'
