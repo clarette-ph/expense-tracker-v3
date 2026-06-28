@@ -165,7 +165,7 @@ Transactions: ${JSON.stringify(currentMonthTxs.map(t => {
       await new Promise(resolve => setTimeout(resolve, 1500));
 
       const estimateRaw = await callGeminiWithTimeout(
-        `You are a financial forecasting model. Based on the following full transaction history, predict the final month-over-month percentage change for the current month by end of month. Consider spending trends and patterns. Return ONLY a number (e.g. 20 or -15). No symbols, no explanation, no units.\n\nTransaction history: ${JSON.stringify(txs.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
+        `You are a financial forecasting model. Based on the following full transaction history, predict the final month-over-month percentage change for the current month by the end of the month. Consider spending trends and patterns. Return ONLY a number (e.g. 20 or -15). No symbols, no explanation, no units.\n\nTransaction history: ${JSON.stringify(txs.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
       );
 
       setFinancialHealthText(healthRaw || null);
