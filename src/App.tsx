@@ -8,6 +8,7 @@ import Reports from './components/reports/Reports';
 import Debts from './components/debts/Debts';
 import FloatingChatBar from './components/shared/FloatingChatBar';
 import { LayoutDashboard, ArrowLeftRight, BarChart3, Users } from 'lucide-react';
+import { formatCurrencyShort, computeNextDueDate } from './lib/utils';
 
 // ── Supabase client ────────────────────────────────────────────────────────────
 const supabase = createClient(
