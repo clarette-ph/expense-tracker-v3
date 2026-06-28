@@ -230,7 +230,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
     }
   };
 
-// Save or Update subscription directly in Supabase recurring_payments table
   // Save or Update subscription directly in Supabase recurring_payments table
   const handleSaveRecurring = async () => {
     const numAmount = Number(recAmount);
@@ -266,19 +265,12 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
       intervalDays = days;
     }
 
-    // === ADD THIS DIAGNOSTIC LOG ===
-    console.log("=== SAVE RECURRING DIAGNOSTICS ===");
-    console.log("customEnabled:", customEnabled);
-    console.log("customDays Input Value:", customDays);
-    console.log("customUnit Selection:", customUnit);
-    console.log("Calculated intervalDays:", intervalDays);
-    console.log("==================================");
-
     const cleanId = recurring?.id?.startsWith('upcoming-') 
       ? recurring.id.replace('upcoming-', '') 
       : recurring?.id;
 
     try {
+      // Build the local payload exactly as you had before
       const payload: RecurringPayment = {
         id: cleanId ?? `r-${Date.now()}`,
         user_id: recurring?.user_id ?? 'mock-user-001',
