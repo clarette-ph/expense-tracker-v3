@@ -172,7 +172,7 @@ return (
 
       {/* 2. Upcoming Payments */}
       <div className="rounded-[21px] bg-[#FF613D] p-[18px]">
-        <div className="flex items-center justify-between mb-[18px]">
+        <div className="flex items-center justify-between mb-[8px]">
           <div className="flex items-center gap-[7px]">
             <Calendar size={13} className="text-[#1a1a1a]" />
             <span className="text-[10.5px] font-semibold tracking-[1.05px] text-[#1a1a1a] uppercase">Upcoming Payments</span>
