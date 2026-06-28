@@ -319,14 +319,24 @@ User Input to Parse: "${text}"
         const catData = catRes.data;
         const ctxData = ctxRes.data;
 
-        // 3. Build recurring payment record matching your seedRecurring structure
+        // Parse custom interval (e.g. "custom_22" -> interval_type = "custom", interval_days = 22)
+        let interval_type = p.recurrence_interval || "monthly";
+        let interval_days = null;
+
+        if (interval_type.startsWith("custom_")) {
+          interval_days = parseInt(interval_type.replace("custom_", ""));
+          interval_type = "custom";
+        }
+
+        // 3. Build recurring payment record matching your database and frontend schemas
         const recurringPayload = {
           name: p.description,
           amount: p.amount,
           category_id: catData?.id || null,
           context_id: ctxData?.id || null,
           start_date: p.date,
-          interval_type: p.recurrence_interval || "monthly",
+          interval_type: interval_type, // Writes "custom" or standard (e.g. "monthly")
+          interval_days: interval_days, // Writes the parsed integer (e.g. 22)
           next_due_date: p.date,
           is_active: true
         };
