@@ -134,7 +134,7 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
         Analyze the following transactions for this month. 
         CRITICAL RULES:
         1. CATEGORY BOUNDARIES: Keep categories strictly separated. "Grab Bike", "Grab Car", and "Xanh SM" belong to the Transport category and are entirely separate from eating out or food spending.
-        2. CONTEXT AWARENESS: Analyze the "context" field (Personal, Partner, Friends, Family, Hustle, Colleagues) to make specific observations about WHO they spend their money with (e.g., spending too much with "Colleagues" on lunches, or expensive dates with their "Partner" - "Bông" or "Tẻo"). Ensure natural phrasing (i.e. avoid quoting context names in the advice, such as "You're spending 12M on your "Parter" Bông.")
+        2. CONTEXT AWARENESS: Analyze the "context" field (Personal, Partner, Friends, Family, Hustle, Colleagues) to make specific observations about WHO they spend their money with (e.g., spending too much with "Work" - colleagues on lunches, or expensive dates with their "Partner" - "Bông" or "Tẻo"). Ensure natural phrasing (i.e. avoid quoting context names in the advice, such as "You're spending 12M on your "Parter" Bông.")
         
         Find the user's biggest spending category or any notable patterns (like high food spending, multiple subscriptions, or outstanding debts).
         
