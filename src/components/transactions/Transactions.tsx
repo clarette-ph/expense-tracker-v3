@@ -165,6 +165,7 @@ return (
           )}
         </div>
       </div>
+      {filterType !== 'Income' && (
 <div className="mt-3.5 flex flex-col md:grid md:grid-cols-2 gap-4">
   {/* Subscriptions — mint green */}
     <div className="w-full rounded-[21px] bg-[#D3F5E4] p-[18px] pb-[16px]">
@@ -308,6 +309,7 @@ return (
           </div>
     </div>
 </div>
+      )
 
       {/* Transaction history groups */}
       <div className="pb-4 flex flex-col gap-[7px]">
