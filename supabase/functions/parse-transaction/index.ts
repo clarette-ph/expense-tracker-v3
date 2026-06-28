@@ -40,7 +40,7 @@ CATEGORIES:
 - Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings, Work, Utilities, Hobbies.
 - Income categories: Salary, Side Hustle, Affiliate, Bonus, Partner Support, Family Support.
 
-CONTEXT: Personal, Partner, Friends, Family, Colleagues, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
+CONTEXT: Personal, Partner, Friends, Family, Work, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
 
 MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS override context words like "with friends"):
 - grab, grabcar, grabbike, gojek, gocar, xanh sm, bebike, becar, taki, xe ôm → Transport
