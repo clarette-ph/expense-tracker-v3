@@ -283,7 +283,7 @@ return (
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-black">{r.name}</div>
-                      <div className="text-[11px] font-normal tracking-[0.55px] text-black/70 mt-[1px]">
+                      <div className="text-[11px] font-normal tracking-[0.55px] text-black mt-[1px]">
                         {formatDate(r.next_due_date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
                       </div>
                     </div>
