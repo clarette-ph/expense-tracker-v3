@@ -231,6 +231,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   };
 
 // Save or Update subscription directly in Supabase recurring_payments table
+  // Save or Update subscription directly in Supabase recurring_payments table
   const handleSaveRecurring = async () => {
     const numAmount = Number(recAmount);
     if (!numAmount || numAmount <= 0 || !recName.trim()) {
@@ -270,7 +271,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
       : recurring?.id;
 
     try {
-      // Build the local payload exactly as you had before
       const payload: RecurringPayment = {
         id: cleanId ?? `r-${Date.now()}`,
         user_id: recurring?.user_id ?? 'mock-user-001',
