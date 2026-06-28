@@ -612,7 +612,7 @@ return (
                 </div>
                 <div className="col-span-2">
                   <label className={labelBase}>Unit</label>
-                  <div className="flex bg-[#1A1A1A] rounded-xl p-1 border border-[#333333] h-[32px] items-center relative overflow-hidden select-none">
+                  <div className="flex bg-[#1A1A1A] rounded-2xl p-1 border border-[#333333] h-[32px] items-center relative overflow-hidden select-none">
                     <div 
                       className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-[#D3F5E4] rounded-xl transition-all duration-300 ease-out z-0"
                       style={{
