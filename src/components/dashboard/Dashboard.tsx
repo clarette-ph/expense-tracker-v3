@@ -291,7 +291,7 @@ return (
               
               {/* Replaced standard grey track with a 1px solid black line, and active progress to a thicker 3px line */}
               <div className="flex-1 h-px bg-black relative overflow-visible"> 
-                <div className="absolute top-1/2 left-0 h-[3px] bg-black rounded-full -translate-y-1/2" style={{ width: `${c.pct}%` }} />
+                <div className="absolute top-1/2 left-0 h-[8px] bg-black rounded-full -translate-y-1/2" style={{ width: `${c.pct}%` }} />
               </div>
               
               <span className="text-[12px] font-bold text-[#1a1a1a] shrink-0 w-10 text-right">{formatCurrencyShort(c.value)}</span>
