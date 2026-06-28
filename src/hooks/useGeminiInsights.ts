@@ -155,7 +155,7 @@ Transactions: ${JSON.stringify(currentMonthTxs.map(t => {
             type: t.type, 
             amount: t.amount, 
             category: catName, // Sends "Transport" instead of "cat-exp-1"
-            context: ctxName,   // Sends "Colleagues" instead of "ctx-6"
+            context: ctxName,   // Sends "Work" instead of "ctx-6"
             description: t.description, 
             date: t.date 
           };
