@@ -222,7 +222,7 @@ return (
                     <div className="min-w-0">
                       <span className="text-sm font-semibold text-black block">{r.name}</span>
                       {/* Displays the formatted next billing date and the translated interval description */}
-                      <span className="text-[11px] text-black/60 mt-0.5 block">
+                      <span className="text-[11px] text-black mt-0.5 block">
                         Next: {formatDate(r.next_due_date)} · {formatIntervalText(r.interval_type, r.interval_days)}
                       </span>
                     </div>
