@@ -446,7 +446,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
             
             {/* Smooth Sliding Pill Background (Set to w-1/4 with scale-90 to create automatic margins) */}
             <div 
-              className="absolute top-1 bottom-0 left-0 w-1/4 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0 scale-[0.88]" // Removed left-2 and added scale-[0.88]
+              className="absolute top-1 bottom-1 left-0 w-1/4 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0 scale-[0.88]" // Removed left-2 and added scale-[0.88]
               style={{
                 transform: `translateX(${activeIndex * 100}%)`,
               }}
