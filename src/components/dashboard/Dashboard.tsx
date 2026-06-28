@@ -250,8 +250,10 @@ return (
         </div>
         {/* Layered progress bar */}
         {(() => {
-          const total = weekIncome + weekExpense;
-          const earnedPct = total > 0 ? Math.min((weekIncome / total) * 100, 100) : 0;
+          // If earnings equal or exceed spending, set green bar to 100% to fully cover the purple line underneath
+          const earnedPct = weekExpense > 0 
+            ? Math.min((weekIncome / weekExpense) * 100, 100) 
+            : (weekIncome > 0 ? 100 : 0);
           const capped = earnedPct >= 100;
           return (
             <div className="relative flex items-center" style={{ height: 10 }}>
