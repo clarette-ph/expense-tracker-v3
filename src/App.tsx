@@ -320,7 +320,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
         }
       });
 
-    // 2. Fetch recurring payments / subscriptions
+    // 2. Fetch recurring payments & trigger Auto-Billing for due items
     supabase
       .from('recurring_payments')
       .select('*')
@@ -331,6 +331,48 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
         }
         if (data) {
           dispatch({ type: 'SET_RECURRING', payload: data.map(mapRecurringRow) });
+
+          // ── AUTOMATED LEDGER: AUTO-BILL DUE SUBSCRIPTIONS ──
+          const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+          
+          // Find any active subscriptions whose due date has been reached (today or past due)
+          const duePayments = data.filter(r => r.is_active && r.next_due_date && r.next_due_date <= todayStr);
+          
+          if (duePayments.length > 0) {
+            (async () => {
+              try {
+                for (const r of duePayments) {
+                  // A. Resolve Category & Context text names
+                  const catName = seedCategories.find(c => c.id === r.category_id)?.name || 'Subscriptions';
+                  const ctxName = seedContexts.find(c => c.id === r.context_id)?.name || 'Personal';
+
+                  // B. Auto-log a completed transaction history row in parsed_transactions
+                  await supabase.from('parsed_transactions').insert({
+                    amount: r.amount,
+                    type: 'Expense',
+                    category: catName,
+                    context: ctxName,
+                    description: `${r.name} Subscription Charge`,
+                    date: r.next_due_date, // Logged exactly on its due date
+                  });
+
+                  // C. Calculate the next cycle's due date
+                  const nextDueDate = computeNextDueDate(r.next_due_date, r.interval_type, r.interval_days);
+
+                  // D. Advance the subscription schedule in the database
+                  await supabase
+                    .from('recurring_payments')
+                    .update({ next_due_date: nextDueDate })
+                    .eq('id', r.id);
+                }
+                
+                // E. Refresh the UI so the new transaction immediately updates the total balance!
+                triggerRefresh();
+              } catch (err) {
+                console.error('Auto-billing failed:', err);
+              }
+            })();
+          }
         }
       });
   }, [refreshKey]);
