@@ -233,7 +233,7 @@ return (
                 handleSend();
               }
             }}
-            placeholder="dinner 50k with friends..."
+            placeholder="Log your expenses..."
             className="flex-1 resize-none bg-transparent text-[#FFFFFF] text-sm py-2 px-3 focus:outline-none placeholder-[#8B8B8B] min-h-[40px] max-h-[120px] overflow-y-auto leading-relaxed"
             disabled={loading}
           />
