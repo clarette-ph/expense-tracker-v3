@@ -115,6 +115,25 @@ export default function Transactions() {
     (s, r) => s + getMonthlyEquivalent(r.amount, r.interval_type, r.interval_days), 
     0
   );
+  
+  const combinedUpcoming = useMemo(() => {
+    const mappedTxs = upcomingTxs.map((t) => ({
+      id: t.id,
+      user_id: t.user_id,
+      created_at: t.created_at,
+      name: t.description,
+      amount: t.amount,
+      category_id: t.category_id,
+      context_id: t.context_id,
+      next_due_date: t.date,
+      is_active: true,
+      is_one_time: true, // Flag to distinguish them
+    }));
+
+    return [...upcomingRecurring, ...mappedTxs].sort((a, b) => 
+      a.next_due_date.localeCompare(b.next_due_date)
+    );
+  }, [upcomingRecurring, upcomingTxs]);
 
   const filterTypes = ['All', 'Income', 'Expense'] as const;
 
@@ -283,20 +302,38 @@ return (
             </button>
           </div>
 
-          {/* Items */}
+          {/* Items (Unified chronological layout with zero scrollbars and solid black dividers) */}
           <div className="flex flex-col">
-            {upcomingRecurring.slice(0, 5).map((r, i) => {
+            {combinedUpcoming.slice(0, 5).map((r, i) => {
               const daysLeft = Math.ceil(
                 (new Date(r.next_due_date + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000
               );
               return (
                 <div key={r.id} className="flex flex-col">
+                  {/* Symmetrical divider separator */}
+                  {i > 0 && <div className="h-px w-full bg-[#000]" />}
+                  
                   <button
                     onClick={() => {
-                      // Open the dedicated subscription editor modal directly
-                      openEditRecurring(r);
+                      if (r.is_one_time) {
+                        // Safely open standard transaction modal
+                        openEditTransaction({
+                          id: r.id,
+                          user_id: r.user_id,
+                          created_at: r.created_at,
+                          date: r.next_due_date,
+                          type: 'expense',
+                          amount: r.amount,
+                          description: r.name,
+                          category_id: r.category_id,
+                          context_id: r.context_id,
+                        } as any);
+                      } else {
+                        // Safely open subscription editor modal
+                        openEditRecurring(r);
+                      }
                     }}
-                    className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-70 transition-opacity" // Added py-[10px] and centered items
+                    className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity"
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-black">{r.name}</div>
@@ -308,39 +345,10 @@ return (
                       {formatCurrencyShort(r.amount)}
                     </span>
                   </button>
-                  {i < Math.min(upcomingRecurring.length, 5) - 1 && (
-                    <div className="h-px w-full bg-[#000]" />
-                  )}
                 </div>
               );
             })}
-            {upcomingTxs.slice(0, 5).map((t, i) => {
-              const daysLeft = Math.ceil(
-                (new Date(t.date + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000
-              );
-              return (
-                <div key={t.id} className="flex flex-col">
-                  {(upcomingRecurring.length > 0 || i > 0) && (
-                    <div className="h-px w-full bg-[#000]" />
-                  )}
-                  <button
-                    onClick={() => openEditTransaction(t)}
-                    className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity" // Added py-[10px] and removed mt-3
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-black">{t.description}</div>
-                      <div className="text-[11px] font-normal tracking-[0.55px] text-black/70 mt-[1px]">
-                        {formatDate(t.date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
-                      </div>
-                    </div>
-                    <span className="text-[15.8px] font-bold text-black">
-                      {formatCurrencyShort(t.amount)}
-                    </span>
-                  </button>
-                </div>
-              );
-            })}
-            {upcomingRecurring.length === 0 && upcomingTxs.length === 0 && (
+            {combinedUpcoming.length === 0 && (
               <div className="text-sm text-black/70 py-[10px]">No upcoming payments</div>
             )}
           </div>
