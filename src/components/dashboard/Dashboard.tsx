@@ -392,8 +392,8 @@ return (
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold text-white">{t.description}</div>
+                    {/* Replaced with relative date helper (Today/Yesterday) */}
                     <div className="text-[11px] text-gray-400 mt-1">{getRelativeDateLabel(t.date)}</div>
-                  </div>
                   </div>
                   <span className={`text-[13.5px] font-bold shrink-0 ${t.type === 'income' ? 'text-[#CFF4D2]' : 'text-[#B0A3CB]'}`}>
                     {formatCurrencyShort(t.amount)}
