@@ -31,10 +31,11 @@ CORE PARSING RULES:
 1. SHORTHAND: Convert shorthand (20k = 20000, 15,2tr = 15200000, 10.5m = 10500000).
 2. UPCOMING / FUTURE PAYMENTS: If the transaction date parsed is in the future relative to "Today's date", set "is_coming" to true.
 3. SUBSCRIPTIONS: Set type to "Subscription". Map "recurrence_interval" (e.g. "every month" -> "monthly", "every 22 days" -> "custom_22", "every 3 months" -> "custom_90").
-4. DEBTS & LENDING:
-   - If user lent money (e.g., "lent Anna 20k"): type "Expense", debt_partner "Anna", amount is positive.
-   - If user borrowed money (e.g., "borrowed 50k from Tom"): type "Expense", debt_partner "Tom", amount is positive.
-   - DEBT SETTLEMENTS (Repayments): If someone pays back money, or the user repays a debt (e.g., "Anna paid me back 20k" or "repaid Tom 50k"), this balances out the ledger. Log the amount as a NEGATIVE number (e.g., -20000 or -50000). Set debt_partner accordingly.
+4. DEBTS & LENDING (STRICT LIMITS):
+   - Only treat a transaction as a debt if there is an EXPLICIT lending or borrowing keyword (such as "cho vay", "cho mượn", "lend", "lent", "borrow", "borrowed", "vay", "mượn", "nợ").
+   - Do NOT blindly flag any transaction containing a human name as a debt. For example, "mua trà sữa cho Huấn" (buying milk tea for Huan) is a standard "Food" expense with Friends context, NOT a debt (debt_partner must remain null).
+   - AMOUNT SIGN RULES: All normal transactions must strictly have POSITIVE amounts.
+   - ONLY debt-related settlements and repayments (e.g., "Anna paid me back 20k", "repaid Tom 50k", or "repaid nợ") can have a NEGATIVE amount (e.g., -20000 or -50000). Set debt_partner accordingly.
 5. LANGUAGE: Description is always in English unless it's proper names (e.g. "Tẻo", "Bông", "Nha Trang"). Auto correct typos and grammar errors (e.g. "bike" instead of "bikr", "food" instead of "foods")
 
 CATEGORIES:
