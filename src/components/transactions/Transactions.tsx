@@ -334,7 +334,7 @@ return (
               {upcomingRecurring.length + upcomingTxs.length} Total
             </span>
             <span className="text-[12.2px] font-normal text-black">
-              {formatCurrencyShort(upcomingTotal)}
+              {formatCurrencyShort(upcomingTotal)} in next 14 days
             </span>
           </div>
     </div>
