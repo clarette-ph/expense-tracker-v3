@@ -75,8 +75,8 @@ const upcomingPayments = useMemo(() => {
         is_one_time: true,
       }));
 
-    // 3. Combine both subscriptions and one-time future payments
-    return [...recurring, ...oneTimeUpcoming];
+    // 3. Combine both subscriptions and one-time future payments, sorting nearest due date to the top
+    return [...recurring, ...oneTimeUpcoming].sort((a, b) => a.next_due_date.localeCompare(b.next_due_date));
   }, [state.recurringPayments, state.transactions, today]);
 
   const thisMonthPrefix = today.slice(0, 7);
@@ -136,12 +136,26 @@ const weeklyBreakdown = useMemo(() => {
     setTxModalOpen(true); 
   };
 
+  // Helper to convert calendar dates into friendly relative strings (Today, Yesterday)
+  const getRelativeDateLabel = (dateStr: string) => {
+    if (dateStr === today) return "Today";
+    
+    // Safely calculate yesterday's date string
+    const todayDate = new Date(today + 'T00:00:00');
+    todayDate.setDate(todayDate.getDate() - 1);
+    const yesterdayStr = todayDate.toISOString().split('T')[0];
+    
+    if (dateStr === yesterdayStr) return "Yesterday";
+    return formatDate(dateStr); // Fallback to standard formatted date
+  };
+
   const recentTxs = useMemo(() =>
     state.transactions
-      .slice()
+      // Strictly exclude future-dated transactions from the historical lists
+      .filter(t => t.date <= today)
       .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
       .slice(0, 5),
-    [state.transactions]
+    [state.transactions, today]
   );
 
 return (
@@ -377,8 +391,9 @@ return (
                     <Icon size={15} className="text-[#8B8B8B]" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[14px] font-semibold text-[#FFFFFF] truncate leading-snug">{t.description}</div>
-                    <div className="text-[10.5px] text-[#8B8B8B] mt-[1px]">{formatDate(t.date)}</div>
+                    <div className="text-sm font-semibold text-white">{t.description}</div>
+                    <div className="text-[11px] text-gray-400 mt-1">{getRelativeDateLabel(t.date)}</div>
+                  </div>
                   </div>
                   <span className={`text-[13.5px] font-bold shrink-0 ${t.type === 'income' ? 'text-[#CFF4D2]' : 'text-[#B0A3CB]'}`}>
                     {formatCurrencyShort(t.amount)}
