@@ -98,7 +98,7 @@ return (
         >
           {/* Sliding Highlight Indicator (Width is exactly 1/3 of the container) */}
           <div 
-            className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-[#B2A8D6] rounded-[11px] transition-all duration-300 ease-out z-0"
+            className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-[#e4c334] rounded-[11px] transition-all duration-300 ease-out z-0"
             style={{
               transform: `translateX(${
                 filterType === 'All' ? '0%' : filterType === 'Income' ? '100%' : '200%'
