@@ -266,6 +266,14 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
       intervalDays = days;
     }
 
+    // === ADD THIS DIAGNOSTIC LOG ===
+    console.log("=== SAVE RECURRING DIAGNOSTICS ===");
+    console.log("customEnabled:", customEnabled);
+    console.log("customDays Input Value:", customDays);
+    console.log("customUnit Selection:", customUnit);
+    console.log("Calculated intervalDays:", intervalDays);
+    console.log("==================================");
+
     const cleanId = recurring?.id?.startsWith('upcoming-') 
       ? recurring.id.replace('upcoming-', '') 
       : recurring?.id;
