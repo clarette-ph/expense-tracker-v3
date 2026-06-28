@@ -281,7 +281,7 @@ return (
       </div>
 
       {/* 4. Weekly Breakdown — mint */}
-      <div className="rounded-[21px] bg-[#D3F5E4] p-[18px] pt-[12px]">
+      <div className="rounded-[21px] bg-[#D3F5E4] p-[18px] pt-[10px]">
         <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">Weekly Breakdown</span>
         <div className="flex flex-col pt-[5px] gap-[12px] mt-2.5"> {/* Squeezed top margin to mt-2.5 */}
           {weeklyBreakdown.length > 0 ? weeklyBreakdown.map((c, i) => (
