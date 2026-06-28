@@ -250,10 +250,8 @@ return (
         </div>
         {/* Layered progress bar */}
         {(() => {
-          // If earnings equal or exceed spending, set green bar to 100% to fully cover the purple line underneath
-          const earnedPct = weekExpense > 0 
-            ? Math.min((weekIncome / weekExpense) * 100, 100) 
-            : (weekIncome > 0 ? 100 : 0);
+          const total = weekIncome + weekExpense;
+          const earnedPct = total > 0 ? Math.min((weekIncome / total) * 100, 100) : 0;
           const capped = earnedPct >= 100;
           return (
             <div className="relative flex items-center" style={{ height: 10 }}>
@@ -285,13 +283,17 @@ return (
       {/* 4. Weekly Breakdown — mint */}
       <div className="rounded-[21px] bg-[#D3F5E4] p-[18px]">
         <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">Weekly Breakdown</span>
-        <div className="flex flex-col gap-[14px] mt-4">
+        <div className="flex flex-col gap-[14px] mt-2.5"> {/* Squeezed top margin to mt-2.5 */}
           {weeklyBreakdown.length > 0 ? weeklyBreakdown.map((c, i) => (
             <div key={i} className="flex items-center gap-3">
-              <span className="text-[13.5px] font-semibold text-[#1a1a1a] w-[90px] shrink-0 truncate">{c.label}</span>
-              <div className="flex-1 h-[5px] rounded-full overflow-hidden bg-[#1a1a1a]/10">
-                <div className="h-full rounded-full bg-[#1a1a1a]" style={{ width: `${c.pct}%` }} />
+              {/* Sized up category label width to w-[115px] to prevent any text truncation */}
+              <span className="text-[13.5px] font-semibold text-[#1a1a1a] w-[115px] shrink-0 truncate">{c.label}</span>
+              
+              {/* Replaced standard grey track with a 1px solid black line, and active progress to a thicker 3px line */}
+              <div className="flex-1 h-px bg-black relative overflow-visible"> 
+                <div className="absolute top-1/2 left-0 h-[3px] bg-black rounded-full -translate-y-1/2" style={{ width: `${c.pct}%` }} />
               </div>
+              
               <span className="text-[12px] font-bold text-[#1a1a1a] shrink-0 w-10 text-right">{formatCurrencyShort(c.value)}</span>
             </div>
           )) : (
