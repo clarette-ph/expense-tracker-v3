@@ -309,7 +309,7 @@ return (
           </div>
     </div>
 </div>
-      )
+      )}
 
       {/* Transaction history groups */}
       <div className="pb-4 flex flex-col gap-[7px]">
