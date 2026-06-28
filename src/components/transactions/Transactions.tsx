@@ -205,7 +205,7 @@ return (
           <button
             onClick={openAddRecurring}
             aria-label="Add subscription"
-            className="flex h-3.5 w-3.5 items-center justify-center text-[#000]/70 hover:text-[#1a1a1a] transition-colors"
+            className="flex h-3.5 w-3.5 items-center justify-center text-[#1a1a1a]/70 hover:text-[#1a1a1a] transition-colors"
           >
             <Plus size={14} />
           </button>
