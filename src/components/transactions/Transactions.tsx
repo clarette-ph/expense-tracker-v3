@@ -49,6 +49,20 @@ export default function Transactions() {
     }
     return 'repeat periodically';
   };
+
+  // Calculates the true monthly cost equivalent of any subscription interval
+  const getMonthlyEquivalent = (amount: number, intervalType: string, intervalDays?: number) => {
+    if (intervalType === 'daily') return amount * 30;
+    if (intervalType === 'weekly') return amount * (30 / 7);
+    if (intervalType === 'monthly') return amount;
+    if (intervalType === 'yearly') return amount / 12;
+    
+    if (intervalType === 'custom' && intervalDays && intervalDays > 0) {
+      // e.g. (200k * 30) / 90 days = 66.6k per month
+      return (amount * 30) / intervalDays;
+    }
+    return amount; // Default fallback
+  };
   
     const filteredTransactions = useMemo(() => {
     let list = [...state.transactions];
@@ -97,7 +111,10 @@ export default function Transactions() {
     .sort((a, b) => a.date.localeCompare(b.date));
   const upcomingTotal = upcomingRecurring.reduce((s, r) => s + r.amount, 0)
     + upcomingTxs.reduce((s, t) => s + t.amount, 0);
-  const monthlyTotal = activeRecurring.reduce((s, r) => s + r.amount, 0);
+  const monthlyTotal = activeRecurring.reduce(
+    (s, r) => s + getMonthlyEquivalent(r.amount, r.interval_type, r.interval_days), 
+    0
+  );
 
   const filterTypes = ['All', 'Income', 'Expense'] as const;
 
@@ -334,7 +351,7 @@ return (
               {upcomingRecurring.length + upcomingTxs.length} Total
             </span>
             <span className="text-[12.2px] font-normal text-black">
-              {formatCurrencyShort(upcomingTotal)} in next 14 days
+              {formatCurrencyShort(upcomingTotal)} to be paid in the next 14 days
             </span>
           </div>
     </div>
