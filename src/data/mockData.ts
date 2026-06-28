@@ -34,7 +34,7 @@ export const seedContexts: Context[] = [
   { id: 'ctx-2', name: 'Partner',  icon_name: 'heart',     color: '#D3DFD4', is_custom: false },
   { id: 'ctx-3', name: 'Friends',  icon_name: 'users',     color: '#D3DFD4', is_custom: false },
   { id: 'ctx-4', name: 'Family',   icon_name: 'home',      color: '#D3DFD4', is_custom: false },
-  { id: 'ctx-6', name: 'Colleagues',  icon_name: 'users',     color: '#D3DFD4', is_custom: false },
+  { id: 'ctx-6', name: 'Work',  icon_name: 'users',     color: '#D3DFD4', is_custom: false },
   { id: 'ctx-5', name: 'Hustle',   icon_name: 'briefcase', color: '#D3DFD4', is_custom: false },
 ];
 
