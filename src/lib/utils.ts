@@ -61,13 +61,21 @@ export function getStartOfWeek(date: Date = new Date()): Date {
   return d;
 }
 
-export function getWeekDays(date: Date = new Date()): Date[] {
-  const start = getStartOfWeek(date);
+// Calculates the 7 days of the current week starting on MONDAY and ending on SUNDAY
+export function getWeekDays(): Date[] {
+  const today = new Date();
+  const day = today.getDay(); // 0 (Sunday) to 6 (Saturday)
+  
+  // Shift Sunday (0) to act as day 7, so Monday (1) through Saturday (6) map cleanly
+  const dayOffset = day === 0 ? -6 : 1 - day;
+  
+  // Calculate the starting Monday of the current week
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset);
+  
+  // Generate the 7 days starting from Monday
   const days: Date[] = [];
   for (let i = 0; i < 7; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    days.push(d);
+    days.push(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
   }
   return days;
 }
