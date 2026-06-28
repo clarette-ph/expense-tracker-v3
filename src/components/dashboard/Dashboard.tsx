@@ -287,7 +287,7 @@ return (
           {weeklyBreakdown.length > 0 ? weeklyBreakdown.map((c, i) => (
             <div key={i} className="flex items-center gap-3">
               {/* Sized up category label width to w-[115px] to prevent any text truncation */}
-              <span className="text-[13.5px] font-semibold text-[#1a1a1a] w-[100px] shrink-0 truncate">{c.label}</span>
+              <span className="text-[13.5px] font-semibold text-[#1a1a1a] w-[90px] shrink-0 truncate">{c.label}</span>
               
               {/* Replaced standard grey track with a 1px solid black line, and active progress to a thicker 3px line */}
               <div className="flex-1 h-[2px] bg-black relative overflow-visible"> 
