@@ -62,7 +62,7 @@ CONTEXT WORDS (these are secondary to merchant names):
 - "with partner", "with boyfriend", "với người yêu", "với bông", "với tẻo", "date night" → Partner context
 - "with family", "với gia đình", "với bố mẹ", "với nhà" → Family context
 - "một mình", "cá nhân", "tự làm", "tự đi" → Personal context
-- "with colleagues", "với đồng nghiệp", "với sếp", "với công ty", "team building", "đồng nghiệp" → Colleagues context
+- "with colleagues", "với đồng nghiệp", "với sếp", "với công ty", "team building", "đồng nghiệp" → Work context
 
  TITLE STANDARDIZATION RULES (critical):
 - Use the SHORTEST canonical name for known merchants/services, but PRESERVE specific trip details if mentioned.
