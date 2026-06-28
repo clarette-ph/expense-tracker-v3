@@ -359,7 +359,6 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
 
                   // Auto-log a completed transaction history row in parsed_transactions
                   const { error: insErr } = await supabase.from('parsed_transactions').insert({
-                    user_id: r.user_id, // Passes the correct user_id
                     amount: r.amount,
                     type: 'Expense',
                     category: catName,
