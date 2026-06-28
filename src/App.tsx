@@ -347,7 +347,8 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
                   const ctxName = seedContexts.find(c => c.id === r.context_id)?.name || 'Personal';
 
                   // B. Auto-log a completed transaction history row in parsed_transactions
-                  await supabase.from('parsed_transactions').insert({
+                  const { error: insErr } = await supabase.from('parsed_transactions').insert({
+                    user_id: r.user_id, // ✅ Passes the correct user_id to prevent database constraint failures!
                     amount: r.amount,
                     type: 'Expense',
                     category: catName,
@@ -355,6 +356,10 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
                     description: `${r.name} Subscription Charge`,
                     date: r.next_due_date, // Logged exactly on its due date
                   });
+
+                  if (insErr) {
+                    console.error('Auto-billing database insert failed:', insErr.message);
+                  }
 
                   // C. Calculate the next cycle's due date
                   const nextDueDate = computeNextDueDate(r.next_due_date, r.interval_type, r.interval_days);
