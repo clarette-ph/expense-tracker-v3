@@ -279,7 +279,7 @@ return (
                       // Open the dedicated subscription editor modal directly
                       openEditRecurring(r);
                     }}
-                    className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity" // Added py-[10px] and centered items
+                    className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-70 transition-opacity" // Added py-[10px] and centered items
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-black">{r.name}</div>
