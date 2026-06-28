@@ -333,7 +333,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
           dispatch({ type: 'SET_RECURRING', payload: data.map(mapRecurringRow) });
 
           // ── AUTOMATED LEDGER: AUTO-BILL DUE SUBSCRIPTIONS ──
-          const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+          const todayStr = getTodayStr();
           
           // Find any active subscriptions whose due date has been reached (today or past due)
           const duePayments = data.filter(r => r.is_active && r.next_due_date && r.next_due_date <= todayStr);
