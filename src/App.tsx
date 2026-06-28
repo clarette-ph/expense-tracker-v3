@@ -303,7 +303,24 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     return () => window.visualViewport?.removeEventListener('resize', handleResize);
   }, []);
   
-// 2. Fetch recurring payments, trigger Auto-Billing, and run diagnostic logs
+// ── 3. Unified Database Load & Auto-Billing Ledger (Fully balanced & error-free) ──
+  useEffect(() => {
+    // A. Fetch normal transactions (loads your completed history)
+    supabase
+      .from('parsed_transactions')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Supabase fetch error:', error.message);
+          return;
+        }
+        if (data) {
+          dispatch({ type: 'SET_TRANSACTIONS', payload: (data as SupabaseRow[]).map(mapRow) });
+        }
+      });
+
+    // B. Fetch recurring payments, trigger Auto-Billing, and run diagnostic logs
     supabase
       .from('recurring_payments')
       .select('*')
@@ -316,7 +333,8 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
           const mapped = data.map(mapRecurringRow);
           dispatch({ type: 'SET_RECURRING', payload: mapped });
 
-          const todayStr = getTodayStr();
+          // Uses your bulletproof local helper to prevent formatting bugs
+          const todayStr = getTodayStr(); 
 
           // ── DIAGNOSTIC LOGS ──
           console.log("=== AUTO-BILL DIAGNOSTICS ===");
@@ -332,11 +350,11 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
             (async () => {
               try {
                 for (const r of duePayments) {
-                  // A. Resolve Category & Context text names
+                  // Resolve Category & Context text names
                   const catName = seedCategories.find(c => c.id === r.category_id)?.name || 'Subscriptions';
                   const ctxName = seedContexts.find(c => c.id === r.context_id)?.name || 'Personal';
 
-                  // B. Auto-log a completed transaction history row in parsed_transactions
+                  // Auto-log a completed transaction history row in parsed_transactions
                   const { error: insErr } = await supabase.from('parsed_transactions').insert({
                     user_id: r.user_id, // Passes the correct user_id
                     amount: r.amount,
@@ -351,17 +369,17 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
                     console.error('Auto-billing database insert failed:', insErr.message);
                   }
 
-                  // C. Calculate the next cycle's due date
+                  // Calculate the next cycle's due date
                   const nextDueDate = computeNextDueDate(r.next_due_date, r.interval_type, r.interval_days);
 
-                  // D. Advance the subscription schedule in the database
+                  // Advance the subscription schedule in the database
                   await supabase
                     .from('recurring_payments')
                     .update({ next_due_date: nextDueDate })
                     .eq('id', r.id);
                 }
                 
-                // E. Refresh the UI so the new transaction immediately updates the total balance!
+                // Refresh the UI so the new transaction immediately updates the total balance!
                 triggerRefresh();
               } catch (err) {
                 console.error('Auto-billing failed:', err);
