@@ -28,9 +28,29 @@ export default function Transactions() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const today = getTodayStr();
-
-const filteredTransactions = useMemo(() => {
+    const today = getTodayStr();
+  // Translates database interval keys into beautiful, natural-reading English
+  const formatIntervalText = (intervalType: string, intervalDays?: number) => {
+    if (intervalType === 'daily') return 'repeat every day';
+    if (intervalType === 'weekly') return 'repeat every week';
+    if (intervalType === 'monthly') return 'repeat every month';
+    if (intervalType === 'yearly') return 'repeat every year';
+    
+    if (intervalType === 'custom' && intervalDays) {
+      if (intervalDays % 30 === 0) {
+        const months = intervalDays / 30;
+        return `repeat every ${months} month${months > 1 ? 's' : ''}`;
+      }
+      if (intervalDays % 7 === 0) {
+        const weeks = intervalDays / 7;
+        return `repeat every ${weeks} week${weeks > 1 ? 's' : ''}`;
+      }
+      return `repeat every ${intervalDays} days`;
+    }
+    return 'repeat periodically';
+  };
+  
+    const filteredTransactions = useMemo(() => {
     let list = [...state.transactions];
 
     // Filter out future-dated transactions so they only stay in the upcoming payments block
@@ -71,10 +91,10 @@ const filteredTransactions = useMemo(() => {
   const upcomingRecurring = state.recurringPayments.filter(
     (r) => r.is_active && r.next_due_date > today && r.next_due_date <= upcoming14
   );
-  // Also include scheduled transactions (date > today, within 14 days)
-  const upcomingTxs = state.transactions.filter(
-    (t) => t.date > today && t.date <= upcoming14
-  );
+  // Also include scheduled transactions (date > today, within 14 days), sorted nearest first
+  const upcomingTxs = state.transactions
+    .filter((t) => t.date > today && t.date <= upcoming14)
+    .sort((a, b) => a.date.localeCompare(b.date));
   const upcomingTotal = upcomingRecurring.reduce((s, r) => s + r.amount, 0)
     + upcomingTxs.reduce((s, t) => s + t.amount, 0);
   const monthlyTotal = activeRecurring.reduce((s, r) => s + r.amount, 0);
@@ -192,16 +212,22 @@ return (
         </div>
 
         {/* Items */}
-        <div className="flex flex-col">
-          {activeRecurring.slice(0, 5).map((r, i) => (
-            <div key={r.id} className="flex flex-col">
-              <button
-                onClick={() => openEditRecurring(r)}
-                className="flex items-center justify-between py-[10px] text-left hover:opacity-70 transition-opacity"
-              >
-                <span className="text-sm font-medium text-black">{r.name}</span>
-                <span className="text-sm font-medium text-black">{formatCurrencyShort(r.amount)}</span>
-              </button>
+            <div className="flex flex-col">
+              {activeRecurring.slice(0, 5).map((r, i) => (
+                <div key={r.id} className="flex flex-col">
+                  <button
+                    onClick={() => openEditRecurring(r)}
+                    className="flex items-center justify-between py-[10px] text-left hover:opacity-70 transition-opacity"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-sm font-semibold text-black block">{r.name}</span>
+                      {/* Displays the formatted next billing date and the translated interval description */}
+                      <span className="text-[11px] text-black/60 mt-0.5 block">
+                        Next: {formatDate(r.next_due_date)} · {formatIntervalText(r.interval_type, r.interval_days)}
+                      </span>
+                    </div>
+                    <span className="text-sm font-bold text-black shrink-0">{formatCurrencyShort(r.amount)}</span>
+                  </button>
               {i < Math.min(activeRecurring.length, 5) - 1 && (
                 <div className="h-px w-full bg-black" />
               )}
