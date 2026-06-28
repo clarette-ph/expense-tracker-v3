@@ -393,7 +393,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
             })();
           }
         }
-      });
+      ));
   }, [refreshKey]);
 
   const renderTab = useCallback(() => {
