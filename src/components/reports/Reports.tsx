@@ -429,7 +429,7 @@ return (
       <div className="rounded-[21px] bg-[#8E8101] p-[18px] pb-[10px]">
         <div className="mb-3">
           {/* Sized to a static w-[170px] width to support the hardware-accelerated sliding background */}
-          <div className="relative inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[4px] border border-black/15 select-none w-[170px] overflow-hidden h-[30px]">
+          <div className="relative inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[2px] border border-black/15 select-none w-[170px] overflow-hidden h-[30px]">
             
             {/* Sliding Highlight Indicator */}
             <div 
