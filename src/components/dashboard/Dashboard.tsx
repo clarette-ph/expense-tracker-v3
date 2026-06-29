@@ -140,10 +140,20 @@ const weeklyBreakdown = useMemo(() => {
   const getRelativeDateLabel = (dateStr: string) => {
     if (dateStr === today) return "Today";
     
-    // Safely calculate yesterday's date string
-    const todayDate = new Date(today + 'T00:00:00');
-    todayDate.setDate(todayDate.getDate() - 1);
-    const yesterdayStr = todayDate.toISOString().split('T')[0];
+    // Split the "YYYY-MM-DD" today string safely to avoid any timezone/UTC conversion offsets
+    const parts = today.split('-');
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1; // Months are 0-indexed in JS Dates
+    const day = parseInt(parts[2], 10);
+    
+    // Safely calculate yesterday's date locally
+    const yesterdayDate = new Date(year, month, day - 1);
+    
+    // Manually format back to YYYY-MM-DD using local methods to avoid ISO UTC shifts
+    const yYear = yesterdayDate.getFullYear();
+    const yMonth = String(yesterdayDate.getMonth() + 1).padStart(2, '0');
+    const yDay = String(yesterdayDate.getDate()).padStart(2, '0');
+    const yesterdayStr = `${yYear}-${yMonth}-${yDay}`;
     
     if (dateStr === yesterdayStr) return "Yesterday";
     return formatDate(dateStr); // Fallback to standard formatted date
