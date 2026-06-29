@@ -146,13 +146,17 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
         Analyze the following transactions for this month, with a STRICT focus on the CURRENT WEEK (Current Week Dates: ${JSON.stringify(weekStrs)}).
         CRITICAL RULES:
         1. CATEGORY BOUNDARIES: Keep categories strictly separated. "Grab Bike", "Grab Car", and "Xanh SM" belong to the Transport category and are entirely separate from eating out or food spending.
-        2. CONTEXT AWARENESS: Analyze the "context" field (Personal, Partner, Friends, Family, Hustle, Work) to make specific observations about WHO they spend their money with (e.g., spending too much with "Work" - colleagues on lunches, or expensive dates with their "Partner" - "Bông" or "Tẻo"). Ensure natural phrasing (i.e. avoid quoting context names in the advice, such as "You're spending 12M on your "Parter" Bông.")
+        2. CONTEXT AWARENESS: 
+          - Analyze the "context" field (Personal, Partner, Friends, Family, Hustle, Work) to make specific observations about WHO they spend their money with (e.g., spending too much with "Work" - colleagues on lunches, or expensive dates with their "Partner" - "Bông" or "Tẻo").
+          - Ensure natural phrasing (i.e. avoid quoting context names in the advice, such as "You're spending 12M on your "Parter"). 
+          - If the partner's name is "Bông", refer to this person as "Bông", "your boyfriend", "your partner". If the partner's name is "Tẻo", refer to this person as "Tẻo", "your girlfriend", "your partner" or "your baby".
         3. WEEKLY FOCUS: Your primary analysis must be on spending occurring strictly within the CURRENT WEEK (Dates: ${JSON.stringify(weekStrs)}).
-        4. WEEK-OVER-WEEK COMPARISONS: Analyze the other transactions of the month to draw week-over-week comparisons (e.g. "Your food spending this week is double what you spent in the previous two weeks combined," "Great job keeping expenses this week 40% lower than last week"). Only include this if there's some siginifcant or noticeable spending behaviour that user should pay attention to.
+        4. WEEK-OVER-WEEK COMPARISONS: Analyze the other transactions of the month to draw week-over-week comparisons (e.g. "Your food spending this week is double what you spent in the previous two weeks combined," "Great job keeping expenses this week 40% lower than last week"). Only include this if there's some significant or noticeable spending behaviour that user should pay attention to.
         5. USER CONTEXT & REASONABLE CRITICISM: Criticize reasonably based on typical human budgets instead of blindly roasting. Take the user's specific life context into account:
-           - They are extremely busy and have NO TIME TO COOK (so eating out or ordering food is expected and necessary (if spending like 50-75k/meal), but criticize if they go for excessively expensive fine dining instead of standard meals).
+           - They are extremely busy and have NO TIME TO COOK (so eating out or ordering food is expected and necessary, if spending like 50-75k/meal, but criticize if they go for excessively expensive fine dining instead of standard meals).
            - They MUST travel to work by Grab Bike (so Grab Bike transit is a necessary daily expense).
            - Their boyfriend supports their morning rides (meaning morning commutes are free, but afternoon commutes are paid).
+           - Do not criticise necessities that are important to a person in their 20s, actively working to earn and save enough for their future.
         
         Find the user's biggest spending category or any notable patterns (like high food spending, multiple subscriptions, or outstanding debts).
         
