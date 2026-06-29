@@ -169,7 +169,7 @@ const weeklyBreakdown = useMemo(() => {
   );
 
 return (
-    <div className="flex flex-col md:grid md:grid-cols-2 gap-4 pb-18 pt-1 md:max-w-6xl md:mx-auto md:w-full md:pb-24">
+    <div className="flex flex-col md:grid md:grid-cols-2 gap-4 pb-16 pt-1 md:max-w-6xl md:mx-auto md:w-full md:pb-24">
       {/* Header */}
       <div className="pb-1">
         <h1 className="text-[34px] font-bold tracking-tight text-[#FFFFFF] leading-tight">{dayName}</h1>
