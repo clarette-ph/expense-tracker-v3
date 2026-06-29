@@ -429,11 +429,11 @@ return (
       <div className="rounded-[21px] bg-[#8E8101] p-[18px] pb-[10px]">
         <div className="mb-3">
           {/* Sized to a static w-[170px] width to support the hardware-accelerated sliding background */}
-          <div className="relative inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[2px] border border-black/15 select-none w-[170px] overflow-hidden h-[30px]">
+          <div className="relative inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[3px] border border-black/15 select-none w-[170px] overflow-hidden h-[30px]">
             
             {/* Sliding Highlight Indicator */}
             <div 
-              className="absolute top-1 bottom-1 left-1 w-[calc(50%-2px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
+              className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-3px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
               style={{
                 transform: `translateX(${chartMode === 'earning' ? '100%' : '0%'})`,
               }}
