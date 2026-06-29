@@ -433,7 +433,7 @@ return (
             
             {/* Sliding Highlight Indicator */}
             <div 
-              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
+              className="absolute top-1 bottom-1 left-1 w-[calc(50%-2px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
               style={{
                 transform: `translateX(${chartMode === 'earning' ? '100%' : '0%'})`,
               }}
