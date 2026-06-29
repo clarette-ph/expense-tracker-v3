@@ -42,8 +42,10 @@ export function formatDayHeader(dateStr: string): string {
 }
 
 export function getTodayStr(): string {
+  // Manually shift the UTC clock by 7 hours to lock it to Vietnam local time (UTC+7)
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const localDate = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+  return localDate.toISOString().split('T')[0];
 }
 
 export function getYesterdayStr(): string {
