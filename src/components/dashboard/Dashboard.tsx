@@ -349,6 +349,16 @@ return (
           const MONTHLY_BUDGET = aiBudget && isFinite(aiBudget) && aiBudget > 0 ? aiBudget : 6000000;
           
           const budgetSpentPct = Math.min(100, Math.round((thisMonthExpense / MONTHLY_BUDGET) * 100));
+          
+          // ── DYNAMIC MATH PARSER FOR YOUR SAVINGS GOAL ──
+
+          // Calculate average monthly income from historical transactions to find your buffer
+          const monthlyIncomes = state.transactions.filter(t => t.type === 'income');
+          const totalIncome = monthlyIncomes.reduce((s, t) => s + t.amount, 0);
+          const avgIncome = monthlyIncomes.length > 0 ? totalIncome : 11800000; // Defaults to 11.8M if no income logged
+
+          // Symmetrical Buffer/Deficit Calculation
+          const financialBuffer = avgIncome - monthlyTarget - MONTHLY_BUDGET;
           const remainingBudget = Math.max(0, MONTHLY_BUDGET - thisMonthExpense);
           
           const d = new Date(today + 'T00:00:00');
@@ -368,9 +378,9 @@ return (
             goalAmount = num * (unit ? 1000000 : 1);
           }
           
-          let goalMonths = 6; // Default 6 months
+          let goalMonths = 1; // Default 1 month
           if (goalMonthsMatch) {
-            goalMonths = parseInt(goalMonthsMatch[1]) || 6;
+            goalMonths = parseInt(goalMonthsMatch[1]) || 1;
           }
           
           const monthlyTarget = goalAmount / goalMonths;
@@ -445,13 +455,18 @@ return (
                 <span className="text-black/50">{daysElapsedPct}% MONTH OVER</span>
               </div>
 
-              {/* Dynamic, Personalized AI Budget Explanation Text */}
+              {/* Dynamic, Personalized AI Budget Explanation Text (Empathic & Symmetrical) */}
               <div className="mt-3.5 text-[11.5px] leading-relaxed text-black/75 font-medium border-t border-black/10 pt-3">
                 {isBudgetLoading ? (
                   <span>Analyzing your data...</span>
                 ) : (
                   <span>
-                    To save <strong>{formatCurrencyShort(goalAmount)}</strong> in <strong>{goalMonths} months</strong> ({formatCurrencyShort(monthlyTarget)}/mo), your monthly spending limit is optimized at <strong>{formatCurrencyShort(MONTHLY_BUDGET)}</strong> based on your transactions.
+                    To save <strong>{formatCurrencyShort(goalAmount)}</strong> in <strong>{goalMonths} months</strong> ({formatCurrencyShort(monthlyTarget)}/mo), your spending is capped at <strong>{formatCurrencyShort(MONTHLY_BUDGET)}</strong>. 
+                    {financialBuffer >= 0 ? (
+                      <span> This leaves you a comfortable monthly safety buffer of <strong>{formatCurrencyShort(financialBuffer)}</strong> for unexpected expenses. You are in a strong position—stay disciplined!</span>
+                    ) : (
+                      <span> This creates a monthly deficit of <strong>{formatCurrencyShort(Math.abs(financialBuffer))}</strong> relative to your average income. This is a highly aggressive plan—you must strictly cut non-essential expenses to meet this target.</span>
+                    )}
                   </span>
                 )}
               </div>

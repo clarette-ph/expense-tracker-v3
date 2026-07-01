@@ -335,8 +335,8 @@ return (
                             propPeriod === '2026' ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
                           }`}
                         >
-                          <span className={`text-[13px] font-medium ${propPeriod === '2026' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
-                            YEAR 2026
+                          <span className={`text-xs font-medium ${propPeriod === '2026' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                            Year 2026
                           </span>
                           {propPeriod === '2026' && <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />}
                         </button>
@@ -349,8 +349,8 @@ return (
                             propPeriod === '2025' ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
                           }`}
                         >
-                          <span className={`text-[13px] font-medium ${propPeriod === '2025' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
-                            YEAR 2025
+                          <span className={`text-xs font-medium ${propPeriod === '2025' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                            Year 2025
                           </span>
                           {propPeriod === '2025' && <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />}
                         </button>
@@ -376,8 +376,9 @@ return (
                                 isSelected ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
                               }`}
                             >
-                              <span className={`text-[13px] font-medium ${isSelected ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
-                                {opt.label.toUpperCase()}
+                              <span className={`text-xs font-medium ${isSelected ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                                
+                                {opt.label}
                               </span>
                               {isSelected && (
                                 <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />
@@ -391,7 +392,7 @@ return (
                 </div>
 
                 {/* Toggle B: Spending / Earning */}
-                <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
+                <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[30px] bg-[#1A1A1A]/35">
                   <div 
                     className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
                     style={{
@@ -401,20 +402,20 @@ return (
                   <button
                     type="button"
                     onClick={() => setPropMode('spending')}
-                    className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                    className={`relative z-10 flex-1 py-0.5 text-[10px] font-bold rounded-full transition-colors duration-300 ${
                       propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#8B8B8B] hover:text-[#978DAC]'
                     }`}
                   >
-                    SPENDING
+                    Spending
                   </button>
                   <button
                     type="button"
                     onClick={() => setPropMode('earning')}
-                    className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                    className={`relative z-10 flex-1 py-0.5 text-[10px] font-bold rounded-full transition-colors duration-300 ${
                       propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#8B8B8B] hover:text-[#D3F5E4]'
                     }`}
                   >
-                    EARNING
+                    Earning
                   </button>
                 </div>
               </div>
@@ -608,7 +609,7 @@ return (
                   onClick={() => setPickerOpen(o => !o)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-[#333333] transition-colors group"
                 >
-                  <span className="text-[15px] font-bold text-[#FFFFFF]">{monthName}</span>
+                  <span className="text-[14px] font-bold text-[#FFFFFF]">{monthName}</span>
                   <ChevronDown
                     size={14}
                     className={`text-[#8B8B8B] transition-transform duration-200 group-hover:text-[#FFFFFF] ${
@@ -635,7 +636,7 @@ return (
                               isSelected ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
                             }`}
                           >
-                            <span className={`text-[13px] font-medium ${isSelected ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                            <span className={`text-xs font-medium ${isSelected ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
                               {opt.label}
                             </span>
                             <div className="flex items-center gap-2 shrink-0">
