@@ -595,6 +595,7 @@ return (
               </div>
             )}
           </div>
+      </div>
 
         {/* ── ROW 3 ── */}
           {/* 5. Financial Summary Card */}
@@ -643,7 +644,6 @@ return (
                 </div>
               </div>
             </div>
-          </div>
 
       </div> {/* Closes Grid Container */}
     </div>
