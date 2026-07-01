@@ -402,6 +402,7 @@ return (
             </div>
           </div>
         </div>
+      </div>
         
           {/* 4. Calendar Card */}
           <div className="rounded-[21px] bg-[#232323] p-[18px] md:col-start-3 md:row-start-2 md:col-span-1 order-3">
@@ -595,7 +596,6 @@ return (
               </div>
             )}
           </div>
-      </div>
 
         {/* ── ROW 3 ── */}
           {/* 5. Financial Summary Card */}
