@@ -76,13 +76,11 @@ export default function Reports() {
     return { income, expense };
   }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
   
-// Calculate category proportional data for your custom stacked bar chart
-  // Upgraded: Groups categories beyond top 4 into "Others" and assigns theme colors dynamically
+// Upgraded: Eliminates rounding gaps, groups extra categories, and assigns theme colors
   const categoryProportions = useMemo(() => {
     const prefix = propPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
     const typeFilter = propMode === 'spending' ? 'expense' : 'income';
 
-    // Group and sum amounts
     const catsSum: Record<string, number> = {};
     state.transactions
       .filter(t => t.date.startsWith(prefix) && t.type.toLowerCase() === typeFilter)
@@ -104,7 +102,7 @@ export default function Reports() {
 
     if (rawList.length === 0) return [];
 
-    // Limit to top 4 categories, everything else becomes "Others"
+    // Limit to top 4 categories, group the rest under "Others"
     let finalList = [];
     if (rawList.length > 5) {
       const topFour = rawList.slice(0, 4);
@@ -115,7 +113,7 @@ export default function Reports() {
         {
           id: 'cat-others',
           name: 'Others',
-          color: '#555555', // Neutral gray for Others
+          color: '#555555',
           amount: remainingSum,
         }
       ];
@@ -124,23 +122,25 @@ export default function Reports() {
     }
 
     const totalSum = finalList.reduce((s, c) => s + c.amount, 0);
-
-    // Exact color palette from your current theme
     const PALETTE = ['#B2A8D6', '#E4C334', '#FF613D', '#D3F5E4', '#AEB4D4', '#8E8101'];
 
-    return finalList
-      .map((p, idx) => {
-        const percentage = Math.round((p.amount / totalSum) * 100);
-        return {
-          ...p,
-          color: p.id === 'cat-others' ? '#555555' : PALETTE[idx % PALETTE.length],
-          percentage,
-        };
-      })
-      .filter(p => p.percentage > 0);
+    // Math Fix: Force the final slice to fill any remaining percentage gaps
+    let cumulativePercent = 0;
+    return finalList.map((p, idx) => {
+      const isLast = idx === finalList.length - 1;
+      const percentage = isLast 
+        ? 100 - cumulativePercent 
+        : Math.round((p.amount / totalSum) * 100);
+      cumulativePercent += percentage;
+
+      return {
+        ...p,
+        color: p.id === 'cat-others' ? '#555555' : PALETTE[idx % PALETTE.length],
+        percentage,
+      };
+    }).filter(p => p.percentage > 0);
   }, [state.transactions, propPeriod, propMode, thisMonthPrefix, thisYear]);
 
-  // Mathematically computes the horizontal offsets for each segment
   const proportionLabels = useMemo(() => {
     let cumulativeLeft = 0;
     return categoryProportions.map((p) => {
@@ -221,7 +221,7 @@ return (
 
       {/* Symmetrical 3-Column Grid wrapping your cards */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-3 w-full">
-        
+        <div className="flex flex-col gap-4 md:col-span-2">
         {/* 1. Financial Health — purple */}
         <div className="w-full md:col-span-1">
         <div className="rounded-[21px] bg-[#B2A8D6] p-[18px]">
@@ -298,6 +298,9 @@ return (
           </div>
         </div>
       </div>
+          </div>
+
+        <div className="flex flex-col gap-4 md:col-span-1">
 
       {/* 3. Calendar — dark */}
       <div className="rounded-[21px] bg-[#232323] p-[18px] md:col-span-1">
@@ -506,16 +509,15 @@ return (
         )}
       </div>
 
-      {/* 3. Category Proportions — Proportional Stacked Segment Chart (Symmetrical alignment, no rounded sides, taller bar) */}
-      <div className="rounded-[21px] bg-[#1e1e1e] border border-[#333333] p-[18px] pb-[16px] md:col-span-3"> {/* col-span-3 forces full-width row on desktop */}
+      {/* 3. Category Proportions — Proportional Stacked Segment Chart (Solid bg-[#333333], no border, h-[80px], legends included) */}
+      <div className="rounded-[21px] bg-[#333333] p-[18px] pb-[16px] md:col-span-3"> {/* Removed border and set background to #333333 */}
         
         {/* Header with Independent Double Sliding Toggles */}
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
           
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Toggle A: Month / Year (Connected to propPeriod) */}
-            <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[110px] overflow-hidden h-[26px] bg-[#1A1A1A]">
+            <div className="relative flex items-center rounded-full border border-black/15 p-[3px] select-none w-[110px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
               <div 
                 className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
                 style={{
@@ -526,7 +528,7 @@ return (
                 type="button"
                 onClick={() => setPropPeriod('month')}
                 className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propPeriod === 'month' ? 'text-white' : 'text-[#666666] hover:text-white'
+                  propPeriod === 'month' ? 'text-white' : 'text-[#8B8B8B] hover:text-white'
                 }`}
               >
                 MONTH
@@ -535,15 +537,14 @@ return (
                 type="button"
                 onClick={() => setPropPeriod('year')}
                 className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propPeriod === 'year' ? 'text-white' : 'text-[#666666] hover:text-white'
+                  propPeriod === 'year' ? 'text-white' : 'text-[#8B8B8B] hover:text-white'
                 }`}
               >
                 YEAR
               </button>
             </div>
 
-            {/* Toggle B: Spending / Earning (Connected to propMode) */}
-            <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]">
+            <div className="relative flex items-center rounded-full border border-black/15 p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
               <div 
                 className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
                 style={{
@@ -554,7 +555,7 @@ return (
                 type="button"
                 onClick={() => setPropMode('spending')}
                 className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#666666] hover:text-[#978DAC]'
+                  propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#8B8B8B] hover:text-[#978DAC]'
                 }`}
               >
                 SPENDING
@@ -563,7 +564,7 @@ return (
                 type="button"
                 onClick={() => setPropMode('earning')}
                 className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#666666] hover:text-[#D3F5E4]'
+                  propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#8B8B8B] hover:text-[#D3F5E4]'
                 }`}
               >
                 EARNING
@@ -571,6 +572,62 @@ return (
             </div>
           </div>
         </div>
+        
+        {proportionLabels.length > 0 ? (
+          <div className="flex flex-col gap-4">
+            {/* Horizontal Aligned Labels (Placed exactly on top of their respective segments!) */}
+            <div className="relative w-full h-8 mb-1">
+              {proportionLabels.map((p) => {
+                // Only show label above the bar if the segment is wide enough (>= 12%)
+                if (p.percentage < 12) return null;
+
+                return (
+                  <div 
+                    key={p.id} 
+                    style={{ 
+                      left: `${p.left}%`, 
+                      width: `${p.percentage}%` 
+                    }}
+                    className="absolute bottom-0 text-left pl-1 transition-all duration-300"
+                  >
+                    {/* SANS font style for percentages */}
+                    <span className="text-[17px] font-bold text-white leading-none block">{p.percentage}%</span>
+                    <span className="text-[8.5px] text-white/50 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Proportional Segment Bar (Rounded-none, h-[80px], with solid black segment dividers) */}
+            <div className="relative w-full h-[80px] bg-[#1A1A1A] rounded-none overflow-hidden flex select-none border border-black/15">
+              {categoryProportions.map((p) => (
+                <div 
+                  key={p.id}
+                  style={{ 
+                    width: `${p.percentage}%`,
+                    backgroundColor: p.color 
+                  }}
+                  className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300"
+                  title={`${p.name}: ${p.percentage}%`}
+                />
+              ))}
+            </div>
+
+            {/* Compact Legend Grid displaying EVERY category clearly */}
+            <div className="flex flex-wrap gap-x-4 gap-y-2 mt-1 justify-start border-t border-black/10 pt-3">
+              {categoryProportions.map((p) => (
+                <div key={p.id} className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-white">{p.percentage}%</span>
+                  <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+                  <span className="text-[10px] font-medium text-[#8B8B8B] uppercase tracking-wider">{p.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="text-sm text-gray-500 py-6 text-center">No transactions recorded for this period</div>
+        )}
+      </div>
         
         {proportionLabels.length > 0 ? (
           <div className="flex flex-col">
