@@ -628,6 +628,7 @@ return (
           <div className="text-sm text-gray-500 py-6 text-center">No transactions recorded for this period</div>
         )}
       </div>
+        </div>
 
       {/* 4. Yearly chart — mustard */}
       <div className="rounded-[21px] bg-[#8E8101] p-[18px] pb-[10px] md:col-span-3">
@@ -695,5 +696,7 @@ return (
           </div>
         </div>
       </div>
+    </div>
+ </div>
   );
 }
