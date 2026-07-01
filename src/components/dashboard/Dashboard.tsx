@@ -20,9 +20,27 @@ import { useGeminiInsights } from '../../hooks/useGeminiInsights';
 
 export default function Dashboard() {
   const { state } = useAppState();
-  const [txModalOpen, setTxModalOpen] = useState(false);
   const [editTx, setEditTx] = useState<any | null>(null);
+  const [txModalOpen, setTxModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'transaction' | 'recurring'>('transaction');
+
+  // Load savings goal from localStorage, defaulting to a standard goal
+  const [savingsGoal, setSavingsGoal] = useState(() => {
+    return localStorage.getItem('ai_savings_goal') || 'I want to save 2 million this month';
+  });
+
+  // Handle saving goal updates to cache
+  const handleUpdateGoal = (val: string) => {
+    setSavingsGoal(val);
+    localStorage.setItem('ai_savings_goal', val);
+  };
+
+  // Pass savingsGoal directly to the upgraded AI Insights hook
+  const { aiEstimate: aiBudget, isEstimateLoading: isBudgetLoading } = useGeminiInsights({ 
+    transactions: state.transactions,
+    savingsGoal 
+  });
+  
 
   const today = getTodayStr();
   const weekDays = getWeekDays();
@@ -115,8 +133,6 @@ const weeklyBreakdown = useMemo(() => {
     const cat = state.categories.find(c => c.id === id);
     return cat ? getIcon(cat.icon_name) : getIcon('tag');
   };
-
-  const { aiEstimate, isEstimateLoading } = useGeminiInsights({ transactions: state.transactions });
 
   const todayDate = new Date();
   const dayName = todayDate.toLocaleDateString('en-US', { weekday: 'long' });
@@ -416,6 +432,88 @@ return (
             );
           })}
         </div>
+      </div>
+
+      {/* 6. Pace & Budget Spent (Centralized AI Savings Goal & Budget Optimizer) — yellow */}
+      <div className="rounded-[21px] p-[18px] pb-[14px]" style={{ backgroundColor: '#E4C334' }}>
+        {(() => {
+          // Use the AI-calculated budget limit. If loading, default to a safe 6M fallback
+          const MONTHLY_BUDGET = aiBudget && isFinite(aiBudget) ? aiBudget : 6000000;
+          
+          const budgetSpentPct = Math.min(100, Math.round((thisMonthExpense / MONTHLY_BUDGET) * 100));
+          
+          const d = new Date(today + 'T00:00:00');
+          const totalDaysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+          const daysElapsedPct = Math.min(100, Math.round((d.getDate() / totalDaysInMonth) * 100));
+          
+          const isOverPacing = budgetSpentPct > daysElapsedPct;
+
+          return (
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-semibold tracking-[1.05px] text-black/50 uppercase">Pace & Budget</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/10 text-[#1a1a1a]">
+                  {isOverPacing ? "OVERPACING" : "ON PACE"}
+                </span>
+              </div>
+              
+              <div className="text-[44px] font-bold tracking-tight leading-tight mt-1 text-black">
+                {isBudgetLoading ? "..." : `${budgetSpentPct}%`}
+              </div>
+              <div className="text-[12px] mb-4 font-medium text-black/60">
+                {isBudgetLoading 
+                  ? "Calculating AI Budget..." 
+                  : `Spent of ${formatCurrencyShort(MONTHLY_BUDGET)} optimized limit`
+                }
+              </div>
+
+              {/* Symmetrical progress bar */}
+              <div className="relative w-full" style={{ height: 44 }}>
+                <div
+                  className="absolute"
+                  style={{
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 29,
+                    backgroundColor: 'rgba(0,0,0,0.1)',
+                    borderRadius: 0,
+                  }}
+                  title={`Time Elapsed: ${daysElapsedPct}% of Month`}
+                />
+                <div
+                  className="absolute"
+                  style={{
+                    top: 0,
+                    left: 0,
+                    height: 44,
+                    width: `${budgetSpentPct}%`,
+                    backgroundColor: 'rgba(0,0,0,1)',
+                    borderRadius: 0,
+                  }}
+                  title={`Budget Spent: ${budgetSpentPct}%`}
+                />
+              </div>
+
+              <div className="flex justify-between mt-2 text-[11px] font-bold text-black">
+                <span>{budgetSpentPct}% Spent</span>
+                <span className="text-black/50">{daysElapsedPct}% Month Over</span>
+              </div>
+
+              {/* Interactive Brutalist Savings Goal Editor */}
+              <div className="mt-4 pt-3 border-t border-black/15 flex flex-col gap-1.5">
+                <label className="text-[9.5px] font-bold text-black/55 uppercase tracking-wider block">My Savings Goal</label>
+                <input 
+                  type="text"
+                  value={savingsGoal}
+                  onChange={(e) => handleUpdateGoal(e.target.value)}
+                  placeholder="e.g. I want to save 10 million in 3 months"
+                  className="w-full bg-black/10 border border-black/10 text-black text-xs py-1.5 px-3 rounded-xl focus:outline-none focus:border-black font-mono placeholder-black/35"
+                />
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
 <TransactionModal
