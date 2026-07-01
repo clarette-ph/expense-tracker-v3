@@ -219,7 +219,7 @@ return (
       </h1>
 
    {/* 1. Financial Health — purple */}
-      <div className="w-full md:col-span-3">
+      <div className="w-full md:col-span-1">
         <div className="rounded-[21px] bg-[#B2A8D6] p-[18px]">
           <div className="flex items-center gap-2 mb-3">
             <TrendingUp size={13} className="text-[#1a1a1a]/70" />
