@@ -570,25 +570,30 @@ return (
         
         {proportionLabels.length > 0 ? (
           <div className="flex flex-col">
-            {/* Horizontal Aligned Labels (Placed exactly on top of their respective segments!) */}
+            {/* Horizontal Aligned Labels (Only showing labels for segments >= 12% to prevent overlap crowding) */}
             <div className="relative w-full h-8 mb-2 border-b border-[#333333]/15">
-              {proportionLabels.map((p) => (
-                <div 
-                  key={p.id} 
-                  style={{ 
-                    left: `${p.left}%`, 
-                    width: `${p.percentage}%` 
-                  }}
-                  className="absolute bottom-0 text-left pl-1 transition-all duration-300"
-                >
-                  <span className="text-[17px] font-bold font-mono text-white leading-none block">{p.percentage}%</span>
-                  <span className="text-[8.5px] text-gray-400 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
-                </div>
-              ))}
+              {proportionLabels.map((p) => {
+                // If the segment is too narrow (under 12%), do not render its label above the bar
+                if (p.percentage < 12) return null;
+
+                return (
+                  <div 
+                    key={p.id} 
+                    style={{ 
+                      left: `${p.left}%`, 
+                      width: `${p.percentage}%` 
+                    }}
+                    className="absolute bottom-0 text-left pl-1 transition-all duration-300"
+                  >
+                    <span className="text-[17px] font-bold font-mono text-white leading-none block">{p.percentage}%</span>
+                    <span className="text-[8.5px] text-gray-400 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Proportional Segment Bar with Solid black borders between segments (Rounded-none and h-[68px]) */}
-            <div className="relative w-full h-[68px] bg-[#1A1A1A] border border-[#333333] rounded-none overflow-hidden flex select-none">
+            {/* Proportional Segment Bar (Taller h-[88px] for a flatter, longer look) */}
+            <div className="relative w-full h-[108px] bg-[#1A1A1A] border border-[#333333] rounded-none overflow-hidden flex select-none">
               {categoryProportions.map((p) => (
                 <div 
                   key={p.id}
