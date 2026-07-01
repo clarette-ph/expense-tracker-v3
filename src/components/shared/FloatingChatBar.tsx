@@ -122,7 +122,7 @@ export default function FloatingChatBar() {
   };
 
   return (
-    <div className="fixed bottom-[86px] left-0 right-0 z-40 px-4 max-w-6xl mx-auto flex flex-col items-center">
+    <div className="fixed bottom-[86px] md:bottom-[24px] left-0 right-0 z-40 px-4 max-w-6xl mx-auto flex flex-col items-center">
       
       {/* ── SLIDING CHAT HISTORY PANEL ── */}
       {isChatExpanded && (

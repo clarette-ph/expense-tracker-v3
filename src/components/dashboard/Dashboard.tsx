@@ -363,24 +363,7 @@ return (
           
           const budgetSpentPct = Math.min(100, Math.round((thisMonthExpense / MONTHLY_BUDGET) * 100));
           
-          // ── DYNAMIC MATH PARSER FOR YOUR SAVINGS GOAL ──
-
-          // Calculate average monthly income from historical transactions to find your buffer
-          const monthlyIncomes = state.transactions.filter(t => t.type === 'income');
-          const totalIncome = monthlyIncomes.reduce((s, t) => s + t.amount, 0);
-          const avgIncome = monthlyIncomes.length > 0 ? totalIncome : 11800000; // Defaults to 11.8M if no income logged
-
-          // Symmetrical Buffer/Deficit Calculation
-          const financialBuffer = avgIncome - monthlyTarget - MONTHLY_BUDGET;
-          const remainingBudget = Math.max(0, MONTHLY_BUDGET - thisMonthExpense);
-          
-          const d = new Date(today + 'T00:00:00');
-          const totalDaysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-          const daysElapsedPct = Math.min(100, Math.round((d.getDate() / totalDaysInMonth) * 100));
-          
-          const isOverPacing = budgetSpentPct > daysElapsedPct;
-
-          // ── DYNAMIC MATH PARSER FOR YOUR SAVINGS GOAL ──
+          // ── 1. DYNAMIC MATH PARSER FOR YOUR SAVINGS GOAL (Moved to the top) ──
           const goalAmountMatch = savingsGoal.match(/save\s+(\d+(?:\.\d+)?)\s*(m|million)?/i);
           const goalMonthsMatch = savingsGoal.match(/in\s+(\d+)\s*month/i);
           
@@ -397,6 +380,22 @@ return (
           }
           
           const monthlyTarget = goalAmount / goalMonths;
+
+          // ── 2. CALCULATIONS DEPENDENT ON THE PARSER ──
+          // Calculate average monthly income from historical transactions to find your buffer
+          const monthlyIncomes = state.transactions.filter(t => t.type === 'income');
+          const totalIncome = monthlyIncomes.reduce((s, t) => s + t.amount, 0);
+          const avgIncome = monthlyIncomes.length > 0 ? totalIncome : 11800000; // Defaults to 11.8M if no income logged
+
+          // Symmetrical Buffer/Deficit Calculation (Safe to use monthlyTarget now)
+          const financialBuffer = avgIncome - monthlyTarget - MONTHLY_BUDGET;
+          const remainingBudget = Math.max(0, MONTHLY_BUDGET - thisMonthExpense);
+          
+          const d = new Date(today + 'T00:00:00');
+          const totalDaysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+          const daysElapsedPct = Math.min(100, Math.round((d.getDate() / totalDaysInMonth) * 100));
+          
+          const isOverPacing = budgetSpentPct > daysElapsedPct;
 
           return (
             <div className="flex flex-col">

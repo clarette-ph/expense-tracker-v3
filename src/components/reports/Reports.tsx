@@ -265,31 +265,78 @@ return (
       <div className="flex flex-col gap-4 md:grid md:grid-cols-3 w-full">
         
         {/* ── LEFT COLUMN: Charts & Insights (Wider, Col-Span-2 on Desktop) ── */}
-        <div className="flex flex-col gap-4 md:col-span-2">
-          
-          {/* 1. Financial Health Card */}
-          <div className="rounded-[21px] p-[18px]" style={{ backgroundColor: '#B2A8D6' }}>
-            <div className="flex items-center gap-2 mb-3">
-              <TrendingUp size={13} className="text-[#1a1a1a]/70" />
-              <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/70 uppercase">
-                Financial Health
-              </span>
-            </div>
-            {isFinancialHealthLoading ? (
-              <div className="animate-pulse">
-                <div className="h-[14px] rounded-full bg-[#1a1a1a]/20 w-full mb-2" />
-                <div className="h-[14px] rounded-full bg-[#1a1a1a]/20 w-3/4" />
-              </div>
-            ) : financialHealthError ? (
-              <p className="text-[14px] font-semibold text-[#900B09] leading-[1.4]">{financialHealthError}</p>
-            ) : (
-              <p className="text-[15px] font-bold text-[#1a1a1a] leading-[1.4]">
-                {financialHealthText ?? 'Add transactions to get insights.'}
-              </p>
-            )}
-          </div>
+<div className="flex flex-col gap-4 md:col-span-2">
+  
+  {/* 1. Financial Health Card */}
+  <div className="rounded-[21px] p-[18px]" style={{ backgroundColor: '#B2A8D6' }}>
+    <div className="flex items-center gap-2 mb-3">
+      <TrendingUp size={13} className="text-[#1a1a1a]/70" />
+      <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/70 uppercase">
+        Financial Health
+      </span>
+    </div>
+    {isFinancialHealthLoading ? (
+      <div className="animate-pulse">
+        <div className="h-[14px] rounded-full bg-[#1a1a1a]/20 w-full mb-2" />
+        <div className="h-[14px] rounded-full bg-[#1a1a1a]/20 w-3/4" />
+      </div>
+    ) : financialHealthError ? (
+      <p className="text-[14px] font-semibold text-[#900B09] leading-[1.4]">{financialHealthError}</p>
+    ) : (
+      <p className="text-[15px] font-bold text-[#1a1a1a] leading-[1.4]">
+        {financialHealthText ?? 'Add transactions to get insights.'}
+      </p>
+    )}
+  </div>
 
-          {/* 2. Category Proportions Card (Solid bg-[#232323], no border, h-[80px]) */}
+  {/* Mobile-Only Financial Summary Card (Visible on mobile, hidden on desktop) */}
+  <div className="rounded-[21px] bg-[#D3F5E4] p-[18px] md:hidden">
+    <div className="flex items-center justify-between mb-5">
+      <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">
+        Financial Summary
+      </span>
+      <div className="relative flex items-center rounded-full border border-[#1a1a1a]/20 p-[3px] select-none w-[120px] overflow-hidden h-[28px]">
+        <div 
+          className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
+          style={{
+            transform: `translateX(${summaryPeriod === 'year' ? '100%' : '0%'})`,
+          }}
+        />
+        <button
+          onClick={() => setSummaryPeriod('month')}
+          className={`relative z-10 flex-1 py-0.5 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+            summaryPeriod === 'month' ? 'text-white font-bold' : 'text-[#1a1a1a]/60'
+          }`}
+        >
+          Month
+        </button>
+        <button
+          onClick={() => setSummaryPeriod('year')}
+          className={`relative z-10 flex-1 py-0.5 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+            summaryPeriod === 'year' ? 'text-white font-bold' : 'text-[#1a1a1a]/60'
+          }`}
+        >
+          Year
+        </button>
+      </div>
+    </div>
+    <div className="flex flex-wrap gap-4">
+      <div className="min-w-0">
+        <div className="text-[11px] text-[#000000]/80 font-normal mb-[6px]">Total Spent</div>
+        <div className="text-[17px] font-black text-[#1a1a1a] tracking-tight leading-none break-all">
+          {formatCurrency(summaryData.expense)}
+        </div>
+      </div>
+      <div className="min-w-0">
+        <div className="text-[11px] text-[#000000]/80 font-normal mb-[6px]">Total Earned</div>
+        <div className="text-[17px] font-black text-[#1a1a1a] tracking-tight leading-none break-all">
+          {formatCurrency(summaryData.income)}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {/* 2. Category Proportions Card (Solid bg-[#232323], no border, h-[80px]) */}
           <div className="rounded-[21px] bg-[#232323] p-[18px] pb-[16px]">
             {/* Header with Independent Double Sliding Toggles */}
             <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
@@ -327,33 +374,21 @@ return (
                         </p>
                       </div>
                       <div className="flex flex-col py-1 max-h-72 overflow-y-auto">
-                        {/* Year 2026 Option */}
-                        <button
-                          type="button"
-                          onClick={() => { setPropPeriod('2026'); setPropPickerOpen(false); }}
-                          className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
-                            propPeriod === '2026' ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
-                          }`}
-                        >
-                          <span className={`text-xs font-medium ${propPeriod === '2026' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
-                            Year 2026
-                          </span>
-                          {propPeriod === '2026' && <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />}
-                        </button>
-
-                        {/* Year 2025 Option */}
-                        <button
-                          type="button"
-                          onClick={() => { setPropPeriod('2025'); setPropPickerOpen(false); }}
-                          className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
-                            propPeriod === '2025' ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
-                          }`}
-                        >
-                          <span className={`text-xs font-medium ${propPeriod === '2025' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
-                            Year 2025
-                          </span>
-                          {propPeriod === '2025' && <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />}
-                        </button>
+                        {activeYearsInDb.map((yr) => (
+                          <button
+                            key={yr}
+                            type="button"
+                            onClick={() => { setPropPeriod(yr); setPropPickerOpen(false); }}
+                            className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
+                              propPeriod === yr ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
+                            }`}
+                          >
+                            <span className={`text-xs font-medium ${propPeriod === yr ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                              Year {yr}
+                            </span>
+                            {propPeriod === yr && <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />}
+                          </button>
+                        ))}
 
                         <div className="border-t border-[#222222] my-1" />
 
@@ -361,7 +396,7 @@ return (
                     {monthOptions
                       .map(opt => ({ ...opt, prefix: getPrefixFromLabel(opt.label) }))
                       // Only display months that actually have logged transactions in your database!
-                      .filter(opt => activeMonthsInDb.has(opt.prefix))
+                      .filter(opt => activeMonthsInDb.has(opt.prefix) || opt.prefix === thisMonthPrefix)
                       .map(opt => {
                         const isSelected = propPeriod === opt.prefix;
                         return (
@@ -544,7 +579,7 @@ return (
         {/* RIGHT COLUMN: Summaries & Calendars (Sized to col-span-1 - Financial Summary on TOP, Calendar BELOW!) */}
         <div className="flex flex-col gap-4 md:col-span-1">
           {/* 4. Financial Summary Card (Sits on top!) */}
-          <div className="rounded-[21px] bg-[#D3F5E4] p-[18px]">
+          <div className="rounded-[21px] bg-[#D3F5E4] p-[18px] hidden md:block">
             <div className="flex items-center justify-between mb-5">
               <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">
                 Financial Summary
