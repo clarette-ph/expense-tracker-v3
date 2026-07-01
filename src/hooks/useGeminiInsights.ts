@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import type { Transaction } from '../types';
 import { createClient } from '@supabase/supabase-js';
-import { seedCategories, seedContexts } from '../data/mockData';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const DEBOUNCE_MS = 1000;
