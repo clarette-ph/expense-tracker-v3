@@ -35,8 +35,22 @@ export default function Dashboard() {
     localStorage.setItem('ai_savings_goal', val);
   };
 
-  const today = getTodayStr();
-  const weekDays = getWeekDays();
+  // Zero-dependency local date string (YYYY-MM-DD) in Vietnam timezone (UTC+7)
+  const localDate = useMemo(() => new Date(new Date().getTime() + 7 * 60 * 60 * 1000), []);
+  const today = useMemo(() => localDate.toISOString().split('T')[0], [localDate]);
+
+  // Zero-dependency Monday-to-Sunday week calendar generator
+  const weekDays = useMemo(() => {
+    const day = localDate.getDay();
+    const dayOffset = day === 0 ? -6 : 1 - day;
+    const monday = new Date(localDate.getFullYear(), localDate.getMonth(), localDate.getDate() + dayOffset);
+    
+    const days: Date[] = [];
+    for (let i = 0; i < 7; i++) {
+      days.push(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
+    }
+    return days;
+  }, [localDate]);
 
   // Pass savingsGoal directly to the upgraded AI Insights hook
   const { aiEstimate: aiBudget, isEstimateLoading: isBudgetLoading } = useGeminiInsights({ 
