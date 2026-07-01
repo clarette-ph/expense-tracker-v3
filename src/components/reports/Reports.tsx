@@ -339,7 +339,7 @@ return (
   {/* 2. Category Proportions Card (Solid bg-[#232323], no border, h-[80px]) */}
           <div className="rounded-[21px] bg-[#232323] p-[18px] pb-[16px]">
             {/* Header with Independent Double Sliding Toggles */}
-            <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+            <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
               <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
               
               <div className="flex items-center gap-2 flex-wrap">
@@ -471,7 +471,7 @@ return (
                         }}
                         className="absolute bottom-0 text-left pl-1 transition-all duration-300"
                       >
-                        <span className="text-[17px] font-bold text-white leading-none block">{p.percentage}%</span>
+                        <span className="text-[15px] font-bold text-white leading-none block">{p.percentage}%</span>
                         <span className="text-[8.5px] text-white/50 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
                       </div>
                     );
@@ -479,7 +479,7 @@ return (
                 </div>
 
                 {/* Proportional Segment Bar (Borderless, flat and long) */}
-            <div className="relative w-full h-[88px] bg-[#1A1A1A] rounded-none overflow-hidden flex select-none">
+            <div className="relative w-full h-[108px] bg-[#1A1A1A] rounded-none overflow-hidden flex items-center gap-[1px] select-none">
                   {categoryProportions.map((p) => (
                     <div 
                       key={p.id}
@@ -487,7 +487,7 @@ return (
                         width: `${p.percentage}%`,
                         backgroundColor: p.color 
                       }}
-                      className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300"
+                      className="h-[calc(100%+2px)] transition-all duration-300"
                       title={`${p.name}: ${p.percentage}%`}
                     />
                   ))}

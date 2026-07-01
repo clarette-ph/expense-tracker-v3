@@ -77,6 +77,24 @@ async function callGeminiWithTimeout(prompt: string): Promise<string> {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
 
+async function callGeminiWithRetry(prompt: string, maxRetries = 3, initialDelay = 1500): Promise<string> {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await callGeminiWithTimeout(prompt);
+    } catch (err) {
+      if (attempt === maxRetries) {
+        // Last attempt failed, pass the error onward to trigger the fallback logic
+        throw err;
+      }
+      // Secretly wait with progressive delay: attempt 1 = 1.5s, attempt 2 = 3s, etc.
+      const delay = initialDelay * attempt;
+      console.warn(`Gemini API attempt ${attempt} failed. Retrying in ${delay}ms...`, err);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  throw new Error("Failed after maximum retries");
+}
+
 export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiInsightsOptions): GeminiInsightsResult {
   const cleanGoalKey = (savingsGoal || '').replace(/[^a-zA-Z0-9]/g, '');
   const todayObj = new Date();
@@ -88,14 +106,13 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
   // B. Calculate stable monthly salary (to detect new salary logged)
   const stableIncomes = transactions.filter(t => t.type === 'income' && t.category_id === 'cat-income-1');
   const totalStable = stableIncomes.reduce((s, t) => s + t.amount, 0);
-  const EST_CACHE_KEY = 'ai_estimate_' + monthPrefix + '_' + cleanGoalKey + '_' + totalStable;
-  const REPORT_CACHE_KEY = 'ai_report_' + transactions.length + '_' + txsFingerprint + '_' + monthPrefix + '_' + cleanGoalKey;
 
   // 1. Initialize Health Text instantly from localStorage on startup (no loading screens!)
   const [financialHealthText, setFinancialHealthText] = useState<string | null>(() => {
     const cachedFp = localStorage.getItem('ai_txs_fingerprint');
-    if (cachedFp === txsFingerprint) {
-      return localStorage.getItem('ai_report_' + cleanGoalKey);
+    const cachedGoal = localStorage.getItem('ai_report_goal_key');
+    if (cachedFp === txsFingerprint && cachedGoal === cleanGoalKey) {
+      return localStorage.getItem('ai_report_text');
     }
     return null;
   });
@@ -105,15 +122,17 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
   // Skip loading skeleton if the cache is already valid on startup
   const [isFinancialHealthLoading, setIsFinancialHealthLoading] = useState(() => {
     const cachedFp = localStorage.getItem('ai_txs_fingerprint');
-    return cachedFp !== txsFingerprint;
+    const cachedGoal = localStorage.getItem('ai_report_goal_key');
+    return !(cachedFp === txsFingerprint && cachedGoal === cleanGoalKey);
   });
 
   // 2. Initialize Budget Estimate instantly from localStorage on startup
   const [aiEstimate, setAiEstimate] = useState<number | null>(() => {
-    const savedTime = localStorage.getItem('ai_time_est_' + monthPrefix + '_' + cleanGoalKey);
-    const cachedSalary = localStorage.getItem('ai_salary_' + monthPrefix + '_' + cleanGoalKey);
-    if (savedTime && Number(cachedSalary) === totalStable) {
-      const cached = localStorage.getItem('ai_estimate_' + cleanGoalKey);
+    const savedMonth = localStorage.getItem('ai_time_est_month');
+    const savedGoal = localStorage.getItem('ai_time_est_goal');
+    const cachedSalary = localStorage.getItem('ai_time_est_salary');
+    if (savedMonth === monthPrefix && savedGoal === cleanGoalKey && Number(cachedSalary) === totalStable) {
+      const cached = localStorage.getItem('ai_estimate_value');
       return cached ? parseFloat(cached) : null;
     }
     return null;
@@ -121,9 +140,10 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
 
   // Skip loading skeleton if the budget cache is already valid on startup
   const [isEstimateLoading, setIsEstimateLoading] = useState(() => {
-    const savedTime = localStorage.getItem('ai_time_est_' + monthPrefix + '_' + cleanGoalKey);
-    const cachedSalary = localStorage.getItem('ai_salary_' + monthPrefix + '_' + cleanGoalKey);
-    return !(savedTime && Number(cachedSalary) === totalStable);
+    const savedMonth = localStorage.getItem('ai_time_est_month');
+    const savedGoal = localStorage.getItem('ai_time_est_goal');
+    const cachedSalary = localStorage.getItem('ai_time_est_salary');
+    return !(savedMonth === monthPrefix && savedGoal === cleanGoalKey && Number(cachedSalary) === totalStable);
   });
 
   const fetchLockRef = useRef(false);
@@ -134,86 +154,69 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
   const initialLoadDoneRef = useRef(false);
   const prevGoalRef = useRef(savingsGoal);
 
-  // Re-fetch or load from Supabase Cache intelligently
+  const fetchHealthLockRef = useRef(false);
+  const fetchBudgetLockRef = useRef(false);
+
+  // ==========================================
+  // EFFECT A: FINANCIAL HEALTH REPORT
+  // Triggers only when transactions/goals change
+  // ==========================================
   useEffect(() => {
-    let active = true; // ── Add this line right here!
-    // A. If you edit your savings goal, reset the lock to force a fresh budget calculation
-    const goalChanged = savingsGoal !== prevGoalRef.current;
-    prevGoalRef.current = savingsGoal;
+    if (transactions.length === 0) return;
 
-    if (goalChanged) {
-      initialLoadDoneRef.current = false;
-      setFinancialHealthText(null);
-      setAiEstimate(null);
-      setIsFinancialHealthLoading(true);
-      setIsEstimateLoading(true);
+    const cachedFp = localStorage.getItem('ai_txs_fingerprint');
+    const cachedGoal = localStorage.getItem('ai_report_goal_key');
+
+    // If client-side cache is perfectly valid, bypass the fetch logic entirely
+    if (cachedFp === txsFingerprint && cachedGoal === cleanGoalKey) {
+      const cachedText = localStorage.getItem('ai_report_text');
+      if (cachedText) {
+        setFinancialHealthText(cachedText);
+        setIsFinancialHealthLoading(false);
+        return;
+      }
     }
 
-    // B. If transactions are still loading from Supabase on startup, wait
-    if (transactions.length === 0) {
-      return;
-    }
-
-    // C. If we already executed our initial load, lock the hook to prevent daily logs from wasting tokens
-    if (initialLoadDoneRef.current) {
-      return;
-    }
-
-    const loadAndSyncCache = async () => {
-      if (fetchLockRef.current) return;
-      fetchLockRef.current = true;
+    let active = true;
+    const fetchHealthReport = async () => {
+      if (fetchHealthLockRef.current) return;
+      fetchHealthLockRef.current = true;
 
       try {
-        const { data: cacheRow, error: fetchErr } = await supabase
+        if (active) setIsFinancialHealthLoading(true);
+
+        // Fetch Supabase cache (isolated to 'current_health') as backup
+        const { data: cacheRow } = await supabase
           .from('ai_cache')
           .select('*')
-          .eq('id', 'current_insight')
+          .eq('id', 'current_health')
           .maybeSingle();
 
-        if (fetchErr) {
-          console.error('Error fetching Supabase AI cache:', fetchErr.message);
-        }
+        const isDbCacheValid = cacheRow && 
+                               cacheRow.tx_count === transactions.length && 
+                               cacheRow.goal_key === cleanGoalKey;
 
-        const currentCount = txRef.current.length;
-        const hasCachedReport = localStorage.getItem('ai_report_' + currentCount + '_' + monthPrefix + '_' + cleanGoalKey);
-        const hasCachedEst = localStorage.getItem('ai_estimate_' + monthPrefix + '_' + cleanGoalKey);
-
-        if (cacheRow && cacheRow.goal_key === cleanGoalKey && cacheRow.updated_at && cacheRow.updated_at.startsWith(monthPrefix) && active) {
-          const loadedReport = hasCachedReport || cacheRow.report_text;
-          const loadedEst = hasCachedEst || cacheRow.estimate_value;
-
-          setFinancialHealthText(loadedReport);
-          setAiEstimate(loadedEst ? parseFloat(loadedEst) : null);
-          setIsFinancialHealthLoading(false);
-          setIsEstimateLoading(false);
-          fetchLockRef.current = false;
-          initialLoadDoneRef.current = true; // Lock further daily logs
-
-          // Save loaded values locally to lock them on the client side
-          localStorage.setItem('ai_txs_fingerprint', txsFingerprint);
-          localStorage.setItem('ai_report_' + cleanGoalKey, loadedReport || '');
-          if (loadedEst) {
-            localStorage.setItem('ai_estimate_' + cleanGoalKey, String(loadedEst));
-            localStorage.setItem('ai_salary_' + monthPrefix + '_' + cleanGoalKey, String(totalStable));
-            localStorage.setItem('ai_time_est_' + monthPrefix + '_' + cleanGoalKey, Date.now().toString());
+        if (isDbCacheValid && cacheRow.report_text) {
+          if (active) {
+            setFinancialHealthText(cacheRow.report_text);
+            setIsFinancialHealthLoading(false);
           }
+          localStorage.setItem('ai_txs_fingerprint', txsFingerprint);
+          localStorage.setItem('ai_report_goal_key', cleanGoalKey);
+          localStorage.setItem('ai_report_text', cacheRow.report_text);
+          fetchHealthLockRef.current = false;
           return;
         }
 
         if (!GEMINI_API_KEY) {
           if (active) setFinancialHealthError('AI insights unavailable: API key missing.');
-          fetchLockRef.current = false;
+          fetchHealthLockRef.current = false;
           return;
-        }
-
-        if (active) {
-          setIsFinancialHealthLoading(true);
-          setIsEstimateLoading(true);
         }
 
         const todayObj = new Date();
         const thisMonthPrefix = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}`;
-        const currentMonthTxs = txRef.current.filter(t => t.date.startsWith(thisMonthPrefix));
+        const currentMonthTxs = transactions.filter(t => t.date.startsWith(thisMonthPrefix));
 
         const localDate = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
         const day = localDate.getDay();
@@ -226,7 +229,8 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           weekStrs.push(d.toISOString().split('T')[0]);
         }
 
-        const healthRaw = await callGeminiWithTimeout(
+        // 1. Swap with the retry-enabled helper
+        const healthRaw = await callGeminiWithRetry(
           `You are a witty, slightly sarcastic financial mentor who gives brutal but deeply insightful advice. 
         Analyze the following transactions for this month, with a STRICT focus on the CURRENT WEEK (Current Week Dates: ${JSON.stringify(weekStrs)}).
         
@@ -269,19 +273,121 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           }))}`
         );
 
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        if (active) {
+          setFinancialHealthText(healthRaw || null);
+          setFinancialHealthError(null);
+          setIsFinancialHealthLoading(false);
+        }
 
-        // 1. Calculate Stable Monthly Income (Salary - cat-income-1)
-        const stableIncomes = txRef.current.filter(t => t.type === 'income' && t.category_id === 'cat-income-1');
-        const totalStable = stableIncomes.reduce((s, t) => s + t.amount, 0);
-        const stableSalary = stableIncomes.length > 0 ? totalStable : 6000000; // Default fallback to 6M if no salary logged
+        localStorage.setItem('ai_txs_fingerprint', txsFingerprint);
+        localStorage.setItem('ai_report_goal_key', cleanGoalKey);
+        localStorage.setItem('ai_report_text', healthRaw || '');
+        // Store a permanent, safe fallback copy that doesn't care about fingerprint mismatches
+        localStorage.setItem('ai_report_last_successful', healthRaw || '');
 
-        // 2. Calculate Unstable Monthly Income (Affiliate, Side Hustle, Supports, Bonus)
-        const unstableIncomes = txRef.current.filter(t => t.type === 'income' && t.category_id !== 'cat-income-1');
+        await supabase.from('ai_cache').upsert({
+          id: 'current_health',
+          report_text: healthRaw,
+          tx_count: transactions.length,
+          goal_key: cleanGoalKey,
+          updated_at: new Date().toISOString()
+        });
+
+      } catch (err) {
+        console.error('useGeminiInsights error (health):', err);
+        if (active) {
+          setIsFinancialHealthLoading(false);
+          // Fall back to the most recent successful generation
+          const fallbackText = localStorage.getItem('ai_report_last_successful');
+          if (fallbackText) {
+            setFinancialHealthText(fallbackText);
+            setFinancialHealthError(null); // Clear error because we successfully retrieved old data
+          } else {
+          setFinancialHealthError('Failed to load financial health report. Please try again.');
+        }
+        }
+      } finally {
+        // Ensure this attaches directly to the catch block above without an extra '}'
+        fetchHealthLockRef.current = false;
+      }
+    };
+
+    const timer = setTimeout(() => {
+      fetchHealthReport();
+    }, DEBOUNCE_MS);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [txsFingerprint, cleanGoalKey]);
+
+  // ==========================================
+  // EFFECT B: BUDGET ESTIMATOR
+  // Triggers strictly on new month, goal, or salary change
+  // ==========================================
+  useEffect(() => {
+    if (transactions.length === 0) return;
+
+    const savedMonth = localStorage.getItem('ai_time_est_month');
+    const savedGoal = localStorage.getItem('ai_time_est_goal');
+    const cachedSalary = localStorage.getItem('ai_time_est_salary');
+
+    // If client-side cache is perfectly valid, bypass the fetch logic entirely
+    if (savedMonth === monthPrefix && savedGoal === cleanGoalKey && Number(cachedSalary) === totalStable) {
+      const cached = localStorage.getItem('ai_estimate_value');
+      if (cached) {
+        setAiEstimate(parseFloat(cached));
+        setIsEstimateLoading(false);
+        return;
+      }
+    }
+
+    let active = true;
+    const fetchBudgetEstimate = async () => {
+      if (fetchBudgetLockRef.current) return;
+      fetchBudgetLockRef.current = true;
+
+      try {
+        if (active) setIsEstimateLoading(true);
+
+        // Fetch Supabase cache (isolated to 'current_budget') as backup
+        const { data: cacheRow } = await supabase
+          .from('ai_cache')
+          .select('*')
+          .eq('id', 'current_budget')
+          .maybeSingle();
+
+        const isDbCacheValid = cacheRow && 
+                               cacheRow.goal_key === cleanGoalKey && 
+                               cacheRow.updated_at && 
+                               cacheRow.updated_at.startsWith(monthPrefix);
+
+        if (isDbCacheValid && cacheRow.estimate_value !== null && cacheRow.estimate_value !== undefined) {
+          const loadedEst = parseFloat(cacheRow.estimate_value);
+          if (active) {
+            setAiEstimate(loadedEst);
+            setIsEstimateLoading(false);
+          }
+          localStorage.setItem('ai_time_est_month', monthPrefix);
+          localStorage.setItem('ai_time_est_goal', cleanGoalKey);
+          localStorage.setItem('ai_time_est_salary', String(totalStable));
+          localStorage.setItem('ai_estimate_value', String(loadedEst));
+          fetchBudgetLockRef.current = false;
+          return;
+        }
+
+        if (!GEMINI_API_KEY) {
+          if (active) setIsEstimateLoading(false);
+          fetchBudgetLockRef.current = false;
+          return;
+        }
+
+        const stableSalary = totalStable > 0 ? totalStable : 6000000;
+        const unstableIncomes = transactions.filter(t => t.type === 'income' && t.category_id !== 'cat-income-1');
         const totalUnstable = unstableIncomes.reduce((s, t) => s + t.amount, 0);
-
-        // Ask Gemini to optimize a monthly spending budget, educating it on income stability
-        const estimateRaw = await callGeminiWithTimeout(
+// 1. Swap with the retry-enabled helper
+        const estimateRaw = await callGeminiWithRetry(
           `You are an AI financial forecasting and budgeting model.
           The user has specified a savings goal: "${savingsGoal}".
           
@@ -294,7 +400,7 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           
           Return ONLY the final calculated monthly spending limit as a single positive number (e.g. 6000000 or 8500000). No currency symbols, no explanation, no units.
 
-          Transaction history: ${JSON.stringify(txRef.current.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
+          Transaction history: ${JSON.stringify(transactions.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
         );
 
         const numberMatch = estimateRaw.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
@@ -302,54 +408,53 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
         const finalEstimate = isFinite(parsed) ? parsed : null;
 
         if (active) {
-          setFinancialHealthText(healthRaw || null);
           setAiEstimate(finalEstimate);
-          setIsFinancialHealthLoading(false);
           setIsEstimateLoading(false);
-          initialLoadDoneRef.current = true; // Lock further daily logs
         }
 
-        if (healthRaw) {
-          localStorage.setItem('ai_report_' + cleanGoalKey, healthRaw);
-          localStorage.setItem('ai_txs_fingerprint', txsFingerprint); // Locks the health report to your current transaction fingerprint
-          
-          if (finalEstimate !== null) {
-            localStorage.setItem('ai_estimate_' + cleanGoalKey, finalEstimate.toString());
-            localStorage.setItem('ai_salary_' + monthPrefix + '_' + cleanGoalKey, String(totalStable)); // Locks budget to stable salary
-            localStorage.setItem('ai_time_est_' + monthPrefix + '_' + cleanGoalKey, Date.now().toString()); // Locks budget to current month
-          }
-        }
+        if (finalEstimate !== null) {
+          localStorage.setItem('ai_time_est_month', monthPrefix);
+          localStorage.setItem('ai_time_est_goal', cleanGoalKey);
+          localStorage.setItem('ai_time_est_salary', String(totalStable));
+          localStorage.setItem('ai_estimate_value', String(finalEstimate));
+          // Store a permanent, safe fallback copy that doesn't care about month or salary changes
+          localStorage.setItem('ai_estimate_last_successful', String(finalEstimate));
 
-        await supabase.from('ai_cache').upsert({
-          id: 'current_insight',
-          report_text: healthRaw,
-          estimate_value: finalEstimate,
-          tx_count: currentCount,
-          goal_key: cleanGoalKey,
-          updated_at: new Date().toISOString()
-        });
+          await supabase.from('ai_cache').upsert({
+            id: 'current_budget',
+            estimate_value: finalEstimate,
+            goal_key: cleanGoalKey,
+            updated_at: new Date().toISOString()
+          });
+        }
 
       } catch (err) {
-        console.error('useGeminiInsights error:', err);
+        console.error('useGeminiInsights error (budget):', err);
         if (active) {
-          setIsFinancialHealthLoading(false);
           setIsEstimateLoading(false);
-          setFinancialHealthError('Failed to load financial health report. Please try again.');
+          // Fall back to the most recent successful budget estimate
+          const fallbackEst = localStorage.getItem('ai_estimate_last_successful');
+          if (fallbackEst) {
+            setAiEstimate(parseFloat(fallbackEst));
+          } else {
+            // Revert to your baseline fallback estimate if no history exists
+            setAiEstimate(6000000);
+        }
         }
       } finally {
-        fetchLockRef.current = false;
+        fetchBudgetLockRef.current = false;
       }
     };
 
     const timer = setTimeout(() => {
-      loadAndSyncCache();
+      fetchBudgetEstimate();
     }, DEBOUNCE_MS);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [txsFingerprint, savingsGoal, monthPrefix]); // Trigger strictly on goal edits, transaction additions, deletions, or month rollover!
+  }, [monthPrefix, cleanGoalKey, totalStable]);
 
   return { 
     financialHealthText, 
