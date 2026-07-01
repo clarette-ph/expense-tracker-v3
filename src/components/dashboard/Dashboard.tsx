@@ -351,8 +351,8 @@ return (
         <div className="text-[12px] mb-4" style={{ color: 'rgba(0,0,0,0.55)' }}>Compared to last month</div>
         {/* Horizontal layered bar */}
         {(() => {
-          const clampedWidth = aiEstimate != null && aiEstimate !== 0
-            ? Math.min(100, (Math.abs(momChange) / Math.abs(aiEstimate)) * 100)
+          const clampedWidth = aiBudget != null && aiBudget !== 0
+            ? Math.min(100, (Math.abs(momChange) / Math.abs(aiBudget)) * 100)
             : 0;
           return (
             <div className="relative w-full" style={{ height: 44 }}>
@@ -388,10 +388,10 @@ return (
             {momChange >= 0 ? '+' : ''}{momChange}%
           </span>
           <span className="text-[11px] font-medium" style={{ color: 'rgba(0,0,0,0.55)' }}>
-            {isEstimateLoading
+            {isBudgetLoading // ── Changed to isBudgetLoading
               ? 'Estimating...'
-              : aiEstimate != null
-                ? `Estimated ${aiEstimate >= 0 ? '+' : ''}${Math.round(aiEstimate)}%`
+              : aiBudget != null // ── Changed to aiBudget
+                ? `Estimated ${aiBudget >= 0 ? '+' : ''}${Math.round(aiBudget)}%` // ── Changed to aiBudget
                 : 'Estimated —'
             }
           </span>
