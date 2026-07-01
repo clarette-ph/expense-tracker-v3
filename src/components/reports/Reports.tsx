@@ -72,28 +72,18 @@ export default function Reports() {
       .reduce((s, t) => s + t.amount, 0);
     return { income, expense };
   }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
-
-  // ── Financial Summary ──
-  const summaryData = useMemo(() => {
-    const prefix = summaryPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
-    const income = state.transactions
-      .filter(t => t.date.startsWith(prefix) && t.type === 'income' && !t.debt_partner)
-      .reduce((s, t) => s + t.amount, 0);
-    const expense = state.transactions
-      .filter(t => t.date.startsWith(prefix) && t.type === 'expense' && !t.debt_partner)
-      .reduce((s, t) => s + t.amount, 0);
-    return { income, expense };
-  }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
-
-  // === PASTE THE NEW CATEGORY PROPORTIONS BLOCK RIGHT HERE ===
+  
+// Calculate category proportional data for your custom stacked bar chart
   const categoryProportions = useMemo(() => {
     const prefix = summaryPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
     const targetType = chartMode === 'spending' ? 'expense' : 'income';
     
+    // Filter transactions matching the current period and type
     const periodTxs = state.transactions.filter(
       t => t.date.startsWith(prefix) && t.type === targetType
     );
 
+    // Sum up totals by category
     const catsSum: Record<string, number> = {};
     periodTxs.forEach((t) => {
       catsSum[t.category_id] = (catsSum[t.category_id] || 0) + t.amount;
@@ -102,6 +92,7 @@ export default function Reports() {
     const totalSum = Object.values(catsSum).reduce((s, amt) => s + amt, 0);
     if (totalSum === 0) return [];
 
+    // Map to percentages sorted largest to smallest
     return Object.entries(catsSum)
       .map(([catId, amount]) => {
         const catMeta = seedCategories.find(c => c.id === catId);
@@ -115,7 +106,7 @@ export default function Reports() {
         };
       })
       .sort((a, b) => b.amount - a.amount)
-      .filter(p => p.percentage > 0);
+      .filter(p => p.percentage > 0); // Only show active categories
   }, [state.transactions, summaryPeriod, chartMode, thisMonthPrefix, thisYear]);
   
   // ── Calendar daily data for selected month ─────────────────────────────────
