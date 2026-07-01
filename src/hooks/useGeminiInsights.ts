@@ -121,16 +121,39 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
   const txRef = useRef(transactions);
   txRef.current = transactions;
 
-  // Re-fetch or load from Supabase Cache on mount and whenever transactions length changes
+  // ── Symmetrical Caching Refs ──────────────────────────────────────────────
+  const initialLoadDoneRef = useRef(false);
+  const prevGoalRef = useRef(savingsGoal);
+
+  // Re-fetch or load from Supabase Cache intelligently
   useEffect(() => {
-    let active = true;
+    // A. If you edit your savings goal, reset the lock to force a fresh budget calculation
+    const goalChanged = savingsGoal !== prevGoalRef.current;
+    prevGoalRef.current = savingsGoal;
+
+    if (goalChanged) {
+      initialLoadDoneRef.current = false;
+      setFinancialHealthText(null);
+      setAiEstimate(null);
+      setIsFinancialHealthLoading(true);
+      setIsEstimateLoading(true);
+    }
+
+    // B. If transactions are still loading from Supabase on startup, wait
+    if (transactions.length === 0) {
+      return;
+    }
+
+    // C. If we already executed our initial load, lock the hook to prevent daily logs from wasting tokens
+    if (initialLoadDoneRef.current) {
+      return;
+    }
 
     const loadAndSyncCache = async () => {
-      if (fetchLockRef.current || txRef.current.length === 0) return;
+      if (fetchLockRef.current) return;
       fetchLockRef.current = true;
 
       try {
-        // 1. Fetch the single centralized cache row from Supabase
         const { data: cacheRow, error: fetchErr } = await supabase
           .from('ai_cache')
           .select('*')
@@ -142,18 +165,22 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
         }
 
         const currentCount = txRef.current.length;
+        const hasCachedReport = localStorage.getItem('ai_report_' + currentCount + '_' + monthPrefix + '_' + cleanGoalKey);
+        const hasCachedEst = localStorage.getItem('ai_estimate_' + monthPrefix + '_' + cleanGoalKey);
 
-        // If a valid cache exists, matches the active savings goal, and was updated this month, use it immediately
-        if (cacheRow && cacheRow.goal_key === cleanGoalKey && cacheRow.updated_at && cacheRow.updated_at.startsWith(thisMonthPrefix) && active) {
-          setFinancialHealthText(cacheRow.report_text);
-          setAiEstimate(cacheRow.estimate_value ? parseFloat(cacheRow.estimate_value) : null);
+        if (cacheRow && cacheRow.goal_key === cleanGoalKey && cacheRow.updated_at && cacheRow.updated_at.startsWith(monthPrefix) && active) {
+          const loadedReport = hasCachedReport || cacheRow.report_text;
+          const loadedEst = hasCachedEst || cacheRow.estimate_value;
+
+          setFinancialHealthText(loadedReport);
+          setAiEstimate(loadedEst ? parseFloat(loadedEst) : null);
           setIsFinancialHealthLoading(false);
           setIsEstimateLoading(false);
           fetchLockRef.current = false;
+          initialLoadDoneRef.current = true; // Lock further daily logs
           return;
         }
 
-        // 3. Otherwise (cache is stale or empty), request fresh insights from Gemini
         if (!GEMINI_API_KEY) {
           if (active) setFinancialHealthError('AI insights unavailable: API key missing.');
           fetchLockRef.current = false;
@@ -165,11 +192,10 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           setIsEstimateLoading(true);
         }
 
-        const today = new Date();
-        const thisMonthPrefix = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+        const todayObj = new Date();
+        const thisMonthPrefix = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}`;
         const currentMonthTxs = txRef.current.filter(t => t.date.startsWith(thisMonthPrefix));
 
-        // Calculate current week's dates (Monday to Sunday) in local Vietnam time (UTC+7)
         const localDate = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
         const day = localDate.getDay();
         const dayOffset = day === 0 ? -6 : 1 - day;
@@ -181,7 +207,6 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           weekStrs.push(d.toISOString().split('T')[0]);
         }
 
-        // Fetch upgraded, context-aware weekly spent insights
         const healthRaw = await callGeminiWithTimeout(
           `You are a witty, slightly sarcastic financial mentor who gives brutal but deeply insightful advice. 
         Analyze the following transactions for this month, with a STRICT focus on the CURRENT WEEK (Current Week Dates: ${JSON.stringify(weekStrs)}).
@@ -212,37 +237,43 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
         Be specific, fun, and use their actual numbers and categories. Do not use generic filler words.
           
           Monthly Transactions: ${JSON.stringify(currentMonthTxs.map(t => {
-          // Fixed: Calls the robust local lookup helpers to prevent temporal dead-zone crashes
-          const catName = getCategoryNameById(t.category_id);
-          const ctxName = getContextNameById(t.context_id);
-          return { 
-            type: t.type, 
-            amount: t.amount, 
-            category: catName,
-            context: ctxName,
-            description: t.description, 
-            date: t.date 
-          };
-        }))}`
+            const catName = getCategoryNameById(t.category_id);
+            const ctxName = getContextNameById(t.context_id);
+            return { 
+              type: t.type, 
+              amount: t.amount, 
+              category: catName,
+              context: ctxName,
+              description: t.description, 
+              date: t.date 
+            };
+          }))}`
         );
 
         await new Promise(resolve => setTimeout(resolve, 1500));
 
-        // Fetch standard MoM percentage forecast
-        // Calculate average monthly income from historical transactions
-        const monthlyIncomes = txRef.current.filter(t => t.type === 'income');
-        const totalIncome = monthlyIncomes.reduce((s, t) => s + t.amount, 0);
-        const avgIncome = monthlyIncomes.length > 0 ? totalIncome : 6000000; // Default fallback to 6M if no income logged
+        // 1. Calculate Stable Monthly Income (Salary - cat-income-1)
+        const stableIncomes = txRef.current.filter(t => t.type === 'income' && t.category_id === 'cat-income-1');
+        const totalStable = stableIncomes.reduce((s, t) => s + t.amount, 0);
+        const stableSalary = stableIncomes.length > 0 ? totalStable : 6000000; // Default fallback to 6M if no salary logged
 
-        // Ask Gemini to optimize a monthly spending budget based on their savings goal and real income
+        // 2. Calculate Unstable Monthly Income (Affiliate, Side Hustle, Supports, Bonus)
+        const unstableIncomes = txRef.current.filter(t => t.type === 'income' && t.category_id !== 'cat-income-1');
+        const totalUnstable = unstableIncomes.reduce((s, t) => s + t.amount, 0);
+
+        // Ask Gemini to optimize a monthly spending budget, educating it on income stability
         const estimateRaw = await callGeminiWithTimeout(
           `You are an AI financial forecasting and budgeting model.
           The user has specified a savings goal: "${savingsGoal}".
-          They have an average monthly income of ${avgIncome} (based on their transaction history).
           
-          Based on this savings goal and their actual transaction history, calculate an optimized, realistic, and strict monthly spending budget limit (in absolute numbers, e.g. 7500000 or 5000000) that they must not exceed this month to reach their goal.
+          INCOME STABILITY DATA:
+          - Stable Monthly Income (Guaranteed Salary): ${stableSalary}đ
+          - Unstable Monthly Income (Fluctuating side hustles, family/partner support, affiliate): ${totalUnstable}đ
           
-          Consider their average spending and income. Return ONLY the final calculated number (e.g. 6000000 or 8500000). No currency symbols, no explanation, no units.
+          CRITICAL BUDGETING RULE: 
+          When calculating their optimized monthly spending budget, anchor their essential expenses strictly to their stable Salary. Do not rely heavily on their unstable income to fund their daily life or savings goal, as it can fluctuate. Budget carefully and conservatively, treating unstable income as a temporary savings booster rather than guaranteed spending money.
+          
+          Return ONLY the final calculated monthly spending limit as a single positive number (e.g. 6000000 or 8500000). No currency symbols, no explanation, no units.
 
           Transaction history: ${JSON.stringify(txRef.current.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
         );
@@ -255,15 +286,15 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           setAiEstimate(finalEstimate);
           setIsFinancialHealthLoading(false);
           setIsEstimateLoading(false);
+          initialLoadDoneRef.current = true; // Lock further daily logs
         }
 
-        // 4. Save/Upsert both results into the centralized Supabase AI Cache (including the goal_key!)
         await supabase.from('ai_cache').upsert({
           id: 'current_insight',
           report_text: healthRaw,
           estimate_value: finalEstimate,
           tx_count: currentCount,
-          goal_key: cleanGoalKey, // <-- Saves the active savings goal key
+          goal_key: cleanGoalKey,
           updated_at: new Date().toISOString()
         });
 
@@ -279,7 +310,6 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
       }
     };
 
-    // Debounce to prevent rapid double-firing
     const timer = setTimeout(() => {
       loadAndSyncCache();
     }, DEBOUNCE_MS);
@@ -288,7 +318,7 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
       active = false;
       clearTimeout(timer);
     };
-}, [monthPrefix, savingsGoal]);
+  }, [transactions.length, savingsGoal]);
 
   return { 
     financialHealthText, 
