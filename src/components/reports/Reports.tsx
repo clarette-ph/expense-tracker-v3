@@ -10,6 +10,8 @@ export default function Reports() {
   const { state } = useAppState();
   const [summaryPeriod, setSummaryPeriod] = useState<'month' | 'year'>('month');
   const [chartMode, setChartMode] = useState<'spending' | 'earning'>('spending');
+  const [propPeriod, setPropPeriod] = useState<'month' | 'year'>('month');
+  const [propMode, setPropMode] = useState<'spending' | 'earning'>('spending');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const { financialHealthText, financialHealthError, isFinancialHealthLoading } = useGeminiInsights({ transactions: state.transactions });
 
@@ -75,42 +77,70 @@ export default function Reports() {
   }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
   
 // Calculate category proportional data for your custom stacked bar chart
+  // Upgraded: Groups categories beyond top 4 into "Others" and assigns theme colors dynamically
   const categoryProportions = useMemo(() => {
-    const prefix = summaryPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
-    const targetType = chartMode === 'spending' ? 'expense' : 'income';
-    
-    // Filter transactions matching the current period and type
-    const periodTxs = state.transactions.filter(
-      t => t.date.startsWith(prefix) && t.type === targetType
-    );
+    const prefix = propPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
+    const typeFilter = propMode === 'spending' ? 'expense' : 'income';
 
-    // Sum up totals by category
+    // Group and sum amounts
     const catsSum: Record<string, number> = {};
-    periodTxs.forEach((t) => {
-      catsSum[t.category_id] = (catsSum[t.category_id] || 0) + t.amount;
-    });
+    state.transactions
+      .filter(t => t.date.startsWith(prefix) && t.type.toLowerCase() === typeFilter)
+      .forEach(t => {
+        catsSum[t.category_id] = (catsSum[t.category_id] || 0) + t.amount;
+      });
 
-    const totalSum = Object.values(catsSum).reduce((s, amt) => s + amt, 0);
-    if (totalSum === 0) return [];
-
-    // Map to percentages sorted largest to smallest
-    return Object.entries(catsSum)
+    const rawList = Object.entries(catsSum)
       .map(([catId, amount]) => {
         const catMeta = seedCategories.find(c => c.id === catId);
-        const percentage = Math.round((amount / totalSum) * 100);
         return {
           id: catId,
           name: catMeta?.name || 'Unknown',
-          color: catMeta?.color || '#8B8B8B',
+          color: '#8B8B8B',
           amount,
+        };
+      })
+      .sort((a, b) => b.amount - a.amount);
+
+    if (rawList.length === 0) return [];
+
+    // Limit to top 4 categories, everything else becomes "Others"
+    let finalList = [];
+    if (rawList.length > 5) {
+      const topFour = rawList.slice(0, 4);
+      const remaining = rawList.slice(4);
+      const remainingSum = remaining.reduce((s, c) => s + c.amount, 0);
+      finalList = [
+        ...topFour,
+        {
+          id: 'cat-others',
+          name: 'Others',
+          color: '#555555', // Neutral gray for Others
+          amount: remainingSum,
+        }
+      ];
+    } else {
+      finalList = rawList;
+    }
+
+    const totalSum = finalList.reduce((s, c) => s + c.amount, 0);
+
+    // Exact color palette from your current theme
+    const PALETTE = ['#B2A8D6', '#E4C334', '#FF613D', '#D3F5E4', '#AEB4D4', '#8E8101'];
+
+    return finalList
+      .map((p, idx) => {
+        const percentage = Math.round((p.amount / totalSum) * 100);
+        return {
+          ...p,
+          color: p.id === 'cat-others' ? '#555555' : PALETTE[idx % PALETTE.length],
           percentage,
         };
       })
-      .sort((a, b) => b.amount - a.amount)
-      .filter(p => p.percentage > 0); // Only show active categories
-  }, [state.transactions, summaryPeriod, chartMode, thisMonthPrefix, thisYear]);
+      .filter(p => p.percentage > 0);
+  }, [state.transactions, propPeriod, propMode, thisMonthPrefix, thisYear]);
 
-  // Mathematically computes the horizontal offsets for each segment to match your reference image's label alignment
+  // Mathematically computes the horizontal offsets for each segment
   const proportionLabels = useMemo(() => {
     let cumulativeLeft = 0;
     return categoryProportions.map((p) => {
@@ -472,64 +502,64 @@ return (
         )}
       </div>
 
-      {/* 3. Category Proportions — Proportional Stacked Segment Chart (Aligned precisely with your reference design) */}
-      <div className="rounded-[21px] bg-[#1e1e1e] border border-[#333333] p-[18px] pb-[16px]">
+      {/* 3. Category Proportions — Proportional Stacked Segment Chart (Symmetrical alignment, no rounded sides, taller bar) */}
+      <div className="rounded-[21px] bg-[#1e1e1e] border border-[#333333] p-[18px] pb-[16px] md:col-span-3"> {/* col-span-3 forces full-width row on desktop */}
         
-        {/* Header with Double Sliding Toggles */}
+        {/* Header with Independent Double Sliding Toggles */}
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
           
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Toggle A: Month / Year */}
+            {/* Toggle A: Month / Year (Connected to propPeriod) */}
             <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[110px] overflow-hidden h-[26px] bg-[#1A1A1A]">
               <div 
                 className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
                 style={{
-                  transform: `translateX(${summaryPeriod === 'year' ? '100%' : '0%'})`,
+                  transform: `translateX(${propPeriod === 'year' ? '100%' : '0%'})`,
                 }}
               />
               <button
                 type="button"
-                onClick={() => setSummaryPeriod('month')}
+                onClick={() => setPropPeriod('month')}
                 className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  summaryPeriod === 'month' ? 'text-white' : 'text-[#666666] hover:text-white'
+                  propPeriod === 'month' ? 'text-white' : 'text-[#666666] hover:text-white'
                 }`}
               >
                 MONTH
               </button>
               <button
                 type="button"
-                onClick={() => setSummaryPeriod('year')}
+                onClick={() => setPropPeriod('year')}
                 className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  summaryPeriod === 'year' ? 'text-white' : 'text-[#666666] hover:text-white'
+                  propPeriod === 'year' ? 'text-white' : 'text-[#666666] hover:text-white'
                 }`}
               >
                 YEAR
               </button>
             </div>
 
-            {/* Toggle B: Spending / Earning */}
+            {/* Toggle B: Spending / Earning (Connected to propMode) */}
             <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]">
               <div 
                 className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
                 style={{
-                  transform: `translateX(${chartMode === 'earning' ? '100%' : '0%'})`,
+                  transform: `translateX(${propMode === 'earning' ? '100%' : '0%'})`,
                 }}
               />
               <button
                 type="button"
-                onClick={() => setChartMode('spending')}
+                onClick={() => setPropMode('spending')}
                 className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  chartMode === 'spending' ? 'text-[#978DAC]' : 'text-[#666666] hover:text-[#978DAC]'
+                  propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#666666] hover:text-[#978DAC]'
                 }`}
               >
                 SPENDING
               </button>
               <button
                 type="button"
-                onClick={() => setChartMode('earning')}
+                onClick={() => setPropMode('earning')}
                 className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  chartMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#666666] hover:text-[#D3F5E4]'
+                  propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#666666] hover:text-[#D3F5E4]'
                 }`}
               >
                 EARNING
@@ -551,16 +581,14 @@ return (
                   }}
                   className="absolute bottom-0 text-left pl-1 transition-all duration-300"
                 >
-                  {/* Large percentage label aligned to the left of the segment */}
                   <span className="text-[17px] font-bold font-mono text-white leading-none block">{p.percentage}%</span>
-                  {/* Category name below the percentage */}
                   <span className="text-[8.5px] text-gray-400 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
                 </div>
               ))}
             </div>
 
-            {/* Proportional Segment Bar with Solid black borders between segments */}
-            <div className="relative w-full h-[54px] bg-[#1A1A1A] border border-[#333333] rounded-[18px] overflow-hidden flex select-none">
+            {/* Proportional Segment Bar with Solid black borders between segments (Rounded-none and h-[68px]) */}
+            <div className="relative w-full h-[68px] bg-[#1A1A1A] border border-[#333333] rounded-none overflow-hidden flex select-none">
               {categoryProportions.map((p) => (
                 <div 
                   key={p.id}
@@ -568,7 +596,7 @@ return (
                     width: `${p.percentage}%`,
                     backgroundColor: p.color 
                   }}
-                  className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300 first:rounded-l-[18px] last:rounded-r-[18px]"
+                  className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300"
                   title={`${p.name}: ${p.percentage}%`}
                 />
               ))}
