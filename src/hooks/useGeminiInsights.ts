@@ -111,8 +111,8 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
 
         const currentCount = txRef.current.length;
 
-        // 2. If a valid cache exists and matches the transaction count, use it immediately (0ms delay across all devices!)
-        if (cacheRow && cacheRow.tx_count === currentCount && active) {
+        // 2. If a valid cache exists, matches the transaction count, AND matches the active savings goal, use it immediately
+        if (cacheRow && cacheRow.tx_count === currentCount && cacheRow.goal_key === cleanGoalKey && active) {
           setFinancialHealthText(cacheRow.report_text);
           setAiEstimate(cacheRow.estimate_value ? parseFloat(cacheRow.estimate_value) : null);
           setIsFinancialHealthLoading(false);
@@ -224,12 +224,13 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           setIsEstimateLoading(false);
         }
 
-        // 4. Save/Upsert both results into the centralized Supabase AI Cache
+        // 4. Save/Upsert both results into the centralized Supabase AI Cache (including the goal_key!)
         await supabase.from('ai_cache').upsert({
           id: 'current_insight',
           report_text: healthRaw,
           estimate_value: finalEstimate,
           tx_count: currentCount,
+          goal_key: cleanGoalKey, // <-- Saves the active savings goal key
           updated_at: new Date().toISOString()
         });
 
