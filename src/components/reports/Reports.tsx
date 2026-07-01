@@ -109,6 +109,16 @@ export default function Reports() {
       .sort((a, b) => b.amount - a.amount)
       .filter(p => p.percentage > 0); // Only show active categories
   }, [state.transactions, summaryPeriod, chartMode, thisMonthPrefix, thisYear]);
+
+  // Mathematically computes the horizontal offsets for each segment to match your reference image's label alignment
+  const proportionLabels = useMemo(() => {
+    let cumulativeLeft = 0;
+    return categoryProportions.map((p) => {
+      const left = cumulativeLeft;
+      cumulativeLeft += p.percentage;
+      return { ...p, left };
+    });
+  }, [categoryProportions]);
   
   // ── Calendar daily data for selected month ─────────────────────────────────
   const dailyData = useMemo(() => {
@@ -462,17 +472,95 @@ return (
         )}
       </div>
 
-      {/* 3. Category Proportions — Proportional Stacked Segment Chart (From your attached design!) */}
-      <div className="rounded-[21px] bg-[#1e1e1e] border border-[#333333] p-[18px]">
-        <div className="flex items-center justify-between mb-4">
+      {/* 3. Category Proportions — Proportional Stacked Segment Chart (Aligned precisely with your reference design) */}
+      <div className="rounded-[21px] bg-[#1e1e1e] border border-[#333333] p-[18px] pb-[16px]">
+        
+        {/* Header with Double Sliding Toggles */}
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
-          <span className="text-[11px] text-[#8B8B8B]/70 font-medium">Averaged Weight</span>
+          
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Toggle A: Month / Year */}
+            <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[110px] overflow-hidden h-[26px] bg-[#1A1A1A]">
+              <div 
+                className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
+                style={{
+                  transform: `translateX(${summaryPeriod === 'year' ? '100%' : '0%'})`,
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setSummaryPeriod('month')}
+                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                  summaryPeriod === 'month' ? 'text-white' : 'text-[#666666] hover:text-white'
+                }`}
+              >
+                MONTH
+              </button>
+              <button
+                type="button"
+                onClick={() => setSummaryPeriod('year')}
+                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                  summaryPeriod === 'year' ? 'text-white' : 'text-[#666666] hover:text-white'
+                }`}
+              >
+                YEAR
+              </button>
+            </div>
+
+            {/* Toggle B: Spending / Earning */}
+            <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]">
+              <div 
+                className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
+                style={{
+                  transform: `translateX(${chartMode === 'earning' ? '100%' : '0%'})`,
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setChartMode('spending')}
+                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                  chartMode === 'spending' ? 'text-[#978DAC]' : 'text-[#666666] hover:text-[#978DAC]'
+                }`}
+              >
+                SPENDING
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMode('earning')}
+                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                  chartMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#666666] hover:text-[#D3F5E4]'
+                }`}
+              >
+                EARNING
+              </button>
+            </div>
+          </div>
         </div>
         
-        {categoryProportions.length > 0 ? (
-          <div className="flex flex-col gap-3.5">
-            {/* Proportional Segment Bar (Matches your attached image exactly!) */}
-            <div className="relative w-full h-[36px] bg-[#1A1A1A] border border-[#333333] rounded-xl overflow-hidden flex select-none">
+        {proportionLabels.length > 0 ? (
+          <div className="flex flex-col">
+            {/* Horizontal Aligned Labels (Placed exactly on top of their respective segments!) */}
+            <div className="relative w-full h-8 mb-2 border-b border-[#333333]/15">
+              {proportionLabels.map((p) => (
+                <div 
+                  key={p.id} 
+                  style={{ 
+                    left: `${p.left}%`, 
+                    width: `${p.percentage}%` 
+                  }}
+                  className="absolute bottom-0 text-left pl-1 transition-all duration-300"
+                >
+                  {/* Large percentage label aligned to the left of the segment */}
+                  <span className="text-[17px] font-bold font-mono text-white leading-none block">{p.percentage}%</span>
+                  {/* Category name below the percentage */}
+                  <span className="text-[8.5px] text-gray-400 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Proportional Segment Bar with Solid black borders between segments */}
+            <div className="relative w-full h-[54px] bg-[#1A1A1A] border border-[#333333] rounded-[18px] overflow-hidden flex select-none">
               {categoryProportions.map((p) => (
                 <div 
                   key={p.id}
@@ -480,25 +568,14 @@ return (
                     width: `${p.percentage}%`,
                     backgroundColor: p.color 
                   }}
-                  className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300 first:rounded-l-xl last:rounded-r-xl"
+                  className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300 first:rounded-l-[18px] last:rounded-r-[18px]"
                   title={`${p.name}: ${p.percentage}%`}
                 />
               ))}
             </div>
-
-            {/* Symmetrical Legend displaying exact % and full category names (no truncation) */}
-            <div className="flex flex-wrap gap-x-4 gap-y-2 mt-0.5 justify-start">
-              {categoryProportions.map((p) => (
-                <div key={p.id} className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold font-mono text-white">{p.percentage}%</span>
-                  <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
-                  <span className="text-[10.5px] font-medium text-gray-400 uppercase tracking-wider">{p.name}</span>
-                </div>
-              ))}
-            </div>
           </div>
         ) : (
-          <div className="text-sm text-gray-500 py-4 text-center">No transactions recorded for this period</div>
+          <div className="text-sm text-gray-500 py-6 text-center">No transactions recorded for this period</div>
         )}
       </div>
 
