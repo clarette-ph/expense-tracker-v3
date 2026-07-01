@@ -35,15 +35,14 @@ export default function Dashboard() {
     localStorage.setItem('ai_savings_goal', val);
   };
 
+  const today = getTodayStr();
+  const weekDays = getWeekDays();
+
   // Pass savingsGoal directly to the upgraded AI Insights hook
   const { aiEstimate: aiBudget, isEstimateLoading: isBudgetLoading } = useGeminiInsights({ 
     transactions: state.transactions,
     savingsGoal 
   });
-  
-
-  const today = getTodayStr();
-  const weekDays = getWeekDays();
 
   const balance = useMemo(() => calculateBalance(state.transactions), [state.transactions]);
   const dailyIncome = useMemo(() => calculateDailyIncome(state.transactions, today), [state.transactions, today]);
