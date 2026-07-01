@@ -345,9 +345,11 @@ return (
       {/* 6. Pace & Budget Spent (Centralized AI Savings Goal & Budget Optimizer) — yellow */}
       <div className="rounded-[21px] p-[18px] pb-[14px]" style={{ backgroundColor: '#E4C334' }}>
         {(() => {
+          // Use the AI-calculated budget limit. If loading, default to a safe 6M fallback
           const MONTHLY_BUDGET = aiBudget && isFinite(aiBudget) && aiBudget > 0 ? aiBudget : 6000000;
           
           const budgetSpentPct = Math.min(100, Math.round((thisMonthExpense / MONTHLY_BUDGET) * 100));
+          const remainingBudget = Math.max(0, MONTHLY_BUDGET - thisMonthExpense);
           
           const d = new Date(today + 'T00:00:00');
           const totalDaysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
@@ -364,13 +366,16 @@ return (
                 </span>
               </div>
               
+              {/* Displays the big spent percentage */}
               <div className="text-[44px] font-bold tracking-tight leading-tight mt-1 text-black">
                 {isBudgetLoading ? "..." : `${budgetSpentPct}%`}
               </div>
-              <div className="text-[12px] mb-4 font-medium text-black/60">
+
+              {/* Displays the exact numerical spent vs. budget limit */}
+              <div className="text-[12px] mb-4 font-bold text-black/70 font-mono">
                 {isBudgetLoading 
                   ? "Calculating AI Budget..." 
-                  : `Spent of ${formatCurrencyShort(MONTHLY_BUDGET)} optimized limit`
+                  : `SPENT: ${thisMonthExpense.toLocaleString()}đ / LIMIT: ${Math.round(MONTHLY_BUDGET).toLocaleString()}đ`
                 }
               </div>
 
@@ -402,9 +407,10 @@ return (
                 />
               </div>
 
-              <div className="flex justify-between mt-2 text-[11px] font-bold text-black">
-                <span>{budgetSpentPct}% Spent</span>
-                <span className="text-black/50">{daysElapsedPct}% Month Over</span>
+              {/* Displays exact numerical remaining balance and days elapsed */}
+              <div className="flex justify-between mt-2 text-[11px] font-bold text-black font-mono">
+                <span>REMAINING: {Math.round(remainingBudget).toLocaleString()}đ</span>
+                <span className="text-black/50">{daysElapsedPct}% MONTH OVER</span>
               </div>
 
               {/* Interactive Brutalist Savings Goal Editor */}
