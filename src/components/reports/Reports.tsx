@@ -219,484 +219,460 @@ return (
         Reports
       </h1>
 
-      {/* Symmetrical 3-Column Grid wrapping your cards */}
+      {/* Symmetrical 2-Column Desktop Layout */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-3 w-full">
+        
+        {/* LEFT COLUMN: Charts & Insights (Wider, Col-Span-2) */}
         <div className="flex flex-col gap-4 md:col-span-2">
-        {/* 1. Financial Health — purple */}
-        <div className="w-full md:col-span-1">
-        <div className="rounded-[21px] bg-[#B2A8D6] p-[18px]">
-          <div className="flex items-center gap-2 mb-3">
-            <TrendingUp size={13} className="text-[#1a1a1a]/70" />
-            <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/70 uppercase">
-              Financial Health
-            </span>
-          </div>
-          {isFinancialHealthLoading ? (
-            <div className="animate-pulse">
-              <div className="h-[14px] rounded-full bg-[#1a1a1a]/20 w-full mb-2" />
-              <div className="h-[14px] rounded-full bg-[#1a1a1a]/20 w-3/4" />
+          
+          {/* 1. Financial Health Card */}
+          <div className="rounded-[21px] p-[18px]" style={{ backgroundColor: '#B2A8D6' }}>
+            <div className="flex items-center gap-2 mb-3">
+              <TrendingUp size={13} className="text-[#1a1a1a]/70" />
+              <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/70 uppercase">
+                Financial Health
+              </span>
             </div>
-          ) : financialHealthError ? (
-            <p className="text-[14px] font-semibold text-[#900B09] leading-[1.4]">
-              {financialHealthError}
-            </p>
-          ) : (
-            <p className="text-[15px] font-bold text-[#1a1a1a] leading-[1.4]">
-              {financialHealthText ?? 'Add transactions to get insights.'}
-            </p>
-          )}
-        </div>      
-      </div>
-
-      {/* 2. Financial Summary — mint green */}
-      <div className="rounded-[21px] bg-[#D3F5E4] p-[18px] md:col-span-1">
-        <div className="flex items-center justify-between mb-5">
-          <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">
-            Financial Summary
-          </span>
-          {/* Sized to a static w-[120px] width to support the hardware-accelerated sliding background */}
-          <div className="relative flex items-center rounded-full border border-[#1a1a1a]/20 p-[3px] select-none w-[120px] overflow-hidden h-[28px]">
-            
-            {/* Sliding Highlight Indicator */}
-            <div 
-              className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
-              style={{
-                transform: `translateX(${summaryPeriod === 'year' ? '100%' : '0%'})`,
-              }}
-            />
-
-            <button
-              onClick={() => setSummaryPeriod('month')}
-              className={`relative z-10 flex-1 py-0.5 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
-                summaryPeriod === 'month' ? 'text-white font-bold' : 'text-[#1a1a1a]/60'
-              }`}
-            >
-              Month
-            </button>
-            <button
-              onClick={() => setSummaryPeriod('year')}
-              className={`relative z-10 flex-1 py-0.5 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
-                summaryPeriod === 'year' ? 'text-white font-bold' : 'text-[#1a1a1a]/60'
-              }`}
-            >
-              Year
-            </button>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-4">
-          <div className="min-w-0">
-            <div className="text-[11px] text-[#000000]/80 font-normal mb-[6px]">Total Spent</div>
-            <div className="text-[17px] font-black text-[#1a1a1a] tracking-tight leading-none break-all">
-              {formatCurrency(summaryData.expense)}
-            </div>
-          </div>
-          <div className="min-w-0">
-            <div className="text-[11px] text-[#000000]/80 font-normal mb-[6px]">Total Earned</div>
-            <div className="text-[17px] font-black text-[#1a1a1a] tracking-tight leading-none break-all">
-              {formatCurrency(summaryData.income)}
-            </div>
-          </div>
-        </div>
-      </div>
+            {isFinancialHealthLoading ? (
+              <div className="animate-pulse">
+                <div className="h-[14px] rounded-full bg-[#1a1a1a]/20 w-full mb-2" />
+                <div className="h-[14px] rounded-full bg-[#1a1a1a]/20 w-3/4" />
+              </div>
+            ) : financialHealthError ? (
+              <p className="text-[14px] font-semibold text-[#900B09] leading-[1.4]">{financialHealthError}</p>
+            ) : (
+              <p className="text-[15px] font-bold text-[#1a1a1a] leading-[1.4]">
+                {financialHealthText ?? 'Add transactions to get insights.'}
+              </p>
+            )}
           </div>
 
-        <div className="flex flex-col gap-4 md:col-span-1">
-
-      {/* 3. Calendar — dark */}
-      <div className="rounded-[21px] bg-[#232323] p-[18px] md:col-span-1">
-        {/* Calendar header with month picker */}
-        <div className="flex items-center justify-between mb-4" ref={pickerRef}>
-          {/* Prev month arrow */}
-          <button
-            onClick={() => canGoBack && setCalOffset(o => o - 1)}
-            disabled={!canGoBack}
-            className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
-              canGoBack
-                ? 'text-[#FFFFFF] hover:bg-[#333333]'
-                : 'text-[#444444] cursor-not-allowed'
-            }`}
-            aria-label="Previous month"
-          >
-            <ChevronLeft size={16} />
-          </button>
-
-          {/* Month name — clickable trigger */}
-          <div className="relative">
-            <button
-              onClick={() => setPickerOpen(o => !o)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-[#333333] transition-colors group"
-            >
-              <span className="text-[15px] font-bold text-[#FFFFFF]">{monthName}</span>
-              <ChevronDown
-                size={14}
-                className={`text-[#8B8B8B] transition-transform duration-200 group-hover:text-[#FFFFFF] ${
-                  pickerOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-
-            {/* Month picker dropdown */}
-            {pickerOpen && (
-              <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-56 rounded-[18px] border border-[#333333] bg-[#1a1a1a] shadow-2xl overflow-hidden">
-                <div className="px-3 pt-3 pb-1">
-                  <p className="text-[10px] font-semibold text-[#555555] tracking-widest uppercase text-center">
-                    Select Month
-                  </p>
+          {/* 2. Category Proportions Card (Solid bg-[#333333], no border, h-[80px], legends included) */}
+          <div className="rounded-[21px] bg-[#333333] p-[18px] pb-[16px]">
+            {/* Header with Independent Double Sliding Toggles */}
+            <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+              <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
+              
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="relative flex items-center rounded-full border border-black/15 p-[3px] select-none w-[110px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
+                  <div 
+                    className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
+                    style={{
+                      transform: `translateX(${propPeriod === 'year' ? '100%' : '0%'})`,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPropPeriod('month')}
+                    className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                      propPeriod === 'month' ? 'text-white' : 'text-[#8B8B8B] hover:text-white'
+                    }`}
+                  >
+                    MONTH
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPropPeriod('year')}
+                    className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                      propPeriod === 'year' ? 'text-white' : 'text-[#8B8B8B] hover:text-white'
+                    }`}
+                  >
+                    YEAR
+                  </button>
                 </div>
-                <div className="flex flex-col py-1 max-h-72 overflow-y-auto">
-                  {monthOptions.map(opt => {
-                    const isSelected = opt.offset === calOffset;
+
+                <div className="relative flex items-center rounded-full border border-black/15 p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
+                  <div 
+                    className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
+                    style={{
+                      transform: `translateX(${propMode === 'earning' ? '100%' : '0%'})`,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPropMode('spending')}
+                    className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                      propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#8B8B8B] hover:text-[#978DAC]'
+                    }`}
+                  >
+                    SPENDING
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPropMode('earning')}
+                    className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                      propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#8B8B8B] hover:text-[#D3F5E4]'
+                    }`}
+                  >
+                    EARNING
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            {proportionLabels.length > 0 ? (
+              <div className="flex flex-col gap-4">
+                {/* Horizontal Aligned Labels (Only showing labels for segments >= 12% to prevent overlap crowding) */}
+                <div className="relative w-full h-8 mb-1">
+                  {proportionLabels.map((p) => {
+                    if (p.percentage < 12) return null;
+
                     return (
-                      <button
-                        key={opt.offset}
-                        onClick={() => { setCalOffset(opt.offset); setPickerOpen(false); }}
-                        className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
-                          isSelected
-                            ? 'bg-[#2a2a2a]'
-                            : 'hover:bg-[#222222]'
-                        }`}
+                      <div 
+                        key={p.id} 
+                        style={{ 
+                          left: `${p.left}%`, 
+                          width: `${p.percentage}%` 
+                        }}
+                        className="absolute bottom-0 text-left pl-1 transition-all duration-300"
                       >
-                        <span className={`text-[13px] font-medium ${isSelected ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
-                          {opt.label}
-                        </span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {opt.isCurrentMonth && (
-                            <span className="text-[9px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded-full bg-[#D3F5E4] text-[#1a1a1a]">
-                              Now
-                            </span>
-                          )}
-                          {isSelected && (
-                            <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />
-                          )}
-                        </div>
-                      </button>
+                        <span className="text-[17px] font-bold text-white leading-none block">{p.percentage}%</span>
+                        <span className="text-[8.5px] text-white/50 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
+                      </div>
                     );
                   })}
+                </div>
+
+                {/* Proportional Segment Bar (Taller h-[88px] with no rounded edges) */}
+                <div className="relative w-full h-[88px] bg-[#1A1A1A] rounded-none overflow-hidden flex select-none border border-black/15">
+                  {categoryProportions.map((p) => (
+                    <div 
+                      key={p.id}
+                      style={{ 
+                        width: `${p.percentage}%`,
+                        backgroundColor: p.color 
+                      }}
+                      className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300"
+                      title={`${p.name}: ${p.percentage}%`}
+                    />
+                  ))}
+                </div>
+
+                {/* Compact Legend Grid displaying EVERY category clearly */}
+                <div className="flex flex-wrap gap-x-4 gap-y-2 mt-1 justify-start border-t border-black/10 pt-3">
+                  {categoryProportions.map((p) => (
+                    <div key={p.id} className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-white">{p.percentage}%</span>
+                      <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+                      <span className="text-[10px] font-medium text-[#8B8B8B] uppercase tracking-wider">{p.name}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="text-sm text-gray-500 py-6 text-center">No transactions recorded for this period</div>
+            )}
+          </div>
+
+          {/* 3. Yearly Chart Card */}
+          <div className="rounded-[21px] bg-[#8E8101] p-[18px] pb-[10px]">
+            <div className="mb-3">
+              <div className="relative inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[3px] border border-black/15 select-none w-[170px] overflow-hidden h-[30px]">
+                <div 
+                  className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-3px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
+                  style={{
+                    transform: `translateX(${chartMode === 'earning' ? '100%' : '0%'})`,
+                  }}
+                />
+                <button
+                  onClick={() => setChartMode('spending')}
+                  className={`relative z-10 flex-1 py-1 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+                    chartMode === 'spending' ? 'text-[#A19A15] font-bold' : 'text-[#1a1a1a]/70 hover:text-[#1a1a1a]'
+                  }`}
+                >
+                  Spending
+                </button>
+                <button
+                  onClick={() => setChartMode('earning')}
+                  className={`relative z-10 flex-1 py-1 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+                    chartMode === 'earning' ? 'text-[#A19A15] font-bold' : 'text-[#1a1a1a]/70 hover:text-[#1a1a1a]'
+                  }`}
+                >
+                  Earning
+                </button>
+              </div>
+            </div>
+            <p className="text-[11px] text-[#1a1a1a]/70 mb-4 leading-[1.5]">
+              This is the overall {chartMode} of yours over the past 12 months of {thisYear}.
+            </p>
+            <div className="relative">
+              {peakEntry.value > 0 && (
+                <div
+                  className="absolute text-[10px] font-bold text-[#1a1a1a] leading-none"
+                  style={{
+                    bottom: 18 + Math.round((peakEntry.value / maxChartVal) * CHART_H),
+                    left: `calc(${(peakEntry.monthIdx / 12) * 100}% + 2px)`,
+                  }}
+                >
+                  {formatCurrencyShort(peakEntry.value)}
+                </div>
+              )}
+              <div className="flex items-end gap-[3px]" style={{ height: CHART_H }}>
+                {yearlyChart.map((d, i) => {
+                  const barH = d.value > 0 ? Math.max(Math.round((d.value / maxChartVal) * (CHART_H - 4)), 4) : 2;
+                  return (
+                    <div key={i} className="flex-1 flex flex-col justify-end">
+                      <div className="w-full rounded-sm bg-[#1a1a1a]" style={{ height: barH }} />
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex gap-[3px] mt-[6px]">
+                {yearlyChart.map((d, i) => (
+                  <div key={i} className="flex-1 text-center text-[9px] text-[#1a1a1a]/60 font-medium">
+                    {d.label}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Summaries & Calendars (Sized to col-span-1 - Packs tightly with no stretching!) */}
+        <div className="flex flex-col gap-4 md:col-span-1">
+          {/* 4. Calendar Card */}
+          <div className="rounded-[21px] bg-[#232323] p-[18px]">
+            <div className="flex items-center justify-between mb-4" ref={pickerRef}>
+              <button
+                onClick={() => canGoBack && setCalOffset(o => o - 1)}
+                disabled={!canGoBack}
+                className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+                  canGoBack ? 'text-[#FFFFFF] hover:bg-[#333333]' : 'text-[#444444] cursor-not-allowed'
+                }`}
+                aria-label="Previous month"
+              >
+                <ChevronLeft size={16} />
+              </button>
+
+              <div className="relative">
+                <button
+                  onClick={() => setPickerOpen(o => !o)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-[#333333] transition-colors group"
+                >
+                  <span className="text-[15px] font-bold text-[#FFFFFF]">{monthName}</span>
+                  <ChevronDown
+                    size={14}
+                    className={`text-[#8B8B8B] transition-transform duration-200 group-hover:text-[#FFFFFF] ${
+                      pickerOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {pickerOpen && (
+                  <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-56 rounded-[18px] border border-[#333333] bg-[#1a1a1a] shadow-2xl overflow-hidden">
+                    <div className="px-3 pt-3 pb-1">
+                      <p className="text-[10px] font-semibold text-[#555555] tracking-widest uppercase text-center">
+                        Select Month
+                      </p>
+                    </div>
+                    <div className="flex flex-col py-1 max-h-72 overflow-y-auto">
+                      {monthOptions.map(opt => {
+                        const isSelected = opt.offset === calOffset;
+                        return (
+                          <button
+                            key={opt.offset}
+                            onClick={() => { setCalOffset(opt.offset); setPickerOpen(false); }}
+                            className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
+                              isSelected ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
+                            }`}
+                          >
+                            <span className={`text-[13px] font-medium ${isSelected ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                              {opt.label}
+                            </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              {opt.isCurrentMonth && (
+                                <span className="text-[9px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded-full bg-[#D3F5E4] text-[#1a1a1a]">
+                                  Now
+                                </span>
+                              )}
+                              {isSelected && (
+                                <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                onClick={() => canGoForward && setCalOffset(o => o + 1)}
+                disabled={!canGoForward}
+                className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+                  canGoForward ? 'text-[#FFFFFF] hover:bg-[#333333]' : 'text-[#444444] cursor-not-allowed'
+                }`}
+                aria-label="Next month"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-7 mb-1">
+              {dayHeaders.map(d => (
+                <div key={d} className="text-center text-[10px] font-medium text-[#8B8B8B] py-1 tracking-wider">
+                  {d}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-y-1">
+              {Array.from({ length: startOffset }).map((_, i) => (
+                <div key={`empty-${i}`} className="aspect-square" />
+              ))}
+              {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+                const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const data = dailyData[dateStr];
+                const hasActivity = !!data;
+                const isToday = dateStr === todayStr;
+                const isNegative = hasActivity && data.expense > data.income;
+                const isPositive = hasActivity && data.income >= data.expense;
+                const isSelected = selectedDay === dateStr;
+
+                let circleClass = '';
+                let numClass = 'text-[#FFFFFF]';
+
+                if (isNegative) {
+                  circleClass = 'bg-[#FF613D]';
+                  numClass = 'text-[#1a1a1a]';
+                } else if (isPositive) {
+                  circleClass = 'bg-[#D3F5E4]';
+                  numClass = 'text-[#1a1a1a]';
+                } else if (isToday) {
+                  circleClass = 'ring-2 ring-[#D3F5E4]';
+                }
+
+                if (isSelected) circleClass += ' scale-110';
+
+                return (
+                  <div key={day} className="aspect-square flex items-center justify-center">
+                    <button
+                      onClick={() => handleDayClick(dateStr)}
+                      disabled={!hasActivity}
+                      className={`w-8 h-8 flex items-center justify-center rounded-full text-[13px] font-semibold transition-all
+                        ${hasActivity ? 'cursor-pointer hover:opacity-75 active:scale-95' : 'cursor-default'}
+                        ${circleClass}
+                      `}
+                    >
+                      <span className={numClass}>{day}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {selectedDay && selectedDayTxs.length > 0 && (
+              <div className="mt-4 rounded-[14px] bg-[#181818] overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-[#333333]">
+                  <span className="text-[11px] font-semibold text-[#8B8B8B] tracking-wider uppercase">
+                    {selectedDayLabel}
+                  </span>
+                  <button
+                    onClick={() => setSelectedDay(null)}
+                    className="text-[#8B8B8B] hover:text-[#FFFFFF] transition-colors"
+                    aria-label="Close"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div className="flex flex-col">
+                  {selectedDayTxs.map((t, i) => {
+                    const Icon = getCategoryIcon(t.category_id);
+                    return (
+                      <div key={t.id}>
+                        <div className="flex items-center gap-3 px-4 py-3">
+                          <div className="w-9 h-9 rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
+                            <Icon size={14} className="text-[#8B8B8B]" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[13px] font-semibold text-[#FFFFFF] truncate leading-snug">
+                              {t.description}
+                            </div>
+                            <div className="text-[10.5px] text-[#8B8B8B] leading-snug">
+                              {getCategoryName(t.category_id)} · {getContextName(t.context_id)}
+                            </div>
+                          </div>
+                          <span className={`text-[13px] font-bold shrink-0 ${
+                            t.type === 'income' ? 'text-[#CFF4D2]' : 'text-[#b0a3cb]'
+                          }`}>
+                            {t.type === 'income' ? '+' : '-'}{formatCurrencyShort(t.amount)}
+                          </span>
+                        </div>
+                        {i < selectedDayTxs.length - 1 && (
+                          <div className="h-px mx-4" style={{ backgroundColor: 'rgba(255,255,255,0.05)' }} />
+                        )}
+                      </div>
+                    );
+                  })}
+                  {dailyData[selectedDay] && (
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-[#333333]">
+                      <span className="text-[10.5px] font-semibold text-[#8B8B8B] tracking-wider uppercase">Net</span>
+                      <span className={`text-[13px] font-black ${
+                        dailyData[selectedDay].income >= dailyData[selectedDay].expense
+                          ? 'text-[#CFF4D2]'
+                          : 'text-[#FF613D]'
+                      }`}>
+                        {dailyData[selectedDay].income >= dailyData[selectedDay].expense ? '+' : '-'}
+                        {formatCurrencyShort(Math.abs(dailyData[selectedDay].income - dailyData[selectedDay].expense))}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Next month arrow */}
-          <button
-            onClick={() => canGoForward && setCalOffset(o => o + 1)}
-            disabled={!canGoForward}
-            className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
-              canGoForward
-                ? 'text-[#FFFFFF] hover:bg-[#333333]'
-                : 'text-[#444444] cursor-not-allowed'
-            }`}
-            aria-label="Next month"
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-
-        {/* Day headers */}
-        <div className="grid grid-cols-7 mb-1">
-          {dayHeaders.map(d => (
-            <div key={d} className="text-center text-[10px] font-medium text-[#8B8B8B] py-1 tracking-wider">
-              {d}
-            </div>
-          ))}
-        </div>
-
-        {/* Day grid */}
-        <div className="grid grid-cols-7 gap-y-1">
-          {Array.from({ length: startOffset }).map((_, i) => (
-            <div key={`empty-${i}`} className="aspect-square" />
-          ))}
-          {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
-            const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-            const data = dailyData[dateStr];
-            const hasActivity = !!data;
-            const isToday = dateStr === todayStr;
-            const isNegative = hasActivity && data.expense > data.income;
-            const isPositive = hasActivity && data.income >= data.expense;
-            const isSelected = selectedDay === dateStr;
-
-            let circleClass = '';
-            let numClass = 'text-[#FFFFFF]';
-
-            if (isNegative) {
-              circleClass = 'bg-[#FF613D]';
-              numClass = 'text-[#1a1a1a]';
-            } else if (isPositive) {
-              circleClass = 'bg-[#D3F5E4]';
-              numClass = 'text-[#1a1a1a]';
-            } else if (isToday) {
-              circleClass = 'ring-2 ring-[#D3F5E4]';
-            }
-
-            if (isSelected) circleClass += ' scale-110';
-
-            return (
-              <div key={day} className="aspect-square flex items-center justify-center">
+          {/* 5. Financial Summary Card */}
+          <div className="rounded-[21px] bg-[#D3F5E4] p-[18px]">
+            {/* Financial Summary */}
+            <div className="flex items-center justify-between mb-5">
+              <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">
+                Financial Summary
+              </span>
+              <div className="relative flex items-center rounded-full border border-[#1a1a1a]/20 p-[3px] select-none w-[120px] overflow-hidden h-[28px]">
+                <div 
+                  className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
+                  style={{
+                    transform: `translateX(${summaryPeriod === 'year' ? '100%' : '0%'})`,
+                  }}
+                />
                 <button
-                  onClick={() => handleDayClick(dateStr)}
-                  disabled={!hasActivity}
-                  className={`w-8 h-8 flex items-center justify-center rounded-full text-[13px] font-semibold transition-all
-                    ${hasActivity ? 'cursor-pointer hover:opacity-75 active:scale-95' : 'cursor-default'}
-                    ${circleClass}
-                  `}
+                  onClick={() => setSummaryPeriod('month')}
+                  className={`relative z-10 flex-1 py-0.5 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+                    summaryPeriod === 'month' ? 'text-white font-bold' : 'text-[#1a1a1a]/60'
+                  }`}
                 >
-                  <span className={numClass}>{day}</span>
+                  Month
+                </button>
+                <button
+                  onClick={() => setSummaryPeriod('year')}
+                  className={`relative z-10 flex-1 py-0.5 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
+                    summaryPeriod === 'year' ? 'text-white font-bold' : 'text-[#1a1a1a]/60'
+                  }`}
+                >
+                  Year
                 </button>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Day detail popup */}
-        {selectedDay && selectedDayTxs.length > 0 && (
-          <div className="mt-4 rounded-[14px] bg-[#181818] overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#333333]">
-              <span className="text-[11px] font-semibold text-[#8B8B8B] tracking-wider uppercase">
-                {selectedDayLabel}
-              </span>
-              <button
-                onClick={() => setSelectedDay(null)}
-                className="text-[#8B8B8B] hover:text-[#FFFFFF] transition-colors"
-                aria-label="Close"
-              >
-                <X size={15} />
-              </button>
             </div>
-            <div className="flex flex-col">
-              {selectedDayTxs.map((t, i) => {
-                const Icon = getCategoryIcon(t.category_id);
-                return (
-                  <div key={t.id}>
-                    <div className="flex items-center gap-3 px-4 py-3">
-                      <div className="w-9 h-9 rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
-                        <Icon size={14} className="text-[#8B8B8B]" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[13px] font-semibold text-[#FFFFFF] truncate leading-snug">
-                          {t.description}
-                        </div>
-                        <div className="text-[10.5px] text-[#8B8B8B] leading-snug">
-                          {getCategoryName(t.category_id)} · {getContextName(t.context_id)}
-                        </div>
-                      </div>
-                      <span className={`text-[13px] font-bold shrink-0 ${
-                        t.type === 'income' ? 'text-[#CFF4D2]' : 'text-[#b0a3cb]'
-                      }`}>
-                        {t.type === 'income' ? '+' : '-'}{formatCurrencyShort(t.amount)}
-                      </span>
-                    </div>
-                    {i < selectedDayTxs.length - 1 && (
-                      <div className="h-px mx-4" style={{ backgroundColor: 'rgba(255,255,255,0.05)' }} />
-                    )}
-                  </div>
-                );
-              })}
-              {dailyData[selectedDay] && (
-                <div className="flex items-center justify-between px-4 py-3 border-t border-[#333333]">
-                  <span className="text-[10.5px] font-semibold text-[#8B8B8B] tracking-wider uppercase">Net</span>
-                  <span className={`text-[13px] font-black ${
-                    dailyData[selectedDay].income >= dailyData[selectedDay].expense
-                      ? 'text-[#CFF4D2]'
-                      : 'text-[#FF613D]'
-                  }`}>
-                    {dailyData[selectedDay].income >= dailyData[selectedDay].expense ? '+' : '-'}
-                    {formatCurrencyShort(Math.abs(dailyData[selectedDay].income - dailyData[selectedDay].expense))}
-                  </span>
+            <div className="flex flex-wrap gap-4">
+              <div className="min-w-0">
+                <div className="text-[11px] text-[#000000]/80 font-normal mb-[6px]">Total Spent</div>
+                <div className="text-[17px] font-black text-[#1a1a1a] tracking-tight leading-none break-all">
+                  {formatCurrency(summaryData.expense)}
                 </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 3. Category Proportions — Proportional Stacked Segment Chart (Solid bg-[#333333], no border, h-[80px], legends included) */}
-      <div className="rounded-[21px] bg-[#333333] p-[18px] pb-[16px] md:col-span-3"> {/* Removed border and set background to #333333 */}
-        
-        {/* Header with Independent Double Sliding Toggles */}
-        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-          <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
-          
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative flex items-center rounded-full border border-black/15 p-[3px] select-none w-[110px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
-              <div 
-                className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
-                style={{
-                  transform: `translateX(${propPeriod === 'year' ? '100%' : '0%'})`,
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setPropPeriod('month')}
-                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propPeriod === 'month' ? 'text-white' : 'text-[#8B8B8B] hover:text-white'
-                }`}
-              >
-                MONTH
-              </button>
-              <button
-                type="button"
-                onClick={() => setPropPeriod('year')}
-                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propPeriod === 'year' ? 'text-white' : 'text-[#8B8B8B] hover:text-white'
-                }`}
-              >
-                YEAR
-              </button>
-            </div>
-
-            <div className="relative flex items-center rounded-full border border-black/15 p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
-              <div 
-                className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
-                style={{
-                  transform: `translateX(${propMode === 'earning' ? '100%' : '0%'})`,
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setPropMode('spending')}
-                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#8B8B8B] hover:text-[#978DAC]'
-                }`}
-              >
-                SPENDING
-              </button>
-              <button
-                type="button"
-                onClick={() => setPropMode('earning')}
-                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#8B8B8B] hover:text-[#D3F5E4]'
-                }`}
-              >
-                EARNING
-              </button>
-            </div>
-          </div>
-        </div>
-        
-        {proportionLabels.length > 0 ? (
-          <div className="flex flex-col gap-4">
-            {/* Horizontal Aligned Labels (Placed exactly on top of their respective segments!) */}
-            <div className="relative w-full h-8 mb-1">
-              {proportionLabels.map((p) => {
-                // Only show label above the bar if the segment is wide enough (>= 12%)
-                if (p.percentage < 12) return null;
-
-                return (
-                  <div 
-                    key={p.id} 
-                    style={{ 
-                      left: `${p.left}%`, 
-                      width: `${p.percentage}%` 
-                    }}
-                    className="absolute bottom-0 text-left pl-1 transition-all duration-300"
-                  >
-                    {/* SANS font style for percentages */}
-                    <span className="text-[17px] font-bold text-white leading-none block">{p.percentage}%</span>
-                    <span className="text-[8.5px] text-white/50 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Proportional Segment Bar (Rounded-none, h-[80px], with solid black segment dividers) */}
-            <div className="relative w-full h-[80px] bg-[#1A1A1A] rounded-none overflow-hidden flex select-none border border-black/15">
-              {categoryProportions.map((p) => (
-                <div 
-                  key={p.id}
-                  style={{ 
-                    width: `${p.percentage}%`,
-                    backgroundColor: p.color 
-                  }}
-                  className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300"
-                  title={`${p.name}: ${p.percentage}%`}
-                />
-              ))}
-            </div>
-
-            {/* Compact Legend Grid displaying EVERY category clearly */}
-            <div className="flex flex-wrap gap-x-4 gap-y-2 mt-1 justify-start border-t border-black/10 pt-3">
-              {categoryProportions.map((p) => (
-                <div key={p.id} className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-white">{p.percentage}%</span>
-                  <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
-                  <span className="text-[10px] font-medium text-[#8B8B8B] uppercase tracking-wider">{p.name}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="text-sm text-gray-500 py-6 text-center">No transactions recorded for this period</div>
-        )}
-      </div>
-        </div>
-
-      {/* 4. Yearly chart — mustard */}
-      <div className="rounded-[21px] bg-[#8E8101] p-[18px] pb-[10px] md:col-span-3">
-        <div className="mb-3">
-          {/* Sized to a static w-[170px] width to support the hardware-accelerated sliding background */}
-          <div className="relative inline-flex items-center rounded-full bg-[#1a1a1a]/25 p-[3px] border border-black/15 select-none w-[170px] overflow-hidden h-[30px]">
-            
-            {/* Sliding Highlight Indicator */}
-            <div 
-              className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-3px)] bg-[#1a1a1a] rounded-full transition-all duration-300 ease-out z-0"
-              style={{
-                transform: `translateX(${chartMode === 'earning' ? '100%' : '0%'})`,
-              }}
-            />
-
-            <button
-              onClick={() => setChartMode('spending')}
-              className={`relative z-10 flex-1 py-1 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
-                chartMode === 'spending' ? 'text-[#A19A15] font-bold' : 'text-[#1a1a1a]/70 hover:text-[#1a1a1a]'
-              }`}
-            >
-              Spending
-            </button>
-            <button
-              onClick={() => setChartMode('earning')}
-              className={`relative z-10 flex-1 py-1 text-[11px] font-semibold rounded-full transition-colors duration-300 ${
-                chartMode === 'earning' ? 'text-[#A19A15] font-bold' : 'text-[#1a1a1a]/70 hover:text-[#1a1a1a]'
-              }`}
-            >
-              Earning
-            </button>
-          </div>
-        </div>
-        <p className="text-[11px] text-[#1a1a1a]/70 mb-4 leading-[1.5]">
-          This is the overall {chartMode} of yours over the past 12 months of {thisYear}.
-        </p>
-        <div className="relative">
-          {peakEntry.value > 0 && (
-            <div
-              className="absolute text-[10px] font-bold text-[#1a1a1a] leading-none"
-              style={{
-                bottom: 18 + Math.round((peakEntry.value / maxChartVal) * CHART_H),
-                left: `calc(${(peakEntry.monthIdx / 12) * 100}% + 2px)`,
-              }}
-            >
-              {formatCurrencyShort(peakEntry.value)}
-            </div>
-          )}
-          <div className="flex items-end gap-[3px]" style={{ height: CHART_H }}>
-            {yearlyChart.map((d, i) => {
-              const barH = d.value > 0 ? Math.max(Math.round((d.value / maxChartVal) * (CHART_H - 4)), 4) : 2;
-              return (
-                <div key={i} className="flex-1 flex flex-col justify-end">
-                  <div className="w-full rounded-sm bg-[#1a1a1a]" style={{ height: barH }} />
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex gap-[3px] mt-[6px]">
-            {yearlyChart.map((d, i) => (
-              <div key={i} className="flex-1 text-center text-[9px] text-[#1a1a1a]/60 font-medium">
-                {d.label}
               </div>
-            ))}
+              <div className="min-w-0">
+                <div className="text-[11px] text-[#000000]/80 font-normal mb-[6px]">Total Earned</div>
+                <div className="text-[17px] font-black text-[#1a1a1a] tracking-tight leading-none break-all">
+                  {formatCurrency(summaryData.income)}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+
+      </div> {/* Closes Grid Container */}
     </div>
- </div>
   );
 }
