@@ -468,8 +468,8 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
               </button>
             ))}
           </nav>
-
-{/* Main layout container (Handles 100% of your page padding) */}
+          
+          {/* Main layout container (Handles 100% of your page padding) */}
           <main className="px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-8 max-w-6xl mx-auto">
             {renderTab()}
           </main>
