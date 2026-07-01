@@ -345,8 +345,7 @@ return (
       {/* 6. Pace & Budget Spent (Centralized AI Savings Goal & Budget Optimizer) — yellow */}
       <div className="rounded-[21px] p-[18px] pb-[14px]" style={{ backgroundColor: '#E4C334' }}>
         {(() => {
-          // Use the AI-calculated budget limit. If loading, default to a safe 6M fallback
-          const MONTHLY_BUDGET = aiBudget && isFinite(aiBudget) ? aiBudget : 6000000;
+          const MONTHLY_BUDGET = aiBudget && isFinite(aiBudget) && aiBudget > 0 ? aiBudget : 6000000;
           
           const budgetSpentPct = Math.min(100, Math.round((thisMonthExpense / MONTHLY_BUDGET) * 100));
           
