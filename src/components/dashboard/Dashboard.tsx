@@ -342,98 +342,6 @@ return (
         </div>
       </div>
 
-      {/* 6. Trend Insights — yellow */}
-      <div className="rounded-[21px] p-[18px] pt-[10px]" style={{ backgroundColor: '#E4C334' }}>
-        <span className="text-[10.5px] font-semibold tracking-[1.05px] uppercase" style={{ color: 'rgba(0,0,0,0.5)' }}>Trend Insights</span>
-        <div className="text-[44px] font-bold tracking-tight leading-tight mt-1" style={{ color: '#1a1a1a' }}>
-          {momChange >= 0 ? '+' : ''}{momChange}%
-        </div>
-        <div className="text-[12px] mb-4" style={{ color: 'rgba(0,0,0,0.55)' }}>Compared to last month</div>
-        {/* Horizontal layered bar */}
-        {(() => {
-          const clampedWidth = aiBudget != null && aiBudget !== 0
-            ? Math.min(100, (Math.abs(momChange) / Math.abs(aiBudget)) * 100)
-            : 0;
-          return (
-            <div className="relative w-full" style={{ height: 44 }}>
-              {/* Background track — full width, 29px tall, black 10%, anchored top-left */}
-              <div
-                className="absolute"
-                style={{
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 29,
-                  backgroundColor: 'rgba(0,0,0,0.1)',
-                  borderRadius: 0,
-                }}
-              />
-              {/* Foreground bar — 44px tall, black 100%, anchored top-left, overlaps bg */}
-              <div
-                className="absolute"
-                style={{
-                  top: 0,
-                  left: 0,
-                  height: 44,
-                  width: `${clampedWidth}%`,
-                  backgroundColor: 'rgba(0,0,0,1)',
-                  borderRadius: 0,
-                }}
-              />
-            </div>
-          );
-        })()}
-        <div className="flex justify-between mt-2">
-          <span className="text-[11px] font-bold" style={{ color: '#1a1a1a' }}>
-            {momChange >= 0 ? '+' : ''}{momChange}%
-          </span>
-          <span className="text-[11px] font-medium" style={{ color: 'rgba(0,0,0,0.55)' }}>
-            {isBudgetLoading // ── Changed to isBudgetLoading
-              ? 'Estimating...'
-              : aiBudget != null // ── Changed to aiBudget
-                ? `Estimated ${aiBudget >= 0 ? '+' : ''}${Math.round(aiBudget)}%` // ── Changed to aiBudget
-                : 'Estimated —'
-            }
-          </span>
-        </div>
-      </div>
-
-      {/* 5. Recent Transactions */}
-      <div className="rounded-[21px] bg-[#232323] p-[18px] md:col-span-2">
-        <div className="flex items-center justify-between mb-[18px]">
-          <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Recent Transactions</span>
-          <TrendingDown size={15} className="text-[#8B8B8B]" />
-        </div>
-        <div className="flex flex-col">
-          {recentTxs.map((t, i) => {
-            const Icon = getCategoryIcon(t.category_id);
-            return (
-              <div key={t.id}>
-                <button
-                  onClick={() => openEditTx(t)}
-                  className="flex w-full items-center gap-3 py-[11px] text-left hover:opacity-80 transition-opacity"
-                >
-                  <div className="w-[38px] h-[38px] rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
-                    <Icon size={15} className="text-[#8B8B8B]" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-white">{t.description}</div>
-                    {/* Replaced with relative date helper (Today/Yesterday) */}
-                    <div className="text-[11px] text-gray-400 mt-1">{getRelativeDateLabel(t.date)}</div>
-                  </div>
-                  <span className={`text-[13.5px] font-bold shrink-0 ${t.type === 'income' ? 'text-[#CFF4D2]' : 'text-[#B0A3CB]'}`}>
-                    {formatCurrencyShort(t.amount)}
-                  </span>
-                </button>
-                {i < recentTxs.length - 1 && (
-                  <div className="h-px w-full" style={{ backgroundColor: 'rgba(255,255,255,0.05)' }} />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
       {/* 6. Pace & Budget Spent (Centralized AI Savings Goal & Budget Optimizer) — yellow */}
       <div className="rounded-[21px] p-[18px] pb-[14px]" style={{ backgroundColor: '#E4C334' }}>
         {(() => {
@@ -514,6 +422,42 @@ return (
             </div>
           );
         })()}
+      </div>
+
+      {/* 5. Recent Transactions */}
+      <div className="rounded-[21px] bg-[#232323] p-[18px] md:col-span-2">
+        <div className="flex items-center justify-between mb-[18px]">
+          <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Recent Transactions</span>
+          <TrendingDown size={15} className="text-[#8B8B8B]" />
+        </div>
+        <div className="flex flex-col">
+          {recentTxs.map((t, i) => {
+            const Icon = getCategoryIcon(t.category_id);
+            return (
+              <div key={t.id}>
+                <button
+                  onClick={() => openEditTx(t)}
+                  className="flex w-full items-center gap-3 py-[11px] text-left hover:opacity-80 transition-opacity"
+                >
+                  <div className="w-[38px] h-[38px] rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
+                    <Icon size={15} className="text-[#8B8B8B]" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-white">{t.description}</div>
+                    {/* Replaced with relative date helper (Today/Yesterday) */}
+                    <div className="text-[11px] text-gray-400 mt-1">{getRelativeDateLabel(t.date)}</div>
+                  </div>
+                  <span className={`text-[13.5px] font-bold shrink-0 ${t.type === 'income' ? 'text-[#CFF4D2]' : 'text-[#B0A3CB]'}`}>
+                    {formatCurrencyShort(t.amount)}
+                  </span>
+                </button>
+                {i < recentTxs.length - 1 && (
+                  <div className="h-px w-full" style={{ backgroundColor: 'rgba(255,255,255,0.05)' }} />
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
 <TransactionModal
