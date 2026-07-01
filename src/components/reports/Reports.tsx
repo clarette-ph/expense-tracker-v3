@@ -212,14 +212,18 @@ export default function Reports() {
   const canGoBack = calOffset > -12;
 
 return (
-    <div className="flex flex-col gap-4 pb-20 pt-1 md:grid md:grid-cols-3 md:max-w-6xl md:mx-auto md:w-full">
-      {/* Header */}
+    // Outer container (Sized to max-w-6xl)
+    <div className="flex flex-col gap-4 pb-20 pt-1 md:max-w-6xl md:mx-auto md:w-full">
+      {/* Header sits outside the grid, so it never causes layout offsets */}
       <h1 className="text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight pb-1">
         Reports
       </h1>
 
-   {/* 1. Financial Health — purple */}
-      <div className="w-full md:col-span-1">
+      {/* Symmetrical 3-Column Grid wrapping your cards */}
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-3 w-full">
+        
+        {/* 1. Financial Health — purple */}
+        <div className="w-full md:col-span-1">
         <div className="rounded-[21px] bg-[#B2A8D6] p-[18px]">
           <div className="flex items-center gap-2 mb-3">
             <TrendingUp size={13} className="text-[#1a1a1a]/70" />
