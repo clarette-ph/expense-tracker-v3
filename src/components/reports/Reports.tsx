@@ -647,5 +647,6 @@ return (
 
       </div> {/* Closes Grid Container */}
     </div>
+    </div>
   );
 }
