@@ -1,9 +1,44 @@
-import { useState, useEffect, useRef } from 'react';
-import type { Transaction } from '../types';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import type { Transaction } from '../types';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const DEBOUNCE_MS = 1000;
+
+// === PASTE BOTH HELPER FUNCTIONS RIGHT HERE ===
+const getCategoryNameById = (id: string) => {
+  if (id === 'cat-exp-1') return 'Transport';
+  if (id === 'cat-exp-2') return 'Food';
+  if (id === 'cat-exp-3') return 'Groceries';
+  if (id === 'cat-exp-4') return 'Personal Care';
+  if (id === 'cat-exp-5') return 'Beauty';
+  if (id === 'cat-exp-6') return 'Health';
+  if (id === 'cat-exp-7') return 'Home';
+  if (id === 'cat-exp-8') return 'Pets';
+  if (id === 'cat-exp-9') return 'Leisure';
+  if (id === 'cat-exp-10') return 'Gadgets';
+  if (id === 'cat-exp-11') return 'Subscriptions';
+  if (id === 'cat-exp-12') return 'Gifts';
+  if (id === 'cat-exp-13') return 'Savings';
+  if (id === 'cat-exp-14') return 'Work';
+  if (id === 'cat-income-1') return 'Salary';
+  if (id === 'cat-income-2') return 'Side Hustle';
+  if (id === 'cat-income-3') return 'Affiliate';
+  if (id === 'cat-income-4') return 'Partner Support';
+  if (id === 'cat-income-5', 'Family Support');
+  if (id === 'cat-income-6') return 'Bonus';
+  return 'Expense';
+};
+
+const getContextNameById = (id: string) => {
+  if (id === 'ctx-1') return 'Personal';
+  if (id === 'ctx-2') return 'Partner';
+  if (id === 'ctx-3') return 'Friends';
+  if (id === 'ctx-4') return 'Family';
+  if (id === 'ctx-5') return 'Hustle';
+  if (id === 'ctx-6') return 'Work';
+  return 'Personal';
+};
 
 // Initialize Supabase client
 const supabase = createClient(
