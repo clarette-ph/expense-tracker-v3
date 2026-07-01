@@ -430,37 +430,6 @@ return (
             </div>
           </div>
         </div>
-
-            {/* Toggle B: Spending / Earning */}
-            <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
-              <div 
-                className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
-                style={{
-                  transform: `translateX(${propMode === 'earning' ? '100%' : '0%'})`,
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setPropMode('spending')}
-                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#666666] hover:text-[#978DAC]'
-                }`}
-              >
-                SPENDING
-              </button>
-              <button
-                type="button"
-                onClick={() => setPropMode('earning')}
-                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                  propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#666666] hover:text-[#D3F5E4]'
-                }`}
-              >
-                EARNING
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
         
           {/* 4. Calendar Card */}
           <div className="rounded-[21px] bg-[#232323] p-[18px] md:col-start-3 md:row-start-2 md:col-span-1 order-3">
