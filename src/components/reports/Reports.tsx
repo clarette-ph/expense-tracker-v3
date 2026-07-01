@@ -245,7 +245,7 @@ return (
       </div>
 
       {/* 2. Financial Summary — mint green */}
-      <div className="rounded-[21px] bg-[#D3F5E4] p-[18px]">
+      <div className="rounded-[21px] bg-[#D3F5E4] p-[18px] md:col-span-1">
         <div className="flex items-center justify-between mb-5">
           <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#1a1a1a]/60 uppercase">
             Financial Summary
