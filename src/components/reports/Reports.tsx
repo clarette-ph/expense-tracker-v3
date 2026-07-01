@@ -73,6 +73,51 @@ export default function Reports() {
     return { income, expense };
   }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
 
+  // ── Financial Summary ──
+  const summaryData = useMemo(() => {
+    const prefix = summaryPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
+    const income = state.transactions
+      .filter(t => t.date.startsWith(prefix) && t.type === 'income' && !t.debt_partner)
+      .reduce((s, t) => s + t.amount, 0);
+    const expense = state.transactions
+      .filter(t => t.date.startsWith(prefix) && t.type === 'expense' && !t.debt_partner)
+      .reduce((s, t) => s + t.amount, 0);
+    return { income, expense };
+  }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
+
+  // === PASTE THE NEW CATEGORY PROPORTIONS BLOCK RIGHT HERE ===
+  const categoryProportions = useMemo(() => {
+    const prefix = summaryPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
+    const targetType = chartMode === 'spending' ? 'expense' : 'income';
+    
+    const periodTxs = state.transactions.filter(
+      t => t.date.startsWith(prefix) && t.type === targetType
+    );
+
+    const catsSum: Record<string, number> = {};
+    periodTxs.forEach((t) => {
+      catsSum[t.category_id] = (catsSum[t.category_id] || 0) + t.amount;
+    });
+
+    const totalSum = Object.values(catsSum).reduce((s, amt) => s + amt, 0);
+    if (totalSum === 0) return [];
+
+    return Object.entries(catsSum)
+      .map(([catId, amount]) => {
+        const catMeta = seedCategories.find(c => c.id === catId);
+        const percentage = Math.round((amount / totalSum) * 100);
+        return {
+          id: catId,
+          name: catMeta?.name || 'Unknown',
+          color: catMeta?.color || '#8B8B8B',
+          amount,
+          percentage,
+        };
+      })
+      .sort((a, b) => b.amount - a.amount)
+      .filter(p => p.percentage > 0);
+  }, [state.transactions, summaryPeriod, chartMode, thisMonthPrefix, thisYear]);
+  
   // ── Calendar daily data for selected month ─────────────────────────────────
   const dailyData = useMemo(() => {
     const map: Record<string, { income: number; expense: number }> = {};
@@ -422,6 +467,46 @@ return (
               )}
             </div>
           </div>
+        )}
+      </div>
+
+      {/* 3. Category Proportions — Proportional Stacked Segment Chart (From your attached design!) */}
+      <div className="rounded-[21px] bg-[#1e1e1e] border border-[#333333] p-[18px]">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
+          <span className="text-[11px] text-[#8B8B8B]/70 font-medium">Averaged Weight</span>
+        </div>
+        
+        {categoryProportions.length > 0 ? (
+          <div className="flex flex-col gap-3.5">
+            {/* Proportional Segment Bar (Matches your attached image exactly!) */}
+            <div className="relative w-full h-[36px] bg-[#1A1A1A] border border-[#333333] rounded-xl overflow-hidden flex select-none">
+              {categoryProportions.map((p) => (
+                <div 
+                  key={p.id}
+                  style={{ 
+                    width: `${p.percentage}%`,
+                    backgroundColor: p.color 
+                  }}
+                  className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300 first:rounded-l-xl last:rounded-r-xl"
+                  title={`${p.name}: ${p.percentage}%`}
+                />
+              ))}
+            </div>
+
+            {/* Symmetrical Legend displaying exact % and full category names (no truncation) */}
+            <div className="flex flex-wrap gap-x-4 gap-y-2 mt-0.5 justify-start">
+              {categoryProportions.map((p) => (
+                <div key={p.id} className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold font-mono text-white">{p.percentage}%</span>
+                  <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+                  <span className="text-[10.5px] font-medium text-gray-400 uppercase tracking-wider">{p.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="text-sm text-gray-500 py-4 text-center">No transactions recorded for this period</div>
         )}
       </div>
 
