@@ -293,115 +293,114 @@ return (
         </div>
 
         {/* ── ROW 2 ── */}
-        {/* 3. Category Proportions Card (Sized to col-span-2 on desktop, fourth on mobile) */}
-        <div className="rounded-[21px] bg-[#333333] p-[18px] pb-[16px] md:col-start-1 md:row-start-2 md:col-span-2 order-4">
-          <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-            <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="relative flex items-center rounded-full border border-black/15 p-[3px] select-none w-[110px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
-                <div 
-                  className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
-                  style={{
-                    transform: `translateX(${propPeriod === 'year' ? '100%' : '0%'})`,
-                  }}
+        {/* 3. Category Proportions — Proportional Stacked Segment Chart (Solid bg-[#232323] and custom Dropdown selector) */}
+      <div className="rounded-[21px] bg-[#232323] p-[18px] pb-[16px] md:col-span-3"> {/* Changed bg to #232323 */}
+        
+        {/* Header with custom dropdown and Spending/Earning sliding toggle */}
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
+          
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Custom Month/Year Dropdown Picker (Matches the Calendar's style!) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setPickerOpen(o => !o)} // Toggles the dropdown list
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1A1A1A]/40 border border-[#333333] hover:bg-[#333333] transition-colors group"
+              >
+                <span className="text-[11px] font-bold text-[#FFFFFF] uppercase font-mono">
+                  {propPeriod === 'year' ? `YEAR ${thisYear}` : monthName}
+                </span>
+                <ChevronDown
+                  size={12}
+                  className={`text-[#8B8B8B] transition-transform duration-200 group-hover:text-[#FFFFFF] ${
+                    pickerOpen ? 'rotate-180' : ''
+                  }`}
                 />
-                <button
-                  type="button"
-                  onClick={() => setPropPeriod('month')}
-                  className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                    propPeriod === 'month' ? 'text-white' : 'text-[#8B8B8B] hover:text-white'
-                  }`}
-                >
-                  MONTH
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPropPeriod('year')}
-                  className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                    propPeriod === 'year' ? 'text-white' : 'text-[#8B8B8B] hover:text-white'
-                  }`}
-                >
-                  YEAR
-                </button>
-              </div>
+              </button>
 
-              <div className="relative flex items-center rounded-full border border-black/15 p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
-                <div 
-                  className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
-                  style={{
-                    transform: `translateX(${propMode === 'earning' ? '100%' : '0%'})`,
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setPropMode('spending')}
-                  className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                    propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#8B8B8B] hover:text-[#978DAC]'
-                  }`}
-                >
-                  SPENDING
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPropMode('earning')}
-                  className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
-                    propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#8B8B8B] hover:text-[#D3F5E4]'
-                  }`}
-                >
-                  EARNING
-                </button>
-              </div>
+              {pickerOpen && (
+                <div className="absolute right-0 top-full mt-2 z-50 w-56 rounded-[18px] border border-[#333333] bg-[#1a1a1a] shadow-2xl overflow-hidden">
+                  <div className="px-3 pt-3 pb-1">
+                    <p className="text-[10px] font-semibold text-[#555555] tracking-widest uppercase text-center">
+                      Select Period
+                    </p>
+                  </div>
+                  <div className="flex flex-col py-1 max-h-72 overflow-y-auto">
+                    {/* Yearly Option */}
+                    <button
+                      type="button"
+                      onClick={() => { setPropPeriod('year'); setPickerOpen(false); }}
+                      className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
+                        propPeriod === 'year' ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
+                      }`}
+                    >
+                      <span className={`text-[13px] font-medium ${propPeriod === 'year' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                        YEAR {thisYear}
+                      </span>
+                      {propPeriod === 'year' && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />
+                      )}
+                    </button>
+
+                    {/* Monthly Options */}
+                    {monthOptions.map(opt => {
+                      const isSelected = propPeriod === 'month' && opt.offset === calOffset;
+                      return (
+                        <button
+                          key={opt.offset}
+                          type="button"
+                          onClick={() => { 
+                            setPropPeriod('month'); 
+                            setCalOffset(opt.offset); 
+                            setPickerOpen(false); 
+                          }}
+                          className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
+                            isSelected ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
+                          }`}
+                        >
+                          <span className={`text-[13px] font-medium ${isSelected ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                            {opt.label.toUpperCase()}
+                          </span>
+                          {isSelected && (
+                            <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Toggle B: Spending / Earning */}
+            <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
+              <div 
+                className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
+                style={{
+                  transform: `translateX(${propMode === 'earning' ? '100%' : '0%'})`,
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setPropMode('spending')}
+                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                  propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#666666] hover:text-[#978DAC]'
+                }`}
+              >
+                SPENDING
+              </button>
+              <button
+                type="button"
+                onClick={() => setPropMode('earning')}
+                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                  propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#666666] hover:text-[#D3F5E4]'
+                }`}
+              >
+                EARNING
+              </button>
             </div>
           </div>
-          
-          {proportionLabels.length > 0 ? (
-            <div className="flex flex-col gap-4">
-              <div className="relative w-full h-8 mb-1">
-                {proportionLabels.map((p) => {
-                  if (p.percentage < 12) return null;
-                  return (
-                    <div 
-                      key={p.id} 
-                      style={{ 
-                        left: `${p.left}%`, 
-                        width: `${p.percentage}%` 
-                      }}
-                      className="absolute bottom-0 text-left pl-1 transition-all duration-300"
-                    >
-                      <span className="text-[17px] font-bold text-white leading-none block">{p.percentage}%</span>
-                      <span className="text-[8.5px] text-white/50 uppercase tracking-wider truncate block mt-0.5 pr-1">{p.name}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="relative w-full h-[88px] bg-[#1A1A1A] rounded-none overflow-hidden flex select-none border border-black/15">
-                {categoryProportions.map((p) => (
-                  <div 
-                    key={p.id}
-                    style={{ 
-                      width: `${p.percentage}%`,
-                      backgroundColor: p.color 
-                    }}
-                    className="h-full border-r border-[#1a1a1a] last:border-r-0 transition-all duration-300"
-                    title={`${p.name}: ${p.percentage}%`}
-                  />
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-x-4 gap-y-2 mt-1 justify-start border-t border-black/10 pt-3">
-                {categoryProportions.map((p) => (
-                  <div key={p.id} className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-white">{p.percentage}%</span>
-                    <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
-                    <span className="text-[10px] font-medium text-[#8B8B8B] uppercase tracking-wider">{p.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="text-sm text-gray-500 py-6 text-center">No transactions recorded for this period</div>
-          )}
         </div>
         
           {/* 4. Calendar Card */}
