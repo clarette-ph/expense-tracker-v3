@@ -312,7 +312,7 @@ return (
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setPropPickerOpen(!propPickerOpen)} // Toggles the decoupled picker
+                onClick={() => setPropPickerOpen(!propPickerOpen)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1A1A1A]/40 border border-[#333333] hover:bg-[#333333] transition-colors group"
               >
                 <span className="text-[11px] font-bold text-[#FFFFFF] uppercase font-mono">
@@ -461,7 +461,7 @@ return (
                   />
                 </button>
 
-                {pickerOpen && (
+                {propPickerOpen && (
                   <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-56 rounded-[18px] border border-[#333333] bg-[#1a1a1a] shadow-2xl overflow-hidden">
                     <div className="px-3 pt-3 pb-1">
                       <p className="text-[10px] font-semibold text-[#555555] tracking-widest uppercase text-center">
