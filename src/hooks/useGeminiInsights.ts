@@ -43,8 +43,8 @@ async function callGeminiWithTimeout(prompt: string): Promise<string> {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
 
-export function useGeminiInsights({ transactions, savingsGoal }: UseGeminiInsightsOptions): GeminiInsightsResult {
-  const cleanGoalKey = savingsGoal.replace(/[^a-zA-Z0-9]/g, '');
+export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiInsightsOptions): GeminiInsightsResult { // <-- Added "= ''" fallback
+  const cleanGoalKey = (savingsGoal || '').replace(/[^a-zA-Z0-9]/g, ''); // <-- Added "|| ''" fallback guard
   const todayObj = new Date();
   const monthPrefix = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}`;
 
