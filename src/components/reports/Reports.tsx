@@ -296,7 +296,7 @@ return (
       </div>
 
       {/* 3. Calendar — dark */}
-      <div className="rounded-[21px] bg-[#232323] p-[18px]">
+      <div className="rounded-[21px] bg-[#232323] p-[18px] md:col-span-1">
         {/* Calendar header with month picker */}
         <div className="flex items-center justify-between mb-4" ref={pickerRef}>
           {/* Prev month arrow */}
