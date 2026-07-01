@@ -43,12 +43,47 @@ async function callGeminiWithTimeout(prompt: string): Promise<string> {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
 
-export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): GeminiInsightsResult {
-  const [financialHealthText, setFinancialHealthText] = useState<string | null>(null);
+export function useGeminiInsights({ transactions, savingsGoal }: UseGeminiInsightsOptions): GeminiInsightsResult {
+  const cleanGoalKey = savingsGoal.replace(/[^a-zA-Z0-9]/g, '');
+
+  // Read initial values from LocalStorage so the dashboard loads instantly on refresh
+  const [financialHealthText, setFinancialHealthText] = useState<string | null>(() => {
+    const len = transactions.length;
+    const savedTime = localStorage.getItem('ai_time_' + len + '_' + cleanGoalKey);
+    const COOLDOWN_MS = 1000 * 60 * 15;
+    if (savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
+      return localStorage.getItem('ai_report_' + len + '_' + cleanGoalKey);
+    }
+    return null;
+  });
+
   const [financialHealthError, setFinancialHealthError] = useState<string | null>(null);
-  const [isFinancialHealthLoading, setIsFinancialHealthLoading] = useState(true);
-  const [aiEstimate, setAiEstimate] = useState<number | null>(null);
-  const [isEstimateLoading, setIsEstimateLoading] = useState(true);
+
+  // If cache is valid, skip the loading skeleton entirely!
+  const [isFinancialHealthLoading, setIsFinancialHealthLoading] = useState(() => {
+    const len = transactions.length;
+    const savedTime = localStorage.getItem('ai_time_' + len + '_' + cleanGoalKey);
+    const COOLDOWN_MS = 1000 * 60 * 15;
+    return !(savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS));
+  });
+
+  const [aiEstimate, setAiEstimate] = useState<number | null>(() => {
+    const len = transactions.length;
+    const savedTime = localStorage.getItem('ai_time_' + len + '_' + cleanGoalKey);
+    const COOLDOWN_MS = 1000 * 60 * 15;
+    if (savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
+      const cached = localStorage.getItem('ai_estimate_' + len + '_' + cleanGoalKey);
+      return cached ? parseFloat(cached) : null;
+    }
+    return null;
+  });
+
+  const [isEstimateLoading, setIsEstimateLoading] = useState(() => {
+    const len = transactions.length;
+    const savedTime = localStorage.getItem('ai_time_' + len + '_' + cleanGoalKey);
+    const COOLDOWN_MS = 1000 * 60 * 15;
+    return !(savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS));
+  });
 
   const fetchLockRef = useRef(false);
   const txRef = useRef(transactions);
