@@ -10,8 +10,14 @@ export default function Reports() {
   const { state } = useAppState();
   const [summaryPeriod, setSummaryPeriod] = useState<'month' | 'year'>('month');
   const [chartMode, setChartMode] = useState<'spending' | 'earning'>('spending');
-  const [propPeriod, setPropPeriod] = useState<'month' | 'year'>('month');
+  
+  // Independent states for the Category Proportions card (Decoupled from Calendar)
+  const [propPickerOpen, setPropPickerOpen] = useState(false);
   const [propMode, setPropMode] = useState<'spending' | 'earning'>('spending');
+  const [propPeriod, setPropPeriod] = useState<string>(() => {
+    const today = new Date();
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`; // Defaults to current Month prefix
+  });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const { financialHealthText, financialHealthError, isFinancialHealthLoading } = useGeminiInsights({ transactions: state.transactions });
 
@@ -76,14 +82,14 @@ export default function Reports() {
     return { income, expense };
   }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
   
-// Upgraded: Eliminates rounding gaps, groups extra categories, and assigns theme colors
+// Upgraded: Groups categories beyond top 4 into "Others", assigns theme colors, and filters custom months/years
   const categoryProportions = useMemo(() => {
-    const prefix = propPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
     const typeFilter = propMode === 'spending' ? 'expense' : 'income';
 
+    // Group and sum amounts
     const catsSum: Record<string, number> = {};
     state.transactions
-      .filter(t => t.date.startsWith(prefix) && t.type.toLowerCase() === typeFilter)
+      .filter(t => t.date.startsWith(propPeriod) && t.type.toLowerCase() === typeFilter) // Filter by custom propPeriod string
       .forEach(t => {
         catsSum[t.category_id] = (catsSum[t.category_id] || 0) + t.amount;
       });
@@ -294,32 +300,37 @@ return (
 
         {/* ── ROW 2 ── */}
         {/* 3. Category Proportions — Proportional Stacked Segment Chart (Solid bg-[#232323] and custom Dropdown selector) */}
-      <div className="rounded-[21px] bg-[#232323] p-[18px] pb-[16px] md:col-span-3"> {/* Changed bg to #232323 */}
+      <div className="rounded-[21px] bg-[#232323] p-[18px] pb-[16px] md:col-span-3">
         
-        {/* Header with custom dropdown and Spending/Earning sliding toggle */}
+        {/* Header with decoupled dropdown and Spending/Earning sliding toggle */}
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <span className="text-[10.5px] font-normal tracking-[1.05px] text-[#8B8B8B] uppercase">Category Proportions</span>
           
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Custom Month/Year Dropdown Picker (Matches the Calendar's style!) */}
+            {/* Custom Month/Year Dropdown Picker (Connected to propPickerOpen & propPeriod) */}
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setPickerOpen(o => !o)} // Toggles the dropdown list
+                onClick={() => setPropPickerOpen(!propPickerOpen)} // Toggles the decoupled picker
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1A1A1A]/40 border border-[#333333] hover:bg-[#333333] transition-colors group"
               >
                 <span className="text-[11px] font-bold text-[#FFFFFF] uppercase font-mono">
-                  {propPeriod === 'year' ? `YEAR ${thisYear}` : monthName}
+                  {propPeriod === '2026' ? 'YEAR 2026' : propPeriod === '2025' ? 'YEAR 2025' : (() => {
+                    const monthParts = propPeriod.split('-');
+                    const mIdx = parseInt(monthParts[1], 10) - 1;
+                    const names = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+                    return `${names[mIdx]} ${monthParts[0]}`;
+                  })()}
                 </span>
                 <ChevronDown
                   size={12}
                   className={`text-[#8B8B8B] transition-transform duration-200 group-hover:text-[#FFFFFF] ${
-                    pickerOpen ? 'rotate-180' : ''
+                    propPickerOpen ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
-              {pickerOpen && (
+              {propPickerOpen && (
                 <div className="absolute right-0 top-full mt-2 z-50 w-56 rounded-[18px] border border-[#333333] bg-[#1a1a1a] shadow-2xl overflow-hidden">
                   <div className="px-3 pt-3 pb-1">
                     <p className="text-[10px] font-semibold text-[#555555] tracking-widest uppercase text-center">
@@ -327,33 +338,50 @@ return (
                     </p>
                   </div>
                   <div className="flex flex-col py-1 max-h-72 overflow-y-auto">
-                    {/* Yearly Option */}
+                    {/* Year 2026 Option */}
                     <button
                       type="button"
-                      onClick={() => { setPropPeriod('year'); setPickerOpen(false); }}
+                      onClick={() => { setPropPeriod('2026'); setPropPickerOpen(false); }}
                       className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
-                        propPeriod === 'year' ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
+                        propPeriod === '2026' ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
                       }`}
                     >
-                      <span className={`text-[13px] font-medium ${propPeriod === 'year' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
-                        YEAR {thisYear}
+                      <span className={`text-[13px] font-medium ${propPeriod === '2026' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                        YEAR 2026
                       </span>
-                      {propPeriod === 'year' && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />
-                      )}
+                      {propPeriod === '2026' && <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />}
                     </button>
+
+                    {/* Year 2025 Option */}
+                    <button
+                      type="button"
+                      onClick={() => { setPropPeriod('2025'); setPropPickerOpen(false); }}
+                      className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
+                        propPeriod === '2025' ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
+                      }`}
+                    >
+                      <span className={`text-[13px] font-medium ${propPeriod === '2025' ? 'text-[#FFFFFF]' : 'text-[#AAAAAA]'}`}>
+                        YEAR 2025
+                      </span>
+                      {propPeriod === '2025' && <div className="w-1.5 h-1.5 rounded-full bg-[#D3F5E4]" />}
+                    </button>
+
+                    <div className="border-t border-[#222222] my-1" />
 
                     {/* Monthly Options */}
                     {monthOptions.map(opt => {
-                      const isSelected = propPeriod === 'month' && opt.offset === calOffset;
+                      const optYear = opt.offset < -5 ? '2025' : '2026'; // Standard year boundary calculation
+                      const optMonthNum = String(13 + (opt.offset % 12 === 0 ? -12 : opt.offset % 12)).padStart(2, '0');
+                      const optPrefix = `${optYear}-${optMonthNum}`;
+                      const isSelected = propPeriod === optPrefix;
+                      
                       return (
                         <button
                           key={opt.offset}
                           type="button"
                           onClick={() => { 
-                            setPropPeriod('month'); 
-                            setCalOffset(opt.offset); 
-                            setPickerOpen(false); 
+                            setPropPeriod(optPrefix); 
+                            setPropPickerOpen(false); 
                           }}
                           className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
                             isSelected ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
@@ -372,6 +400,36 @@ return (
                 </div>
               )}
             </div>
+
+            {/* Toggle B: Spending / Earning */}
+            <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
+              <div 
+                className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] bg-[#333333] rounded-full transition-all duration-300 ease-out z-0"
+                style={{
+                  transform: `translateX(${propMode === 'earning' ? '100%' : '0%'})`,
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setPropMode('spending')}
+                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                  propMode === 'spending' ? 'text-[#978DAC]' : 'text-[#8B8B8B] hover:text-[#978DAC]'
+                }`}
+              >
+                SPENDING
+              </button>
+              <button
+                type="button"
+                onClick={() => setPropMode('earning')}
+                className={`relative z-10 flex-1 py-0.5 text-[9px] font-bold rounded-full transition-colors duration-300 ${
+                  propMode === 'earning' ? 'text-[#D3F5E4]' : 'text-[#8B8B8B] hover:text-[#D3F5E4]'
+                }`}
+              >
+                EARNING
+              </button>
+            </div>
+          </div>
+        </div>
 
             {/* Toggle B: Spending / Earning */}
             <div className="relative flex items-center rounded-full border border-[#333333] p-[3px] select-none w-[150px] overflow-hidden h-[26px] bg-[#1A1A1A]/35">
