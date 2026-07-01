@@ -103,7 +103,7 @@ const weeklyBreakdown = useMemo(() => {
     const max = Math.max(1, ...Object.values(cats));
     return Object.entries(cats)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 4)
+      .slice(0, 6)
       .map(([catId, amount]) => ({
         label: state.categories.find(c => c.id === catId)?.name ?? 'Unknown',
         value: amount,
