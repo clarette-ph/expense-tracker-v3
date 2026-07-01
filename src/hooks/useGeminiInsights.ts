@@ -14,7 +14,7 @@ const supabase = createClient(
 
 interface UseGeminiInsightsOptions {
   transactions: Transaction[];
-  savingsGoal: string;
+  savingsGoal?: string;
 }
 
 interface GeminiInsightsResult {
@@ -43,8 +43,8 @@ async function callGeminiWithTimeout(prompt: string): Promise<string> {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
 
-export function useGeminiInsights({ transactions, savingsGoal }: UseGeminiInsightsOptions): GeminiInsightsResult {
-  const cleanGoalKey = savingsGoal.replace(/[^a-zA-Z0-9]/g, '');
+export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiInsightsOptions): GeminiInsightsResult {
+  const cleanGoalKey = (savingsGoal || '').replace(/[^a-zA-Z0-9]/g, ''); 
 
   // Read initial values from LocalStorage so the dashboard loads instantly on refresh
   const [financialHealthText, setFinancialHealthText] = useState<string | null>(() => {
