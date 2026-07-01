@@ -4,7 +4,7 @@ import { formatCurrency, formatCurrencyShort, getTodayStr } from '../../lib/util
 import { getIcon } from '../../lib/icons';
 import { TrendingUp, X, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useGeminiInsights } from '../../hooks/useGeminiInsights';
-import { seedCategories } from '../data/mockData';
+import { seedCategories } from '../../data/mockData';
 
 export default function Reports() {
   const { state } = useAppState();
