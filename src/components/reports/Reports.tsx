@@ -358,20 +358,20 @@ return (
                         <div className="border-t border-[#222222] my-1" />
 
                         {/* Monthly Options */}
-                        {monthOptions.map(opt => {
-                          const optYear = opt.offset < -5 ? '2025' : '2026';
-                          const optMonthNum = String(13 + (opt.offset % 12 === 0 ? -12 : opt.offset % 12)).padStart(2, '0');
-                          const optPrefix = `${optYear}-${optMonthNum}`;
-                          const isSelected = propPeriod === optPrefix;
-                          
-                          return (
-                            <button
-                              key={opt.offset}
-                              type="button"
-                              onClick={() => { 
-                                setPropPeriod(optPrefix); 
-                                setPropPickerOpen(false); 
-                              }}
+                    {monthOptions
+                      .map(opt => ({ ...opt, prefix: getPrefixFromLabel(opt.label) }))
+                      // Only display months that actually have logged transactions in your database!
+                      .filter(opt => activeMonthsInDb.has(opt.prefix))
+                      .map(opt => {
+                        const isSelected = propPeriod === opt.prefix;
+                        return (
+                          <button
+                            key={opt.offset}
+                            type="button"
+                            onClick={() => { 
+                              setPropPeriod(opt.prefix);
+                              setPropPickerOpen(false); 
+                            }}
                               className={`flex items-center justify-between px-4 py-[10px] text-left transition-colors ${
                                 isSelected ? 'bg-[#2a2a2a]' : 'hover:bg-[#222222]'
                               }`}
@@ -442,8 +442,8 @@ return (
                   })}
                 </div>
 
-                {/* Proportional Segment Bar (Taller h-[88px], rounded-none, NO borders) */}
-                <div className="relative w-full h-[88px] bg-[#1A1A1A] rounded-none overflow-hidden flex select-none">
+                {/* Proportional Segment Bar (Borderless, flat and long) */}
+            <div className="relative w-full h-[88px] bg-[#1A1A1A] rounded-none overflow-hidden flex select-none">
                   {categoryProportions.map((p) => (
                     <div 
                       key={p.id}

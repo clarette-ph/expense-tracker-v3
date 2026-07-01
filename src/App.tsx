@@ -469,9 +469,12 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
             ))}
           </nav>
           
-          {/* Main layout container (Handles 100% of your page padding) */}
+          {/* Main layout container (Preserves tab selections, AI caches, and scroll states across tab switches) */}
           <main className="px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-8 max-w-6xl mx-auto">
-            {renderTab()}
+            <div className={activeTab === 'dashboard' ? 'block' : 'hidden'}><Dashboard /></div>
+            <div className={activeTab === 'transactions' ? 'block' : 'hidden'}><Transactions /></div>
+            <div className={activeTab === 'reports' ? 'block' : 'hidden'}><Reports /></div>
+            <div className={activeTab === 'debts' ? 'block' : 'hidden'}><Debts /></div>
           </main>
 
           <FloatingChatBar />

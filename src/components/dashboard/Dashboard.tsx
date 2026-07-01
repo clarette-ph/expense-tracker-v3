@@ -342,10 +342,12 @@ return (
         </div>
       </div>
 
-      {/* 6. Pace & Budget Spent (Symmetrical typography & dynamic goal explanation) — yellow */}
+      {/* 6. Pace & Budget Spent (Centralized AI Savings Goal & Budget Optimizer) — yellow */}
       <div className="rounded-[21px] p-[18px] pb-[14px]" style={{ backgroundColor: '#E4C334' }}>
         {(() => {
+          // Use the AI-calculated budget limit. If loading, default to a safe 6M fallback
           const MONTHLY_BUDGET = aiBudget && isFinite(aiBudget) && aiBudget > 0 ? aiBudget : 6000000;
+          
           const budgetSpentPct = Math.min(100, Math.round((thisMonthExpense / MONTHLY_BUDGET) * 100));
           const remainingBudget = Math.max(0, MONTHLY_BUDGET - thisMonthExpense);
           
@@ -388,16 +390,17 @@ return (
                 {isBudgetLoading ? "..." : `${budgetSpentPct}%`}
               </div>
 
-              {/* Monospace for exact numerical spent metrics */}
-              <div className="text-[12px] mb-3.5 font-bold text-black/70 font-mono">
+              {/* Standardized Sans-Serif for budget limits */}
+              <div className="text-[12px] mb-3.5 font-bold text-black/70">
                 {isBudgetLoading 
                   ? "Calculating AI Budget..." 
                   : `SPENT: ${thisMonthExpense.toLocaleString()}đ / LIMIT: ${Math.round(MONTHLY_BUDGET).toLocaleString()}đ`
                 }
               </div>
 
-              {/* Symmetrical progress bar */}
+              {/* Symmetrical progress bar (Centralized track with a vertical calendar-pace tick) */}
               <div className="relative w-full" style={{ height: 44 }}>
+                {/* Background bar — Total Budget limit track (Thin, 29px tall, always 100% wide) */}
                 <div
                   className="absolute"
                   style={{
@@ -405,11 +408,13 @@ return (
                     left: 0,
                     right: 0,
                     height: 29,
-                    backgroundColor: 'rgba(0,0,0,0.1)',
+                    backgroundColor: 'rgba(0,0,0,0.07)',
                     borderRadius: 0,
                   }}
-                  title={`Time Elapsed: ${daysElapsedPct}% of Month`}
+                  title="Total Budget Track"
                 />
+                
+                {/* Foreground bar — Budget spent so far (Thick, 44px tall, 100% solid black) */}
                 <div
                   className="absolute"
                   style={{
@@ -421,6 +426,16 @@ return (
                     borderRadius: 0,
                   }}
                   title={`Budget Spent: ${budgetSpentPct}%`}
+                />
+
+                {/* Vertical Calendar Pace Tick (At daysElapsedPct position, e.g. 3%) */}
+                <div
+                  className="absolute top-0 w-[2px] bg-black/35"
+                  style={{
+                    left: `${daysElapsedPct}%`,
+                    height: 44,
+                  }}
+                  title={`Calendar Pace: ${daysElapsedPct}% of Month`}
                 />
               </div>
 
@@ -441,14 +456,14 @@ return (
                 )}
               </div>
 
-              {/* Interactive Brutalist Savings Goal Editor (Standard sans-serif labels) */}
-              <div className="mt-3.5 pt-3 border-t border-black/10 flex flex-col gap-1.5">
+              {/* Interactive Brutalist Savings Goal Editor */}
+              <div className="mt-4 pt-3 border-t border-black/15 flex flex-col gap-1.5">
                 <label className="text-[9.5px] font-bold text-black/55 uppercase tracking-wider block">My Savings Goal</label>
                 <input 
                   type="text"
                   value={savingsGoal}
                   onChange={(e) => handleUpdateGoal(e.target.value)}
-                  placeholder="I want to save 2 million this month"
+                  placeholder="e.g. I want to save 10 million in 3 months"
                   className="w-full bg-black/10 border border-black/10 text-black text-xs py-1.5 px-3 rounded-xl focus:outline-none focus:border-black font-mono placeholder-black/35"
                 />
               </div>
