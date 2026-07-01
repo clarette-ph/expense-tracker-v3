@@ -212,17 +212,18 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
         Be specific, fun, and use their actual numbers and categories. Do not use generic filler words.
           
           Monthly Transactions: ${JSON.stringify(currentMonthTxs.map(t => {
-            const catName = seedCategories.find(c => c.id === t.category_id)?.name || 'Expense';
-            const ctxName = seedContexts.find(c => c.id === t.context_id)?.name || 'Personal';
-            return { 
-              type: t.type, 
-              amount: t.amount, 
-              category: catName,
-              context: ctxName,
-              description: t.description, 
-              date: t.date 
-            };
-          }))}`
+          // Fixed: Calls the robust local lookup helpers to prevent temporal dead-zone crashes
+          const catName = getCategoryNameById(t.category_id);
+          const ctxName = getContextNameById(t.context_id);
+          return { 
+            type: t.type, 
+            amount: t.amount, 
+            category: catName,
+            context: ctxName,
+            description: t.description, 
+            date: t.date 
+          };
+        }))}`
         );
 
         await new Promise(resolve => setTimeout(resolve, 1500));
