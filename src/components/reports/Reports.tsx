@@ -18,6 +18,7 @@ export default function Reports() {
     const today = new Date();
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`; // Defaults to current Month prefix
   });
+  const [propPickerOpen, setPropPickerOpen] = useState(false); // <-- ADD THIS LINE
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const { financialHealthText, financialHealthError, isFinancialHealthLoading } = useGeminiInsights({ transactions: state.transactions });
 
