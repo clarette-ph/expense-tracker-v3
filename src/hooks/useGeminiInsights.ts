@@ -14,6 +14,7 @@ const supabase = createClient(
 
 interface UseGeminiInsightsOptions {
   transactions: Transaction[];
+  savingsGoal: string;
 }
 
 interface GeminiInsightsResult {
@@ -160,8 +161,22 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
         await new Promise(resolve => setTimeout(resolve, 1500));
 
         // Fetch standard MoM percentage forecast
+        // Calculate average monthly income from historical transactions
+        const monthlyIncomes = txRef.current.filter(t => t.type === 'income');
+        const totalIncome = monthlyIncomes.reduce((s, t) => s + t.amount, 0);
+        const avgIncome = monthlyIncomes.length > 0 ? totalIncome : 6000000; // Default fallback to 6M if no income logged
+
+        // Ask Gemini to optimize a monthly spending budget based on their savings goal and real income
         const estimateRaw = await callGeminiWithTimeout(
-          `You are a financial forecasting model. Based on the following full transaction history, predict the final month-over-month percentage change for the current month by end of month. Consider spending trends and patterns. Return ONLY a number (e.g. 20 or -15). No symbols, no explanation, no units.\n\nTransaction history: ${JSON.stringify(txRef.current.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
+          `You are an AI financial forecasting and budgeting model.
+          The user has specified a savings goal: "${savingsGoal}".
+          They have an average monthly income of ${avgIncome} (based on their transaction history).
+          
+          Based on this savings goal and their actual transaction history, calculate an optimized, realistic, and strict monthly spending budget limit (in absolute numbers, e.g. 7500000 or 5000000) that they must not exceed this month to reach their goal.
+          
+          Consider their average spending and income. Return ONLY the final calculated number (e.g. 6000000 or 8500000). No currency symbols, no explanation, no units.
+
+          Transaction history: ${JSON.stringify(txRef.current.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
         );
 
         const parsed = parseFloat(estimateRaw.replace(/[^0-9.\-]/g, ''));
@@ -204,7 +219,7 @@ export function useGeminiInsights({ transactions }: UseGeminiInsightsOptions): G
       active = false;
       clearTimeout(timer);
     };
-  }, [transactions.length]); // Hook strictly triggers only when the transactions count changes!
+}, [transactions.length, savingsGoal]);
 
   return { 
     financialHealthText, 
