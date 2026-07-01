@@ -342,12 +342,10 @@ return (
         </div>
       </div>
 
-      {/* 6. Pace & Budget Spent (Centralized AI Savings Goal & Budget Optimizer) — yellow */}
+      {/* 6. Pace & Budget Spent (Symmetrical typography & dynamic goal explanation) — yellow */}
       <div className="rounded-[21px] p-[18px] pb-[14px]" style={{ backgroundColor: '#E4C334' }}>
         {(() => {
-          // Use the AI-calculated budget limit. If loading, default to a safe 6M fallback
           const MONTHLY_BUDGET = aiBudget && isFinite(aiBudget) && aiBudget > 0 ? aiBudget : 6000000;
-          
           const budgetSpentPct = Math.min(100, Math.round((thisMonthExpense / MONTHLY_BUDGET) * 100));
           const remainingBudget = Math.max(0, MONTHLY_BUDGET - thisMonthExpense);
           
@@ -357,22 +355,41 @@ return (
           
           const isOverPacing = budgetSpentPct > daysElapsedPct;
 
+          // ── DYNAMIC MATH PARSER FOR YOUR SAVINGS GOAL ──
+          const goalAmountMatch = savingsGoal.match(/save\s+(\d+(?:\.\d+)?)\s*(m|million)?/i);
+          const goalMonthsMatch = savingsGoal.match(/in\s+(\d+)\s*month/i);
+          
+          let goalAmount = 2000000; // Default 2M
+          if (goalAmountMatch) {
+            const num = parseFloat(goalAmountMatch[1]);
+            const unit = goalAmountMatch[2]?.toLowerCase();
+            goalAmount = num * (unit ? 1000000 : 1);
+          }
+          
+          let goalMonths = 6; // Default 6 months
+          if (goalMonthsMatch) {
+            goalMonths = parseInt(goalMonthsMatch[1]) || 6;
+          }
+          
+          const monthlyTarget = goalAmount / goalMonths;
+
           return (
             <div className="flex flex-col">
               <div className="flex items-center justify-between">
-                <span className="text-[10.5px] font-semibold tracking-[1.05px] text-black/50 uppercase">Pace & Budget</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/10 text-[#1a1a1a]">
+                {/* Standard Sans-Serif label */}
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-black/55">Pace & Budget</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/10 text-[#1a1a1a] tracking-normal">
                   {isOverPacing ? "OVERPACING" : "ON PACE"}
                 </span>
               </div>
               
-              {/* Displays the big spent percentage */}
-              <div className="text-[44px] font-bold tracking-tight leading-tight mt-1 text-black">
+              {/* Monospace for large percentage */}
+              <div className="text-[44px] font-bold tracking-tight leading-none mt-1 text-black font-mono">
                 {isBudgetLoading ? "..." : `${budgetSpentPct}%`}
               </div>
 
-              {/* Displays the exact numerical spent vs. budget limit */}
-              <div className="text-[12px] mb-4 font-bold text-black/70 font-mono">
+              {/* Monospace for exact numerical spent metrics */}
+              <div className="text-[12px] mb-3.5 font-bold text-black/70 font-mono">
                 {isBudgetLoading 
                   ? "Calculating AI Budget..." 
                   : `SPENT: ${thisMonthExpense.toLocaleString()}đ / LIMIT: ${Math.round(MONTHLY_BUDGET).toLocaleString()}đ`
@@ -407,20 +424,31 @@ return (
                 />
               </div>
 
-              {/* Displays exact numerical remaining balance and days elapsed */}
-              <div className="flex justify-between mt-2 text-[11px] font-bold text-black font-mono">
+              {/* Monospace for exact remaining balance */}
+              <div className="flex justify-between mt-2.5 text-[11px] font-bold text-black font-mono">
                 <span>REMAINING: {Math.round(remainingBudget).toLocaleString()}đ</span>
                 <span className="text-black/50">{daysElapsedPct}% MONTH OVER</span>
               </div>
 
-              {/* Interactive Brutalist Savings Goal Editor */}
-              <div className="mt-4 pt-3 border-t border-black/15 flex flex-col gap-1.5">
+              {/* Dynamic, Personalized AI Budget Explanation Text */}
+              <div className="mt-3.5 text-[11.5px] leading-relaxed text-black/75 font-medium border-t border-black/10 pt-3">
+                {isBudgetLoading ? (
+                  <span>Analyzing your data...</span>
+                ) : (
+                  <span>
+                    To save <strong>{formatCurrencyShort(goalAmount)}</strong> in <strong>{goalMonths} months</strong> ({formatCurrencyShort(monthlyTarget)}/mo), your monthly spending limit is optimized at <strong>{formatCurrencyShort(MONTHLY_BUDGET)}</strong> based on your transactions.
+                  </span>
+                )}
+              </div>
+
+              {/* Interactive Brutalist Savings Goal Editor (Standard sans-serif labels) */}
+              <div className="mt-3.5 pt-3 border-t border-black/10 flex flex-col gap-1.5">
                 <label className="text-[9.5px] font-bold text-black/55 uppercase tracking-wider block">My Savings Goal</label>
                 <input 
                   type="text"
                   value={savingsGoal}
                   onChange={(e) => handleUpdateGoal(e.target.value)}
-                  placeholder="e.g. I want to save 10 million in 3 months"
+                  placeholder="I want to save 2 million this month"
                   className="w-full bg-black/10 border border-black/10 text-black text-xs py-1.5 px-3 rounded-xl focus:outline-none focus:border-black font-mono placeholder-black/35"
                 />
               </div>
