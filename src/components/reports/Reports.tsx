@@ -461,7 +461,7 @@ return (
                   />
                 </button>
 
-                {propPickerOpen && (
+                {pickerOpen && (
                   <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-56 rounded-[18px] border border-[#333333] bg-[#1a1a1a] shadow-2xl overflow-hidden">
                     <div className="px-3 pt-3 pb-1">
                       <p className="text-[10px] font-semibold text-[#555555] tracking-widest uppercase text-center">
