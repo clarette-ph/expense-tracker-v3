@@ -43,16 +43,17 @@ async function callGeminiWithTimeout(prompt: string): Promise<string> {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
 
-export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiInsightsOptions): GeminiInsightsResult {
-  const cleanGoalKey = (savingsGoal || '').replace(/[^a-zA-Z0-9]/g, ''); 
+export function useGeminiInsights({ transactions, savingsGoal }: UseGeminiInsightsOptions): GeminiInsightsResult {
+  const cleanGoalKey = savingsGoal.replace(/[^a-zA-Z0-9]/g, '');
+  const todayObj = new Date();
+  const monthPrefix = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}`;
 
-  // Read initial values from LocalStorage so the dashboard loads instantly on refresh
+  // Read initial values from LocalStorage using monthPrefix instead of transactions.length
   const [financialHealthText, setFinancialHealthText] = useState<string | null>(() => {
-    const len = transactions.length;
-    const savedTime = localStorage.getItem('ai_time_' + len + '_' + cleanGoalKey);
-    const COOLDOWN_MS = 1000 * 60 * 15;
+    const savedTime = localStorage.getItem('ai_time_' + monthPrefix + '_' + cleanGoalKey);
+    const COOLDOWN_MS = 1000 * 60 * 60 * 24; // 24 Hours
     if (savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
-      return localStorage.getItem('ai_report_' + len + '_' + cleanGoalKey);
+      return localStorage.getItem('ai_report_' + monthPrefix + '_' + cleanGoalKey);
     }
     return null;
   });
@@ -61,27 +62,24 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
 
   // If cache is valid, skip the loading skeleton entirely!
   const [isFinancialHealthLoading, setIsFinancialHealthLoading] = useState(() => {
-    const len = transactions.length;
-    const savedTime = localStorage.getItem('ai_time_' + len + '_' + cleanGoalKey);
-    const COOLDOWN_MS = 1000 * 60 * 15;
+    const savedTime = localStorage.getItem('ai_time_' + monthPrefix + '_' + cleanGoalKey);
+    const COOLDOWN_MS = 1000 * 60 * 60 * 24;
     return !(savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS));
   });
 
   const [aiEstimate, setAiEstimate] = useState<number | null>(() => {
-    const len = transactions.length;
-    const savedTime = localStorage.getItem('ai_time_' + len + '_' + cleanGoalKey);
-    const COOLDOWN_MS = 1000 * 60 * 15;
+    const savedTime = localStorage.getItem('ai_time_' + monthPrefix + '_' + cleanGoalKey);
+    const COOLDOWN_MS = 1000 * 60 * 60 * 24;
     if (savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS)) {
-      const cached = localStorage.getItem('ai_estimate_' + len + '_' + cleanGoalKey);
+      const cached = localStorage.getItem('ai_estimate_' + monthPrefix + '_' + cleanGoalKey);
       return cached ? parseFloat(cached) : null;
     }
     return null;
   });
 
   const [isEstimateLoading, setIsEstimateLoading] = useState(() => {
-    const len = transactions.length;
-    const savedTime = localStorage.getItem('ai_time_' + len + '_' + cleanGoalKey);
-    const COOLDOWN_MS = 1000 * 60 * 15;
+    const savedTime = localStorage.getItem('ai_time_' + monthPrefix + '_' + cleanGoalKey);
+    const COOLDOWN_MS = 1000 * 60 * 60 * 24;
     return !(savedTime && (Date.now() - parseInt(savedTime) < COOLDOWN_MS));
   });
 
@@ -111,8 +109,8 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
 
         const currentCount = txRef.current.length;
 
-        // 2. If a valid cache exists, matches the transaction count, AND matches the active savings goal, use it immediately
-        if (cacheRow && cacheRow.tx_count === currentCount && cacheRow.goal_key === cleanGoalKey && active) {
+        // If a valid cache exists, matches the active savings goal, and was updated this month, use it immediately
+        if (cacheRow && cacheRow.goal_key === cleanGoalKey && cacheRow.updated_at && cacheRow.updated_at.startsWith(thisMonthPrefix) && active) {
           setFinancialHealthText(cacheRow.report_text);
           setAiEstimate(cacheRow.estimate_value ? parseFloat(cacheRow.estimate_value) : null);
           setIsFinancialHealthLoading(false);
@@ -255,7 +253,7 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
       active = false;
       clearTimeout(timer);
     };
-}, [transactions.length, savingsGoal]);
+}, [monthPrefix, savingsGoal]);
 
   return { 
     financialHealthText, 
