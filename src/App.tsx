@@ -408,13 +408,13 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
       <AppContext.Provider value={{ state, dispatch }}>
         <div className="min-h-screen bg-[#181818] text-[#FFFFFF] font-sans antialiased">
 {/* Desktop nav (Header slides smoothly on tap with no letter spacing) */}
-          <nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-[#181818]/90 backdrop-blur-md border-b border-[#333333]">
+<nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-[#181818]/90 backdrop-blur-md border-b border-[#333333]">
             <div className="text-sm font-semibold tracking-tight text-[#FFFFFF]">Finance</div>
             
             <div className="relative flex items-center gap-1">
-              {/* Expanded sliding pill to w-32 (128px) and adjusted transition step to 132px */}
+              {/* Added shrink-0 and changed left-1 to left-0 */}
               <div 
-                className="absolute top-1.5 bottom-1.5 left-1 w-32 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0" 
+                className="absolute top-1.5 bottom-1.5 left-0 w-32 shrink-0 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0" 
                 style={{
                   transform: `translateX(${activeIndex * 132}px)`, // 128px button + 4px gap = 132px step
                 }}
@@ -424,15 +424,14 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
                 <button
                   key={item.tab}
                   onClick={() => setActiveTab(item.tab)}
-                  // Expanded button to w-32 and shrank text to text-xs to make it look premium and spacious
-                  className={`relative z-10 flex items-center justify-center gap-2 w-32 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
+                  // Added shrink-0 to prevent browser layout shrinking on desktop
+                  className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
                     activeTab === item.tab
                       ? 'text-[#000000]'
                       : 'text-[#8B8B8B] hover:text-[#FFFFFF]'
                   }`}
                 >
                   {item.icon}
-                  {/* Removed 'tracking-wider' to remove the letter-spacing */}
                   <span className="hidden lg:inline">{item.label}</span>
                 </button>
               ))}
