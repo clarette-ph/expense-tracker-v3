@@ -1,4 +1,4 @@
-import { useState, useReducer, createContext, useContext, useCallback, useEffect } from 'react';
+import { useState, useReducer, createContext, useContext, useCallback, useEffect, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { Transaction, RecurringPayment, Debt, Category, Context, Tab, BudgetCategory } from './types';
 import { seedRecurring, seedCategories, seedContexts } from './data/mockData';
