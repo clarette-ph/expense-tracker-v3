@@ -8,7 +8,7 @@ import Reports from './components/reports/Reports';
 import Debts from './components/debts/Debts';
 import FloatingChatBar from './components/shared/FloatingChatBar';
 import { LayoutDashboard, ArrowLeftRight, BarChart3, Users } from 'lucide-react';
-import { formatCurrencyShort, computeNextDueDate } from './lib/utils';
+import { formatCurrencyShort, computeNextDueDate, addDays, dateToStr } from './lib/utils';
 
 // ── Supabase client ────────────────────────────────────────────────────────────
 const supabase = createClient(
@@ -374,25 +374,29 @@ useEffect(() => {
             }
           }
 
-          // 3. Next Date Calculation with safety fallbacks to prevent identical-date infinite loops
-          let nextDueDate = computeNextDueDate(r.next_due_date, r.interval_type, r.interval_days);
-
-          // Safe fallback if parser output is missing, identical, or invalid
-          if (!nextDueDate || nextDueDate === r.next_due_date || nextDueDate === 'Invalid Date') {
+          // 3. Calculate the next cycle's due date safely by advancing exactly one interval first
+          let nextDueDate = r.next_due_date;
+          if (r.interval_type === 'weekly') {
+            nextDueDate = addDays(r.next_due_date, 7);
+          } else if (r.interval_type === 'biweekly') {
+            nextDueDate = addDays(r.next_due_date, 14);
+          } else if (r.interval_type === 'monthly') {
             const d = new Date(r.next_due_date + 'T00:00:00');
-            if (r.interval_type === 'monthly') {
-              // Respect multi-month intervals (e.g. interval_days is 3 for Netflix every 3 months)
-              const monthsToAdd = r.interval_days && r.interval_days > 0 ? r.interval_days : 1;
-              d.setMonth(d.getMonth() + monthsToAdd);
-            } else if (r.interval_type === 'weekly') {
-              d.setDate(d.getDate() + 7);
-            } else if (r.interval_type === 'yearly') {
-              d.setFullYear(d.getFullYear() + 1);
-            } else {
-              d.setDate(d.getDate() + 30);
-            }
-            nextDueDate = d.toISOString().split('T')[0];
+            const monthsToAdd = r.interval_days && r.interval_days > 0 ? r.interval_days : 1;
+            d.setMonth(d.getMonth() + monthsToAdd);
+            nextDueDate = dateToStr(d);
+          } else if (r.interval_type === 'custom' && r.interval_days) {
+            nextDueDate = addDays(r.next_due_date, r.interval_days);
+          } else if (r.interval_type === 'yearly') {
+            const d = new Date(r.next_due_date + 'T00:00:00');
+            d.setFullYear(d.getFullYear() + 1);
+            nextDueDate = dateToStr(d);
+          } else {
+            nextDueDate = addDays(r.next_due_date, 30); // Default fallback
           }
+
+          // Fast-forward to the future if it is still in the past (using your safe utils helper)
+          nextDueDate = computeNextDueDate(nextDueDate, r.interval_type, r.interval_days);
 
           // Advance schedule in database
           const { error: updErr } = await supabase
