@@ -285,6 +285,7 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
 
   const triggerRefresh = useCallback(() => setRefreshKey(k => k + 1), []);
 
+  const processedSubsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     saveState(state);
   }, [state]);
@@ -305,93 +306,118 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     return () => window.visualViewport?.removeEventListener('resize', handleResize);
   }, []);
   
-// ── 3. Unified Database Load & Auto-Billing Ledger (Fully balanced & error-free) ──
-  useEffect(() => {
-    // A. Fetch normal transactions (loads your completed history)
-    supabase
-      .from('parsed_transactions')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (error) {
-          console.error('Supabase fetch error:', error.message);
-          return;
-        }
-        if (data) {
-          dispatch({ type: 'SET_TRANSACTIONS', payload: (data as SupabaseRow[]).map(mapRow) });
-        }
-      });
+// ── 3. Unified Database Load & Auto-Billing Ledger (Fully balanced, idempotent & loop-free) ──
+useEffect(() => {
+  const loadDataAndAutoBill = async () => {
+    try {
+      // Fetch both collections in parallel to guarantee we have the latest transaction list before auto-billing
+      const [txResult, recResult] = await Promise.all([
+        supabase
+          .from('parsed_transactions')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('recurring_payments')
+          .select('*')
+      ]);
 
-    // B. Fetch recurring payments, trigger Auto-Billing, and run diagnostic logs
-    supabase
-      .from('recurring_payments')
-      .select('*')
-      .then(({ data, error }) => {
-        if (error) {
-          console.error('Supabase fetch error for recurring payments:', error.message);
-          return;
-        }
-        if (data) {
-          const mapped = data.map(mapRecurringRow);
-          dispatch({ type: 'SET_RECURRING', payload: mapped });
+      if (txResult.error) throw txResult.error;
+      if (recResult.error) throw recResult.error;
 
-          // ── AUTOMATED LEDGER: AUTO-BILL DUE SUBSCRIPTIONS ──
-          // Zero-dependency local date string (YYYY-MM-DD) in Vietnam timezone (UTC+7)
-          const localDate = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
-          const todayStr = localDate.toISOString().split('T')[0];
+      const latestTransactions = (txResult.data as SupabaseRow[]).map(mapRow);
+      const latestRecurring = recResult.data.map(mapRecurringRow);
 
-          // ── DIAGNOSTIC LOGS ──
-          console.log("=== AUTO-BILL DIAGNOSTICS ===");
-          console.log("Today's Date String:", todayStr);
-          console.log("Mapped Subscriptions in React:", mapped);
-          
-          const duePayments = mapped.filter(r => r.is_active && r.next_due_date && r.next_due_date <= todayStr);
-          console.log("Due Payments Found:", duePayments);
-          console.log("=============================");
+      dispatch({ type: 'SET_TRANSACTIONS', payload: latestTransactions });
+      dispatch({ type: 'SET_RECURRING', payload: latestRecurring });
 
-          // ── AUTOMATED LEDGER: AUTO-BILL DUE SUBSCRIPTIONS ──
-          if (duePayments.length > 0) {
-            (async () => {
-              try {
-                for (const r of duePayments) {
-                  // Resolve Category & Context text names
-                  const catName = seedCategories.find(c => c.id === r.category_id)?.name || 'Subscriptions';
-                  const ctxName = seedContexts.find(c => c.id === r.context_id)?.name || 'Personal';
+      // Zero-dependency local date string (YYYY-MM-DD) in Vietnam timezone (UTC+7)
+      const localDate = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
+      const todayStr = localDate.toISOString().split('T')[0];
 
-                  // Auto-log a completed transaction history row in parsed_transactions
-                  const { error: insErr } = await supabase.from('parsed_transactions').insert({
-                    amount: r.amount,
-                    type: 'Expense',
-                    category: catName,
-                    context: ctxName,
-                    description: `${r.name} subscription charge`,
-                    date: r.next_due_date, // Logged exactly on its due date
-                  });
+      const duePayments = latestRecurring.filter(
+        r => r.is_active && r.next_due_date && r.next_due_date <= todayStr
+      );
 
-                  if (insErr) {
-                    console.error('Auto-billing database insert failed:', insErr.message);
-                  }
+      if (duePayments.length > 0) {
+        let hasUpdatedSchedule = false;
 
-                  // Calculate the next cycle's due date
-                  const nextDueDate = computeNextDueDate(r.next_due_date, r.interval_type, r.interval_days);
+        for (const r of duePayments) {
+          const lockKey = `${r.id}_${r.next_due_date}`;
 
-                  // Advance the subscription schedule in the database
-                  await supabase
-                    .from('recurring_payments')
-                    .update({ next_due_date: nextDueDate })
-                    .eq('id', r.id);
-                }
-                
-                // Refresh the UI so the new transaction immediately updates the total balance!
-                triggerRefresh();
-              } catch (err) {
-                console.error('Auto-billing failed:', err);
-              }
-            })();
+          // 1. Session Lock: Skip if this specific due date has already been handled in this browser session
+          if (processedSubsRef.current.has(lockKey)) {
+            continue;
+          }
+          processedSubsRef.current.add(lockKey);
+
+          // 2. Idempotency Check: Verify if a charge already exists in database for this specific due date
+          const isAlreadyBilled = latestTransactions.some(
+            t => t.description === `${r.name} subscription charge` && t.date === r.next_due_date
+          );
+
+          if (!isAlreadyBilled) {
+            const catName = seedCategories.find(c => c.id === r.category_id)?.name || 'Subscriptions';
+            const ctxName = seedContexts.find(c => c.id === r.context_id)?.name || 'Personal';
+
+            // Auto-log the missing transaction
+            const { error: insErr } = await supabase.from('parsed_transactions').insert({
+              amount: r.amount,
+              type: 'Expense',
+              category: catName,
+              context: ctxName,
+              description: `${r.name} subscription charge`,
+              date: r.next_due_date,
+            });
+
+            if (insErr) {
+              console.error('Auto-billing database insert failed:', insErr.message);
+            }
+          }
+
+          // 3. Next Date Calculation with safety fallbacks to prevent identical-date infinite loops
+          let nextDueDate = computeNextDueDate(r.next_due_date, r.interval_type, r.interval_days);
+
+          // Safe fallback if parser output is missing, identical, or invalid
+          if (!nextDueDate || nextDueDate === r.next_due_date || nextDueDate === 'Invalid Date') {
+            const d = new Date(r.next_due_date + 'T00:00:00');
+            if (r.interval_type === 'monthly') {
+              // Respect multi-month intervals (e.g. interval_days is 3 for Netflix every 3 months)
+              const monthsToAdd = r.interval_days && r.interval_days > 0 ? r.interval_days : 1;
+              d.setMonth(d.getMonth() + monthsToAdd);
+            } else if (r.interval_type === 'weekly') {
+              d.setDate(d.getDate() + 7);
+            } else if (r.interval_type === 'yearly') {
+              d.setFullYear(d.getFullYear() + 1);
+            } else {
+              d.setDate(d.getDate() + 30);
+            }
+            nextDueDate = d.toISOString().split('T')[0];
+          }
+
+          // Advance schedule in database
+          const { error: updErr } = await supabase
+            .from('recurring_payments')
+            .update({ next_due_date: nextDueDate })
+            .eq('id', r.id);
+
+          if (updErr) {
+            console.error('Failed to advance subscription schedule:', updErr.message);
+          } else {
+            hasUpdatedSchedule = true;
           }
         }
-      });
-  }, [refreshKey]);
+
+        if (hasUpdatedSchedule) {
+          triggerRefresh();
+        }
+      }
+    } catch (err: any) {
+      console.error('Unified load & auto-billing failed:', err.message || err);
+    }
+  };
+
+  loadDataAndAutoBill();
+}, [refreshKey]);
 
   const renderTab = useCallback(() => {
     switch (activeTab) {
