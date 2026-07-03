@@ -23,6 +23,20 @@ interface ChatMessage {
 export default function FloatingChatBar() {
   const { state } = useAppState(); // Retrieve live state to check for deletions
   const { triggerRefresh } = useRefresh();
+  // Mobile Keyboard Detection
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.visualViewport) {
+        // If the visual viewport height shrinks, the keyboard is active
+        setIsKeyboardOpen(window.visualViewport.height < window.innerHeight * 0.85);
+      }
+    };
+    
+    window.visualViewport?.addEventListener('resize', handleResize);
+    return () => window.visualViewport?.removeEventListener('resize', handleResize);
+  }, []);
   const [chatInput, setChatInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +136,9 @@ export default function FloatingChatBar() {
   };
 
   return (
-    <div className="fixed bottom-[86px] md:bottom-[24px] left-0 right-0 z-40 px-4 max-w-6xl mx-auto flex flex-col items-center">
+    <div className={`fixed ${
+      isKeyboardOpen ? 'bottom-2' : 'bottom-[86px]'
+    } md:bottom-[24px] left-0 right-0 z-40 px-4 max-w-6xl mx-auto flex flex-col items-center`}>
       
       {/* ── SLIDING CHAT HISTORY PANEL ── */}
       {isChatExpanded && (
@@ -227,6 +243,12 @@ return (
             rows={1}
             value={chatInput}
             onChange={handleInput}
+            onFocus={() => {
+              // Smoothly centers the input viewport 150ms after the keyboard slides up
+              setTimeout(() => {
+                textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 150);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
