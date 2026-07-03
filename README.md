@@ -6,7 +6,7 @@ A modern, intelligent financial tracking application built with React, Supabase,
 
 * **Natural Language Logging:** Type expenses naturally (e.g., "20k grab") and the Supabase Edge Function uses Gemini AI to automatically categorize, format, and log the transaction.
 * **AI Financial Health Insights:** Generates personalized financial advice and end-of-month percentage forecasting based on your actual spending data (powered by `gemini-1.5-flash`).
-* **Smart Caching:** Built-in local storage caching for AI reports (15-minute cooldown tied to transaction count) to optimize API usage and prevent rate-limiting (429 errors).
+* **Smart Caching:** Built-in local storage caching for AI reports (15-minute cooldown tied to transaction count) to optimize API usage and prevent rate-limiting (429 errors). 
 * **Debt Tracking:** Dedicated system to monitor, edit, and settle ongoing debts.
 * **Upcoming Payments:** Automatically tracks recurring subscriptions and future-dated transactions within a 14-day rolling window.
 * **Full CRUD Functionality:** Seamlessly edit, update, or delete past transactions directly from the UI, with immediate syncing to the database.
