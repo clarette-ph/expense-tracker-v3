@@ -21,23 +21,23 @@ export default function BrutalistSelect({
   className = '',
 }: BrutalistSelectProps) {
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
-      <label className="text-xs font-medium text-[#666666] tracking-wider uppercase">
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label className="text-label font-semibold uppercase tracking-label-tight text-subtle">
         {label}
       </label>
       <div className="relative">
         <select
           value={value}
           onChange={e => onChange(e.target.value)}
-          className="w-full bg-[#1A1A1A] border border-[#333333] rounded-2xl px-4 py-3 text-[#FFFFFF] font-mono text-sm outline-none focus:border-[#978DAC] transition-colors appearance-none cursor-pointer pr-10"
+          className="w-full cursor-pointer appearance-none rounded-control border border-line bg-surface-input px-3 py-2.5 pr-9 text-body text-ink font-mono outline-none transition-colors focus:border-accent-purple-deep"
         >
           {options.map(opt => (
-            <option key={opt.value} value={opt.value} className="bg-[#1A1A1A] text-[#FFFFFF]">
+            <option key={opt.value} value={opt.value} className="bg-surface-input text-ink">
               {opt.label}
             </option>
           ))}
         </select>
-        <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#666666] pointer-events-none" />
+        <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-subtle" />
       </div>
     </div>
   );
