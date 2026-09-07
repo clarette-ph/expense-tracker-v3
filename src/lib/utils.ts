@@ -122,13 +122,13 @@ export function calculateBalance(transactions: Transaction[], asOfDate: string =
 
 export function calculateDailyIncome(transactions: Transaction[], dateStr: string): number {
   return transactions
-    .filter(t => t.date === dateStr && t.type === 'income' && !t.debt_partner)
+    .filter(t => t.date === dateStr && t.type === 'income' && !t.debt_partner && !t.is_reconciliation)
     .reduce((sum, t) => sum + t.amount, 0);
 }
 
 export function calculateDailyExpense(transactions: Transaction[], dateStr: string): number {
   return transactions
-    .filter(t => t.date === dateStr && t.type === 'expense' && !t.debt_partner)
+    .filter(t => t.date === dateStr && t.type === 'expense' && !t.debt_partner && !t.is_reconciliation)
     .reduce((sum, t) => sum + t.amount, 0);
 }
 
