@@ -1,5 +1,4 @@
 import { useState, useReducer, createContext, useContext, useCallback, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import type { Transaction, RecurringPayment, Debt, Category, Context, Tab, BudgetCategory } from './types';
 import { seedRecurring, seedCategories, seedContexts } from './data/mockData';
 import Dashboard from './components/dashboard/Dashboard';
@@ -7,14 +6,8 @@ import Transactions from './components/transactions/Transactions';
 import Reports from './components/reports/Reports';
 import Debts from './components/debts/Debts';
 import FloatingChatBar from './components/shared/FloatingChatBar';
+import { supabase } from './lib/supabase';
 import { LayoutDashboard, ArrowLeftRight, BarChart3, Users } from 'lucide-react';
-import { formatCurrencyShort } from './lib/utils';
-
-// ── Supabase client ────────────────────────────────────────────────────────────
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-);
 
 // ── Storage key — bumped to v2 to avoid stale mock data in localStorage ────────
 const STORAGE_KEY = 'finance-app-state-v2';
@@ -145,48 +138,6 @@ function mapRecurringRow(r: any): RecurringPayment {
     duration_repeats: r.duration_repeats ? Number(r.duration_repeats) : undefined,
     next_due_date: String(r.next_due_date || r.start_date || ''),
     is_active: Boolean(r.is_active)
-  };
-}
-
-function mapTransactionToDebt(row: any): Debt {
-  const cat = seedCategories.find(c => c.name === row.category);
-  const ctx = seedContexts.find(c => c.name === row.context);
-  
-  const desc = (row.description || '').toLowerCase();
-  
-  // 1. Determine direction based on common description keywords
-  let direction: 'owed_to_me' | 'i_owe' = 'owed_to_me';
-  if (
-    desc.includes('borrow') || 
-    desc.includes('borrowed') || 
-    desc.includes('i owe') || 
-    desc.includes('repay') || 
-    desc.includes('pay back')
-  ) {
-    direction = 'i_owe';
-  } else if (
-    desc.includes('lent') || 
-    desc.includes('lend') || 
-    desc.includes('owe me')
-  ) {
-    direction = 'owed_to_me';
-  }
-
-  // 2. Check if the debt has been settled (e.g. negative amount or "paid back" in description)
-  const is_settled = row.amount < 0 || desc.includes('paid back') || desc.includes('settled') || desc.includes('repaid');
-
-  return {
-    id: row.id,
-    user_id: 'user-001',
-    created_at: row.created_at,
-    person_name: row.debt_partner,
-    amount: Math.abs(row.amount), // Debt values are typically stored as positive numbers
-    direction,
-    description: row.description,
-    category_id: cat?.id ?? 'cat-exp-12', // Default to Gifts category
-    context_id: ctx?.id ?? 'ctx-1',
-    is_settled,
-    settled_at: is_settled ? row.created_at : undefined,
   };
 }
 
@@ -354,28 +305,19 @@ useEffect(() => {
   loadData();
 }, [refreshKey]);
 
-  const renderTab = useCallback(() => {
-    switch (activeTab) {
-      case 'dashboard':    return <Dashboard />;
-      case 'transactions': return <Transactions />;
-      case 'reports':      return <Reports />;
-      case 'debts':        return <Debts />;
-      default:             return <Dashboard />;
-    }
-  }, [activeTab]);
 
   return (
     <RefreshContext.Provider value={{ refreshKey, triggerRefresh }}>
       <AppContext.Provider value={{ state, dispatch }}>
-        <div className="min-h-screen bg-[#181818] text-[#FFFFFF] font-sans antialiased">
+        <div className="min-h-screen bg-canvas text-ink font-sans antialiased">
 {/* Desktop nav (Header slides smoothly on tap with no letter spacing) */}
-<nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-[#181818]/90 backdrop-blur-md border-b border-[#333333]">
-            <div className="text-sm font-semibold tracking-tight text-[#FFFFFF]">Finance</div>
+<nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-canvas/90 backdrop-blur-md border-b border-line">
+            <div className="text-sm font-semibold tracking-tight text-ink">Finance</div>
             
             <div className="relative flex items-center gap-1">
               {/* Added shrink-0 and changed left-1 to left-0 */}
               <div 
-                className="absolute top-1.5 bottom-1.5 left-0 w-32 shrink-0 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0" 
+                className="absolute top-1.5 bottom-1.5 left-0 w-32 shrink-0 bg-accent-purple rounded-xl transition-all duration-300 ease-out z-0" 
                 style={{
                   // Move by one full button width (100%) + the Tailwind gap-1 (0.25rem)
                   // per tab. Keeping both pieces relative prevents drift when the browser
@@ -391,8 +333,8 @@ useEffect(() => {
                   // Added shrink-0 to prevent browser layout shrinking on desktop
                   className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
                     activeTab === item.tab
-                      ? 'text-[#000000]'
-                      : 'text-[#8B8B8B] hover:text-[#FFFFFF]'
+                      ? 'text-black'
+                      : 'text-muted hover:text-[#FFFFFF]'
                   }`}
                 >
                   {item.icon}
