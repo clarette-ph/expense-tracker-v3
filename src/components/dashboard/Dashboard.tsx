@@ -311,7 +311,7 @@ return (
               setReconcileError(null);
               setReconcileOpen(true);
             }}
-            className="flex items-center gap-1.5 text-label font-semibold uppercase tracking-label-tight text-muted hover:text-white transition-colors"
+            className="flex items-center gap-1.5 text-label font-semibold uppercase tracking-label-tight text-muted hover:text-ink transition-colors"
           >
             <RefreshCw size={11} />
             Reconcile balance
@@ -492,7 +492,7 @@ return (
             />
           </div>
 
-          <div className="mt-2.5 flex justify-between gap-3 text-meta font-bold text-black font-mono">
+          <div className="mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-1 text-meta font-bold text-black font-mono">
             <span>REMAINING: {Math.round(remainingBudget).toLocaleString()}đ</span>
             <span className="text-black/50">{daysElapsedPct}% MONTH OVER</span>
           </div>
@@ -563,8 +563,8 @@ return (
                     <Icon size={15} className="text-muted" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-body-lg font-semibold text-white">{t.description}</div>
-                    <div className="text-meta text-gray-400 mt-1">{getRelativeDateLabel(t.date)}</div>
+                    <div className="text-body-lg font-semibold text-ink">{t.description}</div>
+                    <div className="text-meta text-muted mt-1">{getRelativeDateLabel(t.date)}</div>
                   </div>
                   <span className={`text-body-lg font-bold shrink-0 ${t.type === 'income' ? 'text-accent-mint-text' : 'text-accent-purple-text'}`}>
                     {formatCurrencyShort(t.amount)}
@@ -590,7 +590,7 @@ return (
         <div className="flex flex-col gap-4">
           <div>
             <div className="text-meta text-muted mb-2">
-              Recorded balance: <strong className="text-white">{formatCurrency(balance)}</strong>
+              Recorded balance: <strong className="text-ink">{formatCurrency(balance)}</strong>
             </div>
             <label className="text-label font-semibold uppercase tracking-wider text-muted block mb-1.5">
               Actual balance now
@@ -604,7 +604,7 @@ return (
                 setReconcileError(null);
               }}
               placeholder="e.g. 8420000"
-              className="w-full rounded-xl border border-line bg-canvas px-3 py-3 text-body-lg text-white focus:outline-none focus:border-subtle"
+              className="w-full rounded-xl border border-line bg-canvas px-3 py-3 text-body-lg text-ink focus:outline-none focus:border-subtle"
             />
           </div>
 
@@ -622,7 +622,7 @@ return (
 
           {reconcileError && <div className="text-meta text-accent-red">{reconcileError}</div>}
 
-          <div className="flex gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
             <button
               type="button"
               onClick={handleReconcile}
