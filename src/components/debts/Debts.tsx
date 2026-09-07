@@ -5,10 +5,8 @@ import type { Transaction } from '../../types';
 import { formatCurrencyShort } from '../../lib/utils';
 import { getIcon } from '../../lib/icons';
 import Modal from '../shared/Modal';
-import BrutalistInput from '../shared/BrutalistInput';
-import BrutalistSelect from '../shared/BrutalistSelect';
 import BrutalistToggle from '../shared/BrutalistToggle';
-import { Plus, Check, ChevronDown, Sparkles } from 'lucide-react';
+import { Plus, Check, ChevronDown } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
@@ -115,15 +113,6 @@ export default function Debts() {
 
   const totalOwedToMe = owedToMe.reduce((s, d) => s + d.amount, 0);
   const totalIOwe     = iOwe.reduce((s, d) => s + d.amount, 0);
-
-  const categoryOptions = useMemo(
-    () => state.categories.filter(c => c.id.startsWith('cat-exp')).map(c => ({ value: c.id, label: c.name })),
-    [state.categories]
-  );
-  const contextOptions = useMemo(
-    () => state.contexts.map(c => ({ value: c.id, label: c.name })),
-    [state.contexts]
-  );
 
   const getCategoryIcon = (id: string) => {
     const cat = state.categories.find(c => c.id === id);
