@@ -28,16 +28,16 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#232323] p-6 m-4 rounded-2xl border border-[#333333]"
+        className="relative m-3 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card border border-line bg-surface p-4 sm:m-4 sm:p-5"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-4 mb-6">
-          <h2 className="text-lg font-semibold tracking-tight text-[#FFFFFF]">
+        <div className="mb-4 flex items-center justify-between pb-2">
+          <h2 className="text-value font-semibold tracking-tight text-ink">
             {title}
           </h2>
           <button
             onClick={onClose}
-            className="text-[#666666] hover:text-[#FFFFFF] transition-colors rounded-full p-1"
+            className="rounded-full p-1 text-subtle transition-colors hover:text-ink"
             aria-label="Close"
           >
             <X size={20} />
