@@ -268,7 +268,7 @@ export default function App() {
   
   // Load persisted transactions and subscriptions. Recurring charges are confirmed manually.
   useEffect(() => {
-  const loadData = async () => {
+    const loadData = async () => {
     try {
       const [txResult, recResult] = await Promise.all([
         supabase
@@ -296,7 +296,7 @@ export default function App() {
     }
   };
 
-  loadData();
+    loadData();
   }, [refreshKey]);
 
 
@@ -320,7 +320,7 @@ export default function App() {
                 <button
                   key={item.tab}
                   onClick={() => setActiveTab(item.tab)}
-                  className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-small font-semibold rounded-xl transition-colors duration-300 ${
+                  className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-small font-semibold rounded-control transition-colors duration-300 ${
                     activeTab === item.tab
                       ? 'text-black'
                       : 'text-muted hover:text-ink'
@@ -333,13 +333,12 @@ export default function App() {
             </div>
           </nav>
 
-{/* Mobile bottom nav (100% mathematically aligned on iPhones) */}
-          <nav className={`md:hidden fixed bottom-[-1px] left-0 right-0 z-40 grid grid-cols-4 bg-canvas/95 backdrop-blur-md border-t border-line pt-3 pb-5 px-0 ${ // Changed py-3 to pt-3 pb-5
+          <nav className={`md:hidden fixed bottom-[-1px] left-0 right-0 z-40 grid grid-cols-4 bg-canvas/95 backdrop-blur-md border-t border-line pt-3 pb-5 px-0${
             isKeyboardOpen ? 'hidden' : 'grid'
           }`}>
             
             <div
-              className="absolute bottom-1 left-0 top-1 z-0 w-1/4 scale-[0.88] rounded-xl bg-accent-purple transition-all duration-300 ease-out"
+              className="absolute bottom-1 left-0 top-1 z-0 w-1/4 scale-[0.88] rounded-control bg-accent-purple transition-all duration-300 ease-out"
               style={{
                 transform: `translateX(${activeIndex * 100}%)`,
               }}
