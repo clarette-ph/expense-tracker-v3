@@ -256,10 +256,34 @@ function chooseRecentPattern(
   return stats.count >= 2 && confidence >= 0.7 ? winner : null;
 }
 
+function minutesInVietnam(iso: string): { date: string; minutes: number } | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const date = d.toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+  const hour = Number(d.toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    hour12: false,
+  }));
+  const minute = Number(d.toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    minute: "2-digit",
+    hour12: false,
+  }));
+  return { date, minutes: hour * 60 + minute };
+}
+
+function circularMinuteDistance(a: number, b: number): number {
+  const diff = Math.abs(a - b);
+  return Math.min(diff, 1440 - diff);
+}
+
 function applyLearnedPatterns(
   parsed: ParsedTransaction,
   inputText: string,
   recentTransactions: RecentTransaction[] | undefined,
+  nowIso: string,
+  today: string,
 ): ParsedTransaction {
   if (!recentTransactions?.length || parsed.type === "Subscription") return parsed;
 
@@ -281,7 +305,23 @@ function applyLearnedPatterns(
     parsed.context = explicitContext;
   } else {
     const learnedContext = chooseRecentPattern(sameDescription, "context");
-    if (learnedContext && CONTEXTS.includes(learnedContext)) parsed.context = learnedContext;
+    if (learnedContext && CONTEXTS.includes(learnedContext)) {
+      parsed.context = learnedContext;
+    } else if (parsed.date === today) {
+      // Time-of-day is a fallback only for transactions logged on the same day.
+      // Backfilled rows are excluded because created_at would not represent purchase time.
+      const nowLocal = minutesInVietnam(nowIso);
+      if (nowLocal) {
+        const sameTimeWindow = sameDescription.filter(t => {
+          const logged = minutesInVietnam(t.created_at);
+          return logged &&
+            logged.date === t.date &&
+            circularMinuteDistance(logged.minutes, nowLocal.minutes) <= 120;
+        });
+        const timeContext = chooseRecentPattern(sameTimeWindow, "context");
+        if (timeContext && CONTEXTS.includes(timeContext)) parsed.context = timeContext;
+      }
+    }
   }
 
   return parsed;
@@ -423,51 +463,25 @@ let parsed: ParsedTransaction | ParsedTransaction[];
       const geminiKey = Deno.env.get("GEMINI_API_KEY");
       if (!geminiKey) return respond({ error: "GEMINI_API_KEY not configured" }, 500);
 
-      // Recent transactions are soft memory. Newer examples are sent first.
-      let historyNote = "";
-      if (recentTransactions && recentTransactions.length > 0) {
-        const examples = recentTransactions
-          .slice(0, 24)
-          .map((t) => {
-            const created = new Date(t.created_at);
-            const createdDate = created.toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
-            const createdTime = created.toLocaleTimeString("en-GB", {
-              timeZone: "Asia/Ho_Chi_Minh",
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            });
-            const timing = createdDate === t.date ? `same-day around ${createdTime}` : "backfilled later";
-            return `"${t.description}" → ${t.category} / ${t.context} (${t.type}, ${t.date}, ${timing})`;
-          })
-          .join("; ");
-        historyNote = `\nRecent transaction memory (newest first; use only when pattern is strong and current input is ambiguous): ${examples}`;
-      }
+      // Recent transactions are used only by deterministic post-processing below.
+      // They are intentionally NOT appended to the Gemini prompt, keeping token usage small.
 
       // 1. System Prompt is completely static (allowing Google to cache it)
       const systemPrompt = buildSystemPrompt();
 
       // 2. Dynamic information is passed in the user payload
-      const nowTime = new Date().toLocaleTimeString("en-GB", {
-        timeZone: "Asia/Ho_Chi_Minh",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
-
       const userPayload = `
 Today's Date: ${today}
-Current Local Time (Asia/Ho_Chi_Minh): ${nowTime}
-${historyNote}
 
 User Input to Parse: "${text}"
 `;
 
      try {
         const geminiParsed = await callGemini(userPayload, geminiKey, systemPrompt, today);
+        const nowIso = new Date().toISOString();
         parsed = Array.isArray(geminiParsed)
-          ? geminiParsed.map(item => applyLearnedPatterns(item, text, recentTransactions))
-          : applyLearnedPatterns(geminiParsed, text, recentTransactions);
+          ? geminiParsed.map(item => applyLearnedPatterns(item, text, recentTransactions, nowIso, today))
+          : applyLearnedPatterns(geminiParsed, text, recentTransactions, nowIso, today);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error("All Gemini attempts failed. Error:", msg);
