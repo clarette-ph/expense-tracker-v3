@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const EXPENSE_CATEGORIES = [
   "Transport", "Food", "Groceries", "Personal Care", "Beauty",
-  "Health", "Home", "Pets", "Leisure", "Gadgets", "Subscriptions", "Gifts", "Savings", "Work"
+  "Health", "Home", "Pets", "Leisure", "Gadgets", "Subscriptions", "Gifts", "Savings", "Work", "Utilities", "Hobbies"
 ];
 
 const INCOME_CATEGORIES = [
@@ -16,7 +16,7 @@ function buildSystemPrompt(): string {
   return `You are a financial transaction parser. Extract data from the user's input and return STRICTLY a JSON object (or JSON array of objects if multiple transactions are detected) matching this TypeScript interface:
 
 interface ParsedTransaction {
-  amount: number;                  // Number. Can be NEGATIVE for debt settlements. Otherwise positive.
+  amount: number;                  // Always positive. Cash direction is represented by type.
   type: "Expense" | "Income" | "Subscription";
   category: string;                // Must match allowed lists below.
   context: string;                 // Personal, Partner, Friends, Family, Hustle
@@ -32,10 +32,15 @@ CORE PARSING RULES:
 2. UPCOMING / FUTURE PAYMENTS: If the transaction date parsed is in the future relative to "Today's date", set "is_coming" to true.
 3. SUBSCRIPTIONS: Set type to "Subscription". Map "recurrence_interval" (e.g. "every month" -> "monthly", "every 22 days" -> "custom_22", "every 3 months" -> "custom_90").
 4. DEBTS & LENDING (STRICT LIMITS):
-   - Only treat a transaction as a debt if there is an EXPLICIT lending or borrowing keyword (such as "cho vay", "cho mượn", "lend", "lent", "borrow", "borrowed", "vay", "mượn", "nợ").
-   - Do NOT blindly flag any transaction containing a human name as a debt. For example, "mua trà sữa cho Huấn" (buying milk tea for Huan) is a standard "Food" expense with Friends context, NOT a debt (debt_partner must remain null).
-   - AMOUNT SIGN RULES: All normal transactions must strictly have POSITIVE amounts.
-   - ONLY debt-related settlements and repayments (e.g., "Anna paid me back 20k", "repaid Tom 50k", or "repaid nợ") can have a NEGATIVE amount (e.g., -20000 or -50000). Set debt_partner accordingly.
+   - Only treat a transaction as a debt if there is an EXPLICIT lending, borrowing, debt, or repayment phrase (such as "cho vay", "cho mượn", "lend", "lent", "borrow", "borrowed", "vay", "mượn", "nợ", "paid me back", "repayment", "repaid").
+   - Do NOT blindly flag any transaction containing a human name as a debt. For example, "mua trà sữa cho Huấn" (buying milk tea for Huan) is a standard Food expense with Friends context, NOT a debt.
+   - ALL amounts are positive.
+   - Cash direction uses type:
+     * I lend someone money -> Expense
+     * I borrow money -> Income
+     * Someone repays me -> Income
+     * I repay someone -> Expense
+   - Always set debt_partner for those four debt cases. Debt rows are excluded from normal spending/income reports by the app.
 5. LANGUAGE: Description is always in English unless it's proper names (e.g. "Tẻo", "Bông", "Nha Trang"). Auto correct typos and grammar errors (e.g. "bike" instead of "bikr", "food" instead of "foods")
 
 CATEGORIES:
@@ -92,6 +97,7 @@ interface ParsedTransaction {
   is_coming: boolean;
 recurrence_interval: string | null; // 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom_X' | null
   debt_partner: string | null;
+  debt_reference_id?: string | null;
 }
 
 function isValidDateStr(s: unknown): s is string {
@@ -104,8 +110,9 @@ function validateSingle(item: unknown, fallbackDate: string): ParsedTransaction 
   const d = item as Record<string, unknown>;
 
   // 1. Amount Normalization
-  const amount = Number(d.amount);
-  if (!isFinite(amount) || amount === 0) throw new Error(`Invalid amount: ${d.amount}`);
+  const rawAmount = Number(d.amount);
+  if (!isFinite(rawAmount) || rawAmount === 0) throw new Error(`Invalid amount: ${d.amount}`);
+  const amount = Math.abs(rawAmount);
 
   // 2. Type Normalization (e.g. lowercase 'subscription' -> capitalized 'Subscription')
   let type = typeof d.type === "string" ? d.type.trim() : "Expense";
@@ -162,7 +169,8 @@ function validateSingle(item: unknown, fallbackDate: string): ParsedTransaction 
     date,
     is_coming,
     recurrence_interval,
-    debt_partner: typeof d.debt_partner === "string" ? d.debt_partner.trim() : null
+    debt_partner: typeof d.debt_partner === "string" ? d.debt_partner.trim() : null,
+    debt_reference_id: typeof d.debt_reference_id === "string" ? d.debt_reference_id.trim() : null
   };
 }
 
@@ -309,6 +317,35 @@ User Input to Parse: "${text}"
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    // Short-window idempotency: prevent an identical message from being inserted twice
+    // when the user retries because the first submission felt slow or unclear.
+    const normalizedText = text.trim().toLowerCase().replace(/\s+/g, " ");
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalizedText));
+    const sourceHash = Array.from(new Uint8Array(digest))
+      .map(b => b.toString(16).padStart(2, "0"))
+      .join("");
+
+    if (!dryRun && !overrides) {
+      const cutoff = new Date(Date.now() - 30_000).toISOString();
+      const [recentTx, recentRecurring] = await Promise.all([
+        supabase
+          .from("parsed_transactions")
+          .select("*")
+          .eq("source_hash", sourceHash)
+          .gte("created_at", cutoff),
+        supabase
+          .from("recurring_payments")
+          .select("*")
+          .eq("source_hash", sourceHash)
+          .gte("created_at", cutoff),
+      ]);
+
+      const existing = [...(recentTx.data || []), ...(recentRecurring.data || [])];
+      if (existing.length > 0) {
+        return respond(existing, 200);
+      }
+    }
+
     // Dynamic routing helper for single parsed entries
     async function insertParsedTransaction(p: ParsedTransaction) {
       if (p.type === "Subscription") {
@@ -340,7 +377,8 @@ User Input to Parse: "${text}"
           interval_type: interval_type, // Writes "custom" or standard (e.g. "monthly")
           interval_days: interval_days, // Writes the parsed integer (e.g. 22)
           next_due_date: p.date,
-          is_active: true
+          is_active: true,
+          source_hash: overrides ? null : sourceHash
         };
 
         const { data, error } = await supabase
@@ -353,9 +391,13 @@ User Input to Parse: "${text}"
         return data;
       } else {
         // Normal transaction -> insert straight into parsed_transactions
+        const payload = {
+          ...p,
+          source_hash: overrides ? null : sourceHash,
+        };
         const { data, error } = await supabase
           .from("parsed_transactions")
-          .insert(p)
+          .insert(payload)
           .select()
           .maybeSingle();
 
