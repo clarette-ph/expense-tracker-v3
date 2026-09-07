@@ -656,7 +656,7 @@ return (
           <button 
             onClick={mode === 'transaction' ? handleSaveTransaction : handleSaveRecurring} 
             disabled={isSaving} 
-            className={`flex-1 bg-accent-mint text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}
+            className={`flex-1 bg-accent-mint text-ink-dark ${btnBase} px-4 disabled:opacity-50`}
           >
             {isSaving ? 'Saving...' : 'Save'}
           </button>
@@ -664,12 +664,12 @@ return (
             <button 
               onClick={mode === 'transaction' ? handleDeleteTransaction : handleDeleteRecurring} 
               disabled={isSaving} 
-              className={`px-4 border border-[#555555] text-ink ${btnBase} hover:bg-line disabled:opacity-50`}
+              className={`px-4 border border-neutral-strong text-ink ${btnBase} hover:bg-line disabled:opacity-50`}
             >
               Delete
             </button>
           )}
-          <button onClick={handleClose} className={`px-4 border border-line text-muted ${btnBase} hover:border-[#555555]`}>
+          <button onClick={handleClose} className={`px-4 border border-line text-muted ${btnBase} hover:border-neutral-strong`}>
             Cancel
           </button>
         </div>
