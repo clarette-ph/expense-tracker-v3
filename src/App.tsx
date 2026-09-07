@@ -98,6 +98,7 @@ interface SupabaseRow {
   debt_partner?: string | null;
   debt_reference_id?: string | null;
   recurring_id?: string | null;
+  is_reconciliation?: boolean | null;
 }
 
 function mapRow(row: SupabaseRow): Transaction {
@@ -118,7 +119,8 @@ function mapRow(row: SupabaseRow): Transaction {
     is_coming: Boolean(row.is_coming),
     is_upcoming: Boolean(row.is_coming),
     debt_partner: row.debt_partner || null,
-    debt_reference_id: row.debt_reference_id || null, 
+    debt_reference_id: row.debt_reference_id || null,
+    is_reconciliation: Boolean(row.is_reconciliation), 
   };
 }
 
