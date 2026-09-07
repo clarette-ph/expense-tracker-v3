@@ -50,6 +50,9 @@ export default {
         control: '12px',
         mini: '10px',
       },
+      spacing: {
+        card: '18px',
+      },
     },
   },
   plugins: [],
