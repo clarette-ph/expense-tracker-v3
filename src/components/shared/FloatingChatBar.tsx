@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Send, Sparkles, ChevronUp, ChevronDown } from 'lucide-react';
-import { useRefresh, useAppState } from '../../App'; // Imported useAppState
+import { useRefresh, useAppState } from '../../App';
 import { formatCurrencyShort } from '../../lib/utils';
-import { getIcon } from '../../lib/icons';
 import { seedCategories } from '../../data/mockData';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
@@ -11,7 +10,7 @@ interface ChatMessage {
   id: string;
   text: string;
   transactions: Array<{
-    id: string; // Keep track of database ID
+    id: string;
     amount: number;
     type: 'Expense' | 'Income' | 'Subscription';
     category: string;
@@ -21,7 +20,7 @@ interface ChatMessage {
 }
 
 export default function FloatingChatBar() {
-  const { state } = useAppState(); // Retrieve live state to check for deletions
+  const { state } = useAppState();
   const { triggerRefresh } = useRefresh();
   // Mobile Keyboard Detection
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
