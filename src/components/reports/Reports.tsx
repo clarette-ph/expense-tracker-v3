@@ -500,7 +500,7 @@ return (
                 </div>
               </div>
             ) : (
-              <div className="text-body-lg text-gray-500 py-6 text-center">No transactions recorded for this period</div>
+              <div className="text-body-lg text-neutral-ui-dark py-6 text-center">No transactions recorded for this period</div>
             )}
           </div>
 
