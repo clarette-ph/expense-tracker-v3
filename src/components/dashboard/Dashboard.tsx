@@ -58,17 +58,18 @@ export default function Dashboard() {
     savingsGoal 
   });
 
-  const balance = useMemo(() => calculateBalance(state.transactions), [state.transactions]);
+  const balance = useMemo(() => calculateBalance(state.transactions, today), [state.transactions, today]);
   const dailyIncome = useMemo(() => calculateDailyIncome(state.transactions, today), [state.transactions, today]);
   const dailyExpense = useMemo(() => calculateDailyExpense(state.transactions, today), [state.transactions, today]);
 
   const weeklyData = useMemo(() => weekDays.map(d => {
     const str = dateToStr(d);
+    if (str > today) return { income: 0, expense: 0 };
     return {
       income: calculateDailyIncome(state.transactions, str),
       expense: calculateDailyExpense(state.transactions, str),
     };
-  }), [state.transactions, weekDays]);
+  }), [state.transactions, weekDays, today]);
 
   const weekIncome = weeklyData.reduce((s, d) => s + d.income, 0);
   const weekExpense = weeklyData.reduce((s, d) => s + d.expense, 0);
@@ -116,7 +117,7 @@ const upcomingPayments = useMemo(() => {
   const prevMonthPrefix = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
 
 const thisMonthExpense = state.transactions
-    .filter(t => t.date.startsWith(thisMonthPrefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
+    .filter(t => t.date <= today && t.date.startsWith(thisMonthPrefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
     .reduce((s, t) => s + t.amount, 0);
   const prevMonthExpense = state.transactions
     .filter(t => t.date.startsWith(prevMonthPrefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
@@ -129,7 +130,7 @@ const weeklyBreakdown = useMemo(() => {
     const cats: Record<string, number> = {};
     const weekStrs = weekDays.map(dateToStr);
     state.transactions
-      .filter(t => weekStrs.includes(t.date) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
+      .filter(t => t.date <= today && weekStrs.includes(t.date) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
       .forEach(t => { cats[t.category_id] = (cats[t.category_id] || 0) + t.amount; });
     const max = Math.max(1, ...Object.values(cats));
     return Object.entries(cats)
@@ -140,7 +141,7 @@ const weeklyBreakdown = useMemo(() => {
         value: amount,
         pct: (amount / max) * 100,
       }));
-  }, [state.transactions, state.categories, weekDays]);
+  }, [state.transactions, state.categories, weekDays, today]);
 
   const getCategoryIcon = (id: string) => {
     const cat = state.categories.find(c => c.id === id);
@@ -383,9 +384,17 @@ return (
 
           // ── 2. CALCULATIONS DEPENDENT ON THE PARSER ──
           // Calculate average monthly income from historical transactions to find your buffer
-          const monthlyIncomes = state.transactions.filter(t => t.type === 'income');
-          const totalIncome = monthlyIncomes.reduce((s, t) => s + t.amount, 0);
-          const avgIncome = monthlyIncomes.length > 0 ? totalIncome : 11800000; // Defaults to 11.8M if no income logged
+          const incomeByMonth: Record<string, number> = {};
+          state.transactions
+            .filter(t => t.type === 'income' && !t.debt_partner && t.date <= today)
+            .forEach(t => {
+              const month = t.date.slice(0, 7);
+              incomeByMonth[month] = (incomeByMonth[month] || 0) + t.amount;
+            });
+          const monthlyIncomeValues = Object.values(incomeByMonth);
+          const avgIncome = monthlyIncomeValues.length > 0
+            ? monthlyIncomeValues.reduce((s, value) => s + value, 0) / monthlyIncomeValues.length
+            : 11800000; // Defaults to 11.8M if no income history exists
 
           // Symmetrical Buffer/Deficit Calculation (Safe to use monthlyTarget now)
           const financialBuffer = avgIncome - monthlyTarget - MONTHLY_BUDGET;
