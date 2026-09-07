@@ -32,50 +32,27 @@ interface DebtRecord {
   isSettled: boolean;
 }
 
-const LENT_RE    = /^lent money to (.+?) for (.+)$/i;
-const BORROW_RE  = /^borrowed from (.+?) for (.+)$/i;
-const SETTLE_RE  = /(?:received from|repaid)\s+(.+?)(?:\s+for|$)/i;
-
 function parseDebt(t: Transaction): DebtRecord | null {
-  const debtPartner = (t as any).debt_partner;
+  const debtPartner = t.debt_partner;
+  if (!debtPartner || t.debt_reference_id) return null;
 
-  // If there is no debt partner column populated, this is a standard transaction, not a debt
-  if (t.type !== 'expense' || t.amount <= 0 || !debtPartner) {
-    return null;
-  }
-
-  // Determine direction based on description keywords
   const desc = t.description.toLowerCase();
-  let direction: 'owed_to_me' | 'i_owe' = 'owed_to_me';
-  
-  if (
-    desc.includes('borrow') || 
-    desc.includes('borrowed') || 
-    desc.includes('i owe')
-  ) {
-    direction = 'i_owe';
-  } else if (
-    desc.includes('lent') || 
-    desc.includes('lend') || 
-    desc.includes('owe me')
-  ) {
-    direction = 'owed_to_me';
-  }
+  const isBorrow = desc.includes('borrowed from') || desc.includes('i owe');
+  const isLend = desc.includes('lent money to') || desc.includes('lend') || desc.includes('owe me');
 
-  // Extract purpose safely: if description contains "for [purpose]", grab it, otherwise use description
-  let purpose = t.description;
+  // Only original debt rows belong in the debt ledger.
+  if (!isBorrow && !isLend) return null;
+
+  const direction: 'owed_to_me' | 'i_owe' = isBorrow ? 'i_owe' : 'owed_to_me';
   const forMatch = t.description.match(/\s+for\s+(.+)$/i);
-  if (forMatch) {
-    purpose = forMatch[1].trim();
-  }
 
   return {
     id: t.id,
-    personName: debtPartner, // Read the direct database column!
-    amount: t.amount,
+    personName: debtPartner,
+    amount: Math.abs(t.amount),
     direction,
     description: t.description,
-    purpose,
+    purpose: forMatch ? forMatch[1].trim() : t.description,
     category_id: t.category_id,
     context_id: t.context_id,
     created_at: t.created_at,
@@ -83,21 +60,27 @@ function parseDebt(t: Transaction): DebtRecord | null {
   };
 }
 
-function settledPerson(description: string): string {
-  const m = description.match(SETTLE_RE);
-  return m ? m[1].trim().toLowerCase() : '';
-}
-
 function useDebtRecords(transactions: Transaction[]): DebtRecord[] {
   return useMemo(() => {
-    const settlements = transactions.filter(t => t.type === 'expense' && t.amount < 0);
-    const settledNames = new Set(settlements.map(s => settledPerson(s.description)));
+    const settlementByDebtId = new Set(
+      transactions
+        .filter(t => t.debt_reference_id)
+        .map(t => t.debt_reference_id as string)
+    );
+
+    // Backward compatibility for old negative settlement rows that predate debt_reference_id.
+    const legacySettledPartners = new Set(
+      transactions
+        .filter(t => t.debt_partner && t.amount < 0)
+        .map(t => t.debt_partner!.toLowerCase())
+    );
+
     return transactions
       .map(parseDebt)
       .filter((d): d is DebtRecord => d !== null)
       .map(d => ({
         ...d,
-        isSettled: settledNames.has(d.personName.toLowerCase()),
+        isSettled: settlementByDebtId.has(d.id) || legacySettledPartners.has(d.personName.toLowerCase()),
       }));
   }, [transactions]);
 }
@@ -197,7 +180,7 @@ export default function Debts() {
           text: desc,
           overrides: { 
             amount: numAmount, 
-            type: 'Expense', 
+            type: direction === 'owed_to_me' ? 'Expense' : 'Income', 
             category: catName, 
             context: ctxName, 
             description: desc,
@@ -242,7 +225,7 @@ const { error } = await supabase
         .from('parsed_transactions')
         .update({
           amount: numAmount,
-          type: 'Expense',
+          type: direction === 'owed_to_me' ? 'Expense' : 'Income',
           category: catName,
           context: ctxName,
           description: desc,
@@ -311,12 +294,13 @@ const { error } = await supabase
         body: JSON.stringify({
           text: desc,
           overrides: { 
-            amount: -record.amount, 
-            type: 'Expense', 
-            category: catName, 
-            context: ctxName, 
+            amount: record.amount,
+            type: record.direction === 'owed_to_me' ? 'Income' : 'Expense',
+            category: catName,
+            context: ctxName,
             description: desc,
-            debt_partner: record.personName // <-- Added here
+            debt_partner: record.personName,
+            debt_reference_id: record.id
           },
         }),
       });
@@ -329,17 +313,15 @@ const { error } = await supabase
     }
   };
 
-  // Undo a debt settlement (Deletes the negative repayment transaction)
+  // Undo a debt settlement
   const handleUnsettle = async (record: DebtRecord) => {
     setSettling(record.id);
 
-    // Find the negative settlement transaction matching this person in state.transactions
-    const settlementTx = state.transactions.find(
-      (t) =>
-        t.type === 'expense' &&
-        t.amount < 0 &&
-        settledPerson(t.description) === record.personName.toLowerCase()
+    const linkedSettlement = state.transactions.find(t => t.debt_reference_id === record.id);
+    const legacySettlement = state.transactions.find(
+      t => t.debt_partner?.toLowerCase() === record.personName.toLowerCase() && t.amount < 0
     );
+    const settlementTx = linkedSettlement || legacySettlement;
 
     if (!settlementTx) {
       console.error('Could not find the settlement transaction to undo.');
@@ -348,7 +330,6 @@ const { error } = await supabase
     }
 
     try {
-      // Delete the settlement transaction from Supabase
       const { error } = await supabase
         .from('parsed_transactions')
         .delete()
@@ -359,7 +340,6 @@ const { error } = await supabase
         return;
       }
 
-      // Refresh the UI to reflect that the debt is active again
       triggerRefresh();
     } catch (err) {
       console.error('Unsettlement error:', err);
