@@ -170,7 +170,7 @@ export default function FloatingChatBar() {
             {messages.map((msg) => (
               <div key={msg.id} className="flex flex-col gap-2">
                 {/* User Input Bubble */}
-                <div className="self-end bg-surface-soft text-ink text-body px-4 py-2.5 rounded-2xl rounded-tr-sm max-w-[85%] leading-relaxed border border-[#3c3c3c]">
+                <div className="self-end bg-surface-soft text-ink text-body px-4 py-2.5 rounded-2xl rounded-tr-sm max-w-[85%] leading-relaxed border border-chat-line">
                   {msg.text}
                 </div>
 
@@ -202,7 +202,7 @@ return (
                             <div className="text-tiny text-muted tracking-widest uppercase font-semibold flex items-center gap-1.5">
                               <span>Recorded {tx.type}</span>
                               {!exists && (
-                                <span className="text-micro px-1.5 py-0.2 rounded bg-[#FF613D]/20 text-accent-red font-bold border border-[#FF613D]/30 normal-case tracking-normal">
+                                <span className="text-micro px-1.5 py-0.2 rounded bg-accent-red/20 text-accent-red font-bold border border-accent-red/30 normal-case tracking-normal">
                                   Deleted
                                 </span>
                               )}
@@ -283,7 +283,7 @@ return (
             className="w-10 h-10 rounded-xl bg-transparent hover:opacity-80 disabled:opacity-30 text-accent-purple transition-all shrink-0 flex items-center justify-center"
           >
             {loading ? (
-              <div className="w-5 h-5 border-2 border-[#B2A8D6] border-t-transparent rounded-full animate-spin" />
+              <div className="w-5 h-5 border-2 border-accent-purple border-t-transparent rounded-full animate-spin" />
             ) : (
               <Send size={19} />
             )}
