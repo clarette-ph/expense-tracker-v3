@@ -335,7 +335,7 @@ export default function App() {
 
 {/* Mobile bottom nav (100% mathematically aligned on iPhones) */}
           {/* Mobile bottom nav (Perfect iOS Safe-Area alignment) */}
-          <nav className={`md:hidden fixed bottom-[-1px] left-0 right-0 z-40 grid grid-cols-4 bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] pt-3 pb-5 px-0 ${ // Changed py-3 to pt-3 pb-5
+          <nav className={`md:hidden fixed bottom-[-1px] left-0 right-0 z-40 grid grid-cols-4 bg-canvas/95 backdrop-blur-md border-t border-line pt-3 pb-5 px-0 ${ // Changed py-3 to pt-3 pb-5
             isKeyboardOpen ? 'hidden' : 'grid'
           }`}>
             
