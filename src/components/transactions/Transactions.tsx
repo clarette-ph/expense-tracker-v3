@@ -176,7 +176,7 @@ export default function Transactions() {
       context_id: t.context_id,
       next_due_date: t.date,
       is_active: true,
-      is_one_time: true,
+      is_one_time: true as const,
     }));
 
     const mappedRecurring = upcomingRecurring.map(payment => ({
