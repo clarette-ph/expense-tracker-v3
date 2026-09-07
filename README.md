@@ -5,7 +5,7 @@ A modern, intelligent financial tracking application built with React, Supabase,
 ## ✨ Core Features
 
 * **Natural Language Logging:** Type expenses naturally (e.g., "20k grab") and the Supabase Edge Function uses Gemini AI to automatically categorize, format, and log the transaction.
-* **AI Financial Health Insights:** Generates personalized financial advice and end-of-month percentage forecasting based on your actual spending data (powered by `gemini-1.5-flash`).
+* **AI Financial Health Insights:** Generates personalized financial advice and end-of-month percentage forecasting based on your actual spending data (powered by `gemini-3.1-flash-lite`).
 * **Smart Caching:** Built-in local storage caching for AI reports (15-minute cooldown tied to transaction count) to optimize API usage and prevent rate-limiting (429 errors). 
 * **Debt Tracking:** Dedicated system to monitor, edit, and settle ongoing debts.
 * **Upcoming Payments:** Automatically tracks recurring subscriptions and future-dated transactions within a 14-day rolling window.
@@ -44,7 +44,6 @@ A modern, intelligent financial tracking application built with React, Supabase,
    ```env
    VITE_SUPABASE_URL=your_supabase_project_url
    VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-   VITE_GEMINI_API_KEY=your_google_gemini_api_key
    ```
 
 4. **Run the development server**
@@ -70,4 +69,4 @@ Ensure `INSERT`, `UPDATE`, and `DELETE` RLS policies are active on the Supabase 
 
 This project is optimized for deployment on Vercel. 
 
-**Important Deployment Note:** Because the frontend directly calls the Gemini API for the Financial Health reports, you must explicitly add `VITE_GEMINI_API_KEY` to your Vercel project's Environment Variables before deploying, or the AI features will fail to load in production. The Supabase Edge Functions require their own separate API key injection via the Supabase Vault.
+**Important Deployment Note:** Gemini calls are handled by the Supabase Edge Function. Keep `GEMINI_API_KEY` server-side in each Supabase project; do not expose it as a `VITE_` environment variable in Vercel.
