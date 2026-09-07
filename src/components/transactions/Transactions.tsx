@@ -197,7 +197,7 @@ return (
         {/* Type tabs — with smooth sliding background pill */}
         <div
           role="tablist"
-          className="relative flex h-9 min-w-0 flex-1 items-center gap-0 rounded-control border border-line bg-[#1e1e1e] p-1 overflow-hidden select-none"
+          className="relative flex h-9 min-w-0 flex-1 items-center gap-0 rounded-control border border-line bg-surface-filter p-1 overflow-hidden select-none"
         >
           {/* Sliding Highlight Indicator (Width is exactly 1/3 of the container) */}
           <div 
@@ -226,7 +226,7 @@ return (
         <div className="relative" ref={catDropdownRef}>
           <button
             onClick={() => setCatDropdownOpen(o => !o)}
-            className={`h-9 rounded-control border bg-[#1e1e1e] px-3 text-small font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+            className={`h-9 rounded-control border bg-surface-filter px-3 text-small font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
               selectedCategories.size > 0
                 ? 'border-accent-yellow text-accent-yellow'
                 : 'border-line text-muted hover:text-ink'
@@ -238,12 +238,12 @@ return (
             <ChevronDown size={12} className={`transition-transform ${catDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
           {catDropdownOpen && (
-            <div className="absolute right-0 top-full mt-2 z-50 w-52 rounded-control border border-line bg-[#1e1e1e] py-1.5 shadow-xl overflow-hidden">
+            <div className="absolute right-0 top-full mt-2 z-50 w-52 rounded-control border border-line bg-surface-filter py-1.5 shadow-xl overflow-hidden">
               {/* Clear all */}
               {selectedCategories.size > 0 && (
                 <button
                   onClick={() => setSelectedCategories(new Set())}
-                  className="w-full px-4 py-2 text-left text-meta text-accent-red hover:bg-[#2a2a2a] transition-colors"
+                  className="w-full px-4 py-2 text-left text-meta text-accent-red hover:bg-surface-hover transition-colors"
                 >
                   Clear all
                 </button>
@@ -261,7 +261,7 @@ return (
                         return next;
                       });
                     }}
-                    className="flex w-full items-center justify-between px-4 py-[9px] text-left hover:bg-[#2a2a2a] transition-colors"
+                    className="flex w-full items-center justify-between px-4 py-[9px] text-left hover:bg-surface-hover transition-colors"
                   >
                     <span className="text-body text-ink truncate">{cat.name}</span>
                     {checked && <CheckIcon size={12} className="shrink-0 ml-2 text-accent-yellow" />}
@@ -280,15 +280,15 @@ return (
         {/* Header */}
         <div className="flex items-center justify-between pb-[14px]">
           <div className="flex items-center gap-[7px]">
-            <RefreshCw size={14} className="text-[#1a1a1a]/70" />
-            <span className="text-label font-semibold tracking-[1.05px] text-[#1a1a1a] uppercase">
+            <RefreshCw size={14} className="text-ink-dark/70" />
+            <span className="text-label font-semibold tracking-[1.05px] text-ink-dark uppercase">
               Subscriptions
             </span>
           </div>
           <button
             onClick={openAddRecurring}
             aria-label="Add subscription"
-            className="flex h-3.5 w-3.5 items-center justify-center text-[#1a1a1a]/70 hover:text-[#1a1a1a] transition-colors"
+            className="flex h-3.5 w-3.5 items-center justify-center text-ink-dark/70 hover:text-ink-dark transition-colors"
           >
             <Plus size={14} />
           </button>
@@ -386,7 +386,7 @@ return (
               return (
                 <div key={r.id} className="flex flex-col">
                   {/* Symmetrical divider separator */}
-                  {i > 0 && <div className="h-px w-full bg-[#000]" />}
+                  {i > 0 && <div className="h-px w-full bg-black" />}
                   
                   <button
                     onClick={() => {
@@ -480,7 +480,7 @@ return (
                         <span className="text-label text-muted"> </span>
                       )}
                       {dayExpense > 0 && (
-                        <span className="text-label font-normal leading-[14px] tracking-[1.05px] text-[#b0a3cb]">
+                        <span className="text-label font-normal leading-[14px] tracking-[1.05px] text-accent-purple-text">
                           {formatCurrencyShort(dayExpense)}
                         </span>
                       )}
@@ -510,7 +510,7 @@ return (
                               </div>
                             </div>
                             <span className={`shrink-0 pt-2 text-right text-sm font-medium leading-[21px] ${
-                              t.type === 'income' ? 'text-accent-mint-text' : 'text-[#b0a3cb]'
+                              t.type === 'income' ? 'text-accent-mint-text' : 'text-accent-purple-text'
                             }`}>
                               {formatCurrencyShort(t.amount)}
                             </span>
