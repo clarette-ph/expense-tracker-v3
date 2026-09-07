@@ -286,21 +286,21 @@ return (
         </div>
         <div className="flex gap-2 flex-wrap">
           <div className="flex items-center gap-[6px] rounded-mini bg-accent-mint px-3 py-[7px]">
-            <span className="text-tiny font-semibold text-[#1a1a1a] tracking-label-tight uppercase">Daily Income</span>
-            <span className="text-body font-bold text-[#1a1a1a]">{formatCurrencyShort(dailyIncome)}</span>
+            <span className="text-tiny font-semibold text-ink-dark tracking-label-tight uppercase">Daily Income</span>
+            <span className="text-body font-bold text-ink-dark">{formatCurrencyShort(dailyIncome)}</span>
           </div>
           <div className="flex items-center gap-[6px] rounded-mini bg-accent-purple px-3 py-[7px]">
-            <span className="text-tiny font-semibold text-[#1a1a1a] tracking-label-tight uppercase">Daily Expense</span>
-            <span className="text-body font-bold text-[#1a1a1a]">{formatCurrencyShort(dailyExpense)}</span>
+            <span className="text-tiny font-semibold text-ink-dark tracking-label-tight uppercase">Daily Expense</span>
+            <span className="text-body font-bold text-ink-dark">{formatCurrencyShort(dailyExpense)}</span>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-mini border border-line px-3 py-2">
-            <div className="text-[9px] font-semibold uppercase tracking-label-tight text-subtle">Upcoming 7d</div>
+            <div className="text-tiny font-semibold uppercase tracking-label-tight text-subtle">Upcoming 7d</div>
             <div className="mt-0.5 text-body font-bold text-accent-purple">-{formatCurrencyShort(upcoming7Total)}</div>
           </div>
           <div className="rounded-mini border border-line px-3 py-2">
-            <div className="text-[9px] font-semibold uppercase tracking-label-tight text-subtle">After upcoming</div>
+            <div className="text-tiny font-semibold uppercase tracking-label-tight text-subtle">After upcoming</div>
             <div className={`mt-0.5 text-body font-bold ${availableAfterUpcoming >= 0 ? 'text-accent-mint-text' : 'text-accent-red'}`}>
               {formatCurrencyShort(availableAfterUpcoming)}
             </div>
@@ -335,10 +335,10 @@ return (
       <div className="rounded-card bg-accent-red p-card">
         <div className="flex items-center justify-between mb-[8px]">
           <div className="flex items-center gap-[7px]">
-            <Calendar size={13} className="text-[#1a1a1a]" />
-            <span className="text-label font-semibold tracking-label text-[#1a1a1a] uppercase">Upcoming Payments</span>
+            <Calendar size={13} className="text-ink-dark" />
+            <span className="text-label font-semibold tracking-label text-ink-dark uppercase">Upcoming Payments</span>
           </div>
-          <span className="text-meta text-[#1a1a1a]/70 font-medium">Next 7 days</span>
+          <span className="text-meta text-ink-dark/70 font-medium">Next 7 days</span>
         </div>
         {upcomingPayments.length > 0 ? (
           <>
@@ -363,31 +363,31 @@ return (
                       }
                     }}
                     className={`flex w-full items-center justify-between py-3 text-left hover:opacity-75 transition-opacity ${
-                      i !== 0 ? 'border-t border-[#000000]' : ''
+                      i !== 0 ? 'border-t border-black' : ''
                     }`}
                   >
                     <div>
-                      <div className="text-body font-semibold text-[#1a1a1a]">{r.name}</div>
-                      <div className="text-meta text-[#1a1a1a]/70 mt-[1px]">
+                      <div className="text-body font-semibold text-ink-dark">{r.name}</div>
+                      <div className="text-meta text-ink-dark/70 mt-[1px]">
                         {formatDate(r.next_due_date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
                       </div>
                     </div>
-                    <span className="text-value font-bold text-[#1a1a1a]">{formatCurrencyShort(r.amount)}</span>
+                    <span className="text-value font-bold text-ink-dark">{formatCurrencyShort(r.amount)}</span>
                   </button>
                 );
               })}
             </div>
-            <div className="border-t border-[#000000] mt-1 pt-[10px] flex items-center justify-between">
-              <span className="text-label font-bold tracking-label text-[#1a1a1a] uppercase">
+            <div className="border-t border-black mt-1 pt-[10px] flex items-center justify-between">
+              <span className="text-label font-bold tracking-label text-ink-dark uppercase">
                 {upcomingPayments.length} Total
               </span>
-              <span className="text-small font-semibold text-[#1a1a1a]">
+              <span className="text-small font-semibold text-ink-dark">
                 {formatCurrencyShort(upcomingPayments.reduce((s, r) => s + r.amount, 0))}
               </span>
             </div>
           </>
         ) : (
-          <div className="text-body text-[#1a1a1a]/70 py-1">No upcoming payments in the next 7 days</div>
+          <div className="text-body text-ink-dark/70 py-1">No upcoming payments in the next 7 days</div>
         )}
       </div>
 
@@ -443,20 +443,20 @@ return (
 
       {/* 4. Weekly Breakdown — mint */}
       <div className="rounded-card bg-accent-mint p-card pt-[10px]">
-        <span className="text-label font-normal tracking-label text-[#1a1a1a]/60 uppercase">Weekly Breakdown</span>
+        <span className="text-label font-normal tracking-label text-ink-dark/60 uppercase">Weekly Breakdown</span>
         <div className="flex flex-col pt-[5px] gap-[12px] mt-2.5">
           {weeklyBreakdown.length > 0 ? weeklyBreakdown.map((c, i) => (
             <div key={i} className="flex items-center gap-3">
              
-              <span className="text-body-lg font-semibold text-[#1a1a1a] w-[95px] shrink-0 truncate">{c.label}</span>
+              <span className="text-body-lg font-semibold text-ink-dark w-[95px] shrink-0 truncate">{c.label}</span>
               <div className="flex-1 h-[2px] bg-black relative overflow-visible rounded-full"> 
                 <div className="absolute top-1/2 left-0 h-[6px] bg-black rounded-full -translate-y-1/2" style={{ width: `${c.pct}%` }} />
               </div>
               
-              <span className="text-small font-bold text-[#1a1a1a] shrink-0 w-10 text-right">{formatCurrencyShort(c.value)}</span>
+              <span className="text-small font-bold text-ink-dark shrink-0 w-10 text-right">{formatCurrencyShort(c.value)}</span>
             </div>
           )) : (
-            <div className="text-body text-[#1a1a1a]/50 py-1 text-center">No spending this week</div>
+            <div className="text-body text-ink-dark/50 py-1 text-center">No spending this week</div>
           )}
         </div>
       </div>
@@ -608,7 +608,7 @@ return (
                 setReconcileError(null);
               }}
               placeholder="e.g. 8420000"
-              className="w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-white focus:outline-none focus:border-[#666666]"
+              className="w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-white focus:outline-none focus:border-subtle"
             />
           </div>
 
@@ -631,7 +631,7 @@ return (
               type="button"
               onClick={handleReconcile}
               disabled={reconcileSaving}
-              className="flex-1 rounded-xl bg-accent-mint px-4 py-2.5 text-xs font-semibold uppercase text-[#1a1a1a] disabled:opacity-50"
+              className="flex-1 rounded-xl bg-accent-mint px-4 py-2.5 text-xs font-semibold uppercase text-ink-dark disabled:opacity-50"
             >
               {reconcileSaving ? 'Saving...' : 'Save adjustment'}
             </button>
