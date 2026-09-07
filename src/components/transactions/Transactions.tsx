@@ -176,12 +176,12 @@ export default function Transactions() {
       context_id: t.context_id,
       next_due_date: t.date,
       is_active: true,
-      is_one_time: true as const,
+      kind: 'one_time' as const,
     }));
 
     const mappedRecurring = upcomingRecurring.map(payment => ({
       ...payment,
-      is_one_time: false as const,
+      kind: 'recurring' as const,
     }));
 
     return [...mappedRecurring, ...mappedTxs].sort((a, b) =>
@@ -392,7 +392,7 @@ return (
                   
                   <button
                     onClick={() => {
-                      if (r.is_one_time) {
+                      if (r.kind === 'one_time') {
                         openEditTransaction({
                           id: r.id,
                           user_id: r.user_id,
