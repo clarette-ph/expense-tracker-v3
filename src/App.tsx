@@ -305,7 +305,7 @@ export default function App() {
       <AppContext.Provider value={{ state, dispatch }}>
         <div className="min-h-screen bg-canvas text-ink font-sans antialiased">
           <nav className="sticky top-0 z-40 hidden items-center justify-between border-b border-line bg-canvas/90 px-8 py-4 backdrop-blur-md md:flex">
-            <div className="text-sm font-semibold tracking-tight text-ink">Finance</div>
+            <div className="text-body-lg font-semibold tracking-tight text-ink">Finance</div>
             
             <div className="relative flex items-center gap-1">
               <div 
@@ -320,7 +320,7 @@ export default function App() {
                 <button
                   key={item.tab}
                   onClick={() => setActiveTab(item.tab)}
-                  className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
+                  className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-small font-semibold rounded-xl transition-colors duration-300 ${
                     activeTab === item.tab
                       ? 'text-black'
                       : 'text-muted hover:text-ink'
@@ -334,7 +334,6 @@ export default function App() {
           </nav>
 
 {/* Mobile bottom nav (100% mathematically aligned on iPhones) */}
-          {/* Mobile bottom nav (Perfect iOS Safe-Area alignment) */}
           <nav className={`md:hidden fixed bottom-[-1px] left-0 right-0 z-40 grid grid-cols-4 bg-canvas/95 backdrop-blur-md border-t border-line pt-3 pb-5 px-0 ${ // Changed py-3 to pt-3 pb-5
             isKeyboardOpen ? 'hidden' : 'grid'
           }`}>
