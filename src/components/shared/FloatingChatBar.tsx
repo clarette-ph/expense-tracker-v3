@@ -198,7 +198,7 @@ return (
                             <Sparkles size={14} className={!exists ? "text-muted" : isIncome ? "text-accent-mint-text" : "text-accent-purple"} />
                           </div>
                           <div className="min-w-0 leading-tight">
-                            {/* Adjusted text to text-tiny and text-xs */}
+                            {/* Adjusted text to text-tiny and text-small */}
                             <div className="text-tiny text-muted tracking-widest uppercase font-semibold flex items-center gap-1.5">
                               <span>Recorded {tx.type}</span>
                               {!exists && (
@@ -207,7 +207,7 @@ return (
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs font-semibold text-ink mt-0.5 truncate">
+                            <div className="text-small font-semibold text-ink mt-0.5 truncate">
                               {tx.description}
                             </div>
                             <div className="text-label text-muted mt-0.5">
@@ -215,7 +215,7 @@ return (
                             </div>
                           </div>
                         </div>
-                        <span className={`text-xs font-bold shrink-0 ${
+                        <span className={`text-small font-bold shrink-0 ${
                           !exists ? 'text-muted line-through' : isIncome ? 'text-accent-mint-text' : 'text-ink'
                         }`}>
                           {isIncome ? '+' : '-'}{formatCurrencyShort(tx.amount)}
@@ -272,7 +272,7 @@ return (
               }
             }}
             placeholder="Log your expenses..."
-            className="flex-1 resize-none bg-transparent text-ink text-sm py-2 px-3 focus:outline-none placeholder-[#8B8B8B] min-h-[40px] max-h-[120px] overflow-y-auto leading-relaxed"
+            className="flex-1 resize-none bg-transparent text-ink text-body-lg py-2 px-3 focus:outline-none placeholder-[#8B8B8B] min-h-[40px] max-h-[120px] overflow-y-auto leading-relaxed"
             disabled={loading}
           />
 
