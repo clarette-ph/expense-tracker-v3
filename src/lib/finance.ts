@@ -37,7 +37,7 @@ function parseGoalAmount(text: string): number | null {
   if (['million', 'mil', 'm', 'tr', 'triệu', 'trieu'].includes(unit)) return amount * 1_000_000;
   if (['k', 'thousand', 'nghìn', 'nghin'].includes(unit)) return amount * 1_000;
 
-  return amount >= 100_000 ? amount : amount * 1_000_000;
+  return amount <= 100 ? amount * 1_000_000 : amount;
 }
 
 function parseGoalMonths(text: string): number {
