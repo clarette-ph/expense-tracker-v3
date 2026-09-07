@@ -130,7 +130,7 @@ export default function Reports() {
         return {
           id: catId,
           name: catMeta?.name || 'Unknown',
-          color: '#8B8B8B',
+          color: 'var(--text-secondary)',
           amount,
         };
       })
@@ -149,7 +149,7 @@ export default function Reports() {
         {
           id: 'cat-others',
           name: 'Others',
-          color: '#555555',
+          color: 'var(--neutral-strong)',
           amount: remainingSum,
         }
       ];
@@ -158,7 +158,14 @@ export default function Reports() {
     }
 
     const totalSum = finalList.reduce((s, c) => s + c.amount, 0);
-    const PALETTE = ['#B2A8D6', '#E4C334', '#FF613D', '#D3F5E4', '#AEB4D4', '#8E8101'];
+    const PALETTE = [
+      'var(--purple-block)',
+      'var(--yellow)',
+      'var(--red-orange)',
+      'var(--mint-block)',
+      'var(--lavender-gray)',
+      'var(--mustard)',
+    ];
     let cumulativePercent = 0;
     return finalList.map((p, idx) => {
       const isLast = idx === finalList.length - 1;
@@ -169,7 +176,7 @@ export default function Reports() {
 
       return {
         ...p,
-        color: p.id === 'cat-others' ? '#555555' : PALETTE[idx % PALETTE.length],
+        color: p.id === 'cat-others' ? 'var(--neutral-strong)' : PALETTE[idx % PALETTE.length],
         percentage,
       };
     }).filter(p => p.percentage > 0);
@@ -260,7 +267,7 @@ return (
 <div className="flex flex-col gap-4 md:col-span-2">
   
   {/* 1. Financial Health Card */}
-  <div className="rounded-card p-card" style={{ backgroundColor: '#B2A8D6' }}>
+  <div className="rounded-card bg-accent-purple p-card">
     <div className="flex items-center gap-2 mb-3">
       <TrendingUp size={13} className="text-ink-dark/70" />
       <span className="text-label font-normal tracking-[1.05px] text-ink-dark/70 uppercase">
@@ -727,7 +734,7 @@ return (
                   circleClass = 'bg-accent-mint';
                   numClass = 'text-ink-dark';
                 } else if (isToday) {
-                  circleClass = 'ring-2 ring-[#D3F5E4]';
+                  circleClass = 'ring-2 ring-accent-mint';
                 }
 
                 if (isSelected) circleClass += ' scale-110';
