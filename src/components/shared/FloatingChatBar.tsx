@@ -94,10 +94,24 @@ export default function FloatingChatBar() {
     setError(null);
 
     try {
+      const recentTransactions = [...state.transactions]
+        .filter(t => !t.debt_partner)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, 40)
+        .map(t => ({
+          description: t.description,
+          category: state.categories.find(c => c.id === t.category_id)?.name || 'Unknown',
+          context: state.contexts.find(c => c.id === t.context_id)?.name || 'Personal',
+          amount: t.amount,
+          type: t.type === 'income' ? 'Income' : 'Expense',
+          date: t.date,
+          created_at: t.created_at,
+        }));
+
       const res = await fetch(EDGE_FN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, recentTransactions }),
       });
       
       const data = await res.json();
