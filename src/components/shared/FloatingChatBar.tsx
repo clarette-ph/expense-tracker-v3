@@ -106,6 +106,8 @@ export default function FloatingChatBar() {
           type: t.type === 'income' ? 'Income' : 'Expense',
           date: t.date,
           created_at: t.created_at,
+          category_manually_set: Boolean(t.category_manually_set),
+          context_manually_set: Boolean(t.context_manually_set),
         }));
 
       const res = await fetch(EDGE_FN_URL, {
