@@ -107,7 +107,7 @@ export default function Transactions() {
   );
   // Also include scheduled transactions (date > today, within 14 days), sorted nearest first
   const upcomingTxs = state.transactions
-    .filter((t) => t.date > today && t.date <= upcoming14)
+    .filter((t) => t.type === 'expense' && t.date > today && t.date <= upcoming14)
     .sort((a, b) => a.date.localeCompare(b.date));
   const upcomingTotal = upcomingRecurring.reduce((s, r) => s + r.amount, 0)
     + upcomingTxs.reduce((s, t) => s + t.amount, 0);
