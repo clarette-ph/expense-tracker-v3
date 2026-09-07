@@ -377,7 +377,10 @@ useEffect(() => {
               <div 
                 className="absolute top-1.5 bottom-1.5 left-0 w-32 shrink-0 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0" 
                 style={{
-                  transform: `translateX(${activeIndex * 132}px)`, // 128px button + 4px gap = 132px step
+                  // Move by one full button width (100%) + the Tailwind gap-1 (0.25rem)
+                  // per tab. Keeping both pieces relative prevents drift when the browser
+                  // uses non-default font sizing or zoom.
+                  transform: `translateX(calc(${activeIndex * 100}% + ${activeIndex * 0.25}rem))`,
                 }}
               />
 
