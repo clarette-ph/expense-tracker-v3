@@ -11,6 +11,7 @@ export interface Transaction {
   is_recurring: boolean;
   recurring_id?: string;
   debt_partner?: string | null;
+  debt_reference_id?: string | null;
   is_coming?: boolean;
   is_upcoming?: boolean;
 }
