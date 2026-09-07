@@ -65,7 +65,7 @@ const upcomingPayments = useMemo(() => {
     // 1. Get the upcoming recurring subscriptions (next 7 days)
     const recurring = getUpcomingRecurring(state.recurringPayments, 7).map(payment => ({
       ...payment,
-      is_one_time: false as const,
+      kind: 'recurring' as const,
     }));
 
     if (!today) return recurring;
@@ -94,7 +94,7 @@ const upcomingPayments = useMemo(() => {
         context_id: t.context_id,
         next_due_date: t.date,            // Map date -> next_due_date
         is_active: true,
-        is_one_time: true,
+        kind: 'one_time' as const,
       }));
 
     // 3. Combine both subscriptions and one-time future payments, sorting nearest due date to the top
@@ -350,7 +350,7 @@ return (
                   <button
                     key={r.id}
                     onClick={() => {
-                      if (r.is_one_time) {
+                      if (r.kind === 'one_time') {
                         openEditTx({
                           id: `upcoming-${r.id}`, user_id: r.user_id, created_at: r.created_at,
                           date: r.next_due_date, type: 'expense', amount: r.amount, description: r.name,
