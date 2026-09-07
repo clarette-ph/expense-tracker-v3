@@ -372,27 +372,15 @@ useEffect(() => {
 <nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-[#181818]/90 backdrop-blur-md border-b border-[#333333]">
             <div className="text-sm font-semibold tracking-tight text-[#FFFFFF]">Finance</div>
             
-            <div className="relative flex items-center gap-1">
-              {/* Added shrink-0 and changed left-1 to left-0 */}
-              <div 
-                className="absolute top-1.5 bottom-1.5 left-0 w-32 shrink-0 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0" 
-                style={{
-                  // Move by one full button width (100%) + the Tailwind gap-1 (0.25rem)
-                  // per tab. Keeping both pieces relative prevents drift when the browser
-                  // uses non-default font sizing or zoom.
-                  transform: `translateX(calc(${activeIndex * 100}% + ${activeIndex * 0.25}rem))`,
-                }}
-              />
-
+            <div className="flex items-center gap-1">
               {navItems.map(item => (
                 <button
                   key={item.tab}
                   onClick={() => setActiveTab(item.tab)}
-                  // Added shrink-0 to prevent browser layout shrinking on desktop
-                  className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
+                  className={`flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-xs font-semibold rounded-xl transition-[background-color,color] duration-200 ${
                     activeTab === item.tab
-                      ? 'text-[#000000]'
-                      : 'text-[#8B8B8B] hover:text-[#FFFFFF]'
+                      ? 'bg-[#B2A8D6] text-[#000000]'
+                      : 'bg-transparent text-[#8B8B8B] hover:text-[#FFFFFF]'
                   }`}
                 >
                   {item.icon}
