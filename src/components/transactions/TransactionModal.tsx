@@ -44,10 +44,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [customUnit, setCustomUnit] = useState<'days' | 'weeks' | 'months'>('days');
-  const cleanId = transaction?.id?.startsWith('upcoming-') 
-    ? transaction.id.replace('upcoming-', '') 
-    : transaction?.id;
-
   const [recName, setRecName] = useState('');
   const [recAmount, setRecAmount] = useState('');
   const [recCategory, setRecCategory] = useState('');
