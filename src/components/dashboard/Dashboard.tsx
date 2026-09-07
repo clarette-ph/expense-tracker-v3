@@ -506,15 +506,25 @@ return (
             </span>
             {goalIncomeGap > 0 ? (
               <span>
-                {' '}That target is <strong>{formatCurrencyShort(goalIncomeGap)}</strong> above your
-                reliable monthly income before any spending, so variable income or a longer timeframe
-                is needed.
+                {' '}That target is <strong>{formatCurrencyShort(goalIncomeGap)}</strong> above the
+                income baseline before any spending, so extra income or a longer timeframe is needed.
+              </span>
+            ) : incomeProfile.source === 'salary' ? (
+              <span>
+                {' '}Your limit uses average logged salary of{' '}
+                <strong>{formatCurrencyShort(incomeProfile.reliableMonthlyIncome)}</strong>;
+                variable income is treated as extra savings capacity.
+              </span>
+            ) : incomeProfile.source === 'all-income' ? (
+              <span>
+                {' '}No Salary-category history was found, so this limit uses average logged monthly
+                income of <strong>{formatCurrencyShort(incomeProfile.reliableMonthlyIncome)}</strong>.
               </span>
             ) : (
               <span>
-                {' '}Your limit is based on reliable monthly income of{' '}
-                <strong>{formatCurrencyShort(incomeProfile.reliableMonthlyIncome)}</strong>;
-                variable income is not counted as routine spending money.
+                {' '}No income history was found yet, so this temporarily uses a{' '}
+                <strong>{formatCurrencyShort(incomeProfile.reliableMonthlyIncome)}</strong> monthly
+                baseline.
               </span>
             )}
           </div>
