@@ -140,7 +140,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
               amount: numAmount,
               next_due_date: date,
             })
-            .eq('id', cleanId);
+            .eq('id', transactionId);
           error = err;
         } else {
           const { error: err } = await supabase
@@ -155,7 +155,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
               category_manually_set: transaction.category_manually_set || categoryId !== transaction.category_id,
               context_manually_set: transaction.context_manually_set || contextId !== transaction.context_id,
             })
-            .eq('id', cleanId);
+            .eq('id', transactionId);
           error = err;
         }
         if (error) {
@@ -275,7 +275,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
             duration_repeats: payload.duration_repeats,
             next_due_date: payload.next_due_date,
           })
-          .eq('id', cleanId);
+          .eq('id', transactionId);
 
         if (error) throw error;
         
@@ -317,6 +317,11 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
 
 const handleDeleteTransaction = async () => {
     if (!transaction) return;
+
+    const transactionId = transaction.id.startsWith('upcoming-')
+      ? transaction.id.replace('upcoming-', '')
+      : transaction.id;
+
     setSaveError(null);
     setIsSaving(true);
 
@@ -328,22 +333,22 @@ const handleDeleteTransaction = async () => {
         const { error: err } = await supabase
           .from('recurring_payments')
           .delete()
-          .eq('id', cleanId);
+          .eq('id', transactionId);
         error = err;
         
         if (!error) {
-          dispatch({ type: 'DELETE_RECURRING', id: cleanId });
+          dispatch({ type: 'DELETE_RECURRING', id: transactionId });
         }
       } else {
         // Delete the transaction from the parsed_transactions table
         const { error: err } = await supabase
           .from('parsed_transactions')
           .delete()
-          .eq('id', cleanId);
+          .eq('id', transactionId);
         error = err;
 
         if (!error) {
-          dispatch({ type: 'DELETE_TRANSACTION', id: cleanId });
+          dispatch({ type: 'DELETE_TRANSACTION', id: transactionId });
         }
       }
 
@@ -377,7 +382,7 @@ const handleDeleteRecurring = async () => {
       const { error } = await supabase
         .from('recurring_payments')
         .delete()
-        .eq('id', cleanId);
+        .eq('id', transactionId);
 
       if (error) {
         console.error('Supabase delete recurring error:', error.message);
@@ -386,7 +391,7 @@ const handleDeleteRecurring = async () => {
       }
 
       // 2. Delete the subscription from your React frontend state
-      dispatch({ type: 'DELETE_RECURRING', id: cleanId });
+      dispatch({ type: 'DELETE_RECURRING', id: transactionId });
       
       // 3. Close the modal
       handleClose();
