@@ -98,21 +98,42 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((db - da) / (1000 * 60 * 60 * 24));
 }
 
-export function calculateBalance(transactions: Transaction[]): number {
-  return transactions.reduce((sum, t) => {
-    return t.type === 'income' ? sum + t.amount : sum - t.amount;
-  }, 0);
+export function getTransactionCashFlow(t: Transaction): number {
+  const amount = Math.abs(t.amount);
+  const desc = (t.description || '').toLowerCase();
+
+  if (t.debt_partner) {
+    // Borrowed money increases cash on hand even though legacy debt rows may be stored as expenses.
+    if (desc.includes('borrow') || desc.includes('vay') || desc.includes('mượn')) return amount;
+
+    // Repayments received increase cash; repayments we make decrease it.
+    if (desc.includes('repayment received') || desc.includes('repayment from') || desc.includes('paid me back') || desc.includes('received from')) {
+      return amount;
+    }
+    if (desc.startsWith('repaid ') || desc.includes('paid back to')) return -amount;
+
+    // Legacy debt settlements used negative expenses for money received.
+    if (t.amount < 0) return amount;
+  }
+
+  return t.type === 'income' ? t.amount : -t.amount;
+}
+
+export function calculateBalance(transactions: Transaction[], asOfDate: string = getTodayStr()): number {
+  return transactions
+    .filter(t => t.date <= asOfDate)
+    .reduce((sum, t) => sum + getTransactionCashFlow(t), 0);
 }
 
 export function calculateDailyIncome(transactions: Transaction[], dateStr: string): number {
   return transactions
-    .filter(t => t.date === dateStr && t.type === 'income')
+    .filter(t => t.date === dateStr && t.type === 'income' && !t.debt_partner)
     .reduce((sum, t) => sum + t.amount, 0);
 }
 
 export function calculateDailyExpense(transactions: Transaction[], dateStr: string): number {
   return transactions
-    .filter(t => t.date === dateStr && t.type === 'expense')
+    .filter(t => t.date === dateStr && t.type === 'expense' && !t.debt_partner)
     .reduce((sum, t) => sum + t.amount, 0);
 }
 
@@ -124,21 +145,38 @@ export function getUpcomingRecurring(recurring: RecurringPayment[], days: number
     .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date));
 }
 
+export function advanceRecurringDate(
+  dateStr: string,
+  intervalType: RecurringPayment['interval_type'],
+  intervalDays?: number
+): string {
+  if (intervalType === 'daily') return addDays(dateStr, 1);
+  if (intervalType === 'weekly') return addDays(dateStr, 7);
+  if (intervalType === 'biweekly') return addDays(dateStr, 14);
+  if (intervalType === 'custom' && intervalDays) return addDays(dateStr, intervalDays);
+
+  const d = new Date(dateStr + 'T00:00:00');
+  if (intervalType === 'monthly') {
+    d.setMonth(d.getMonth() + 1);
+    return dateToStr(d);
+  }
+  if (intervalType === 'yearly') {
+    d.setFullYear(d.getFullYear() + 1);
+    return dateToStr(d);
+  }
+  return dateStr;
+}
+
 export function computeNextDueDate(startDate: string, intervalType: RecurringPayment['interval_type'], intervalDays?: number): string {
   const today = getTodayStr();
   let next = startDate;
-  while (next < today) {
-    if (intervalType === 'weekly') next = addDays(next, 7);
-    else if (intervalType === 'biweekly') next = addDays(next, 14);
-    else if (intervalType === 'monthly') {
-      const d = new Date(next + 'T00:00:00');
-      d.setMonth(d.getMonth() + 1);
-      next = dateToStr(d);
-    } else if (intervalType === 'custom' && intervalDays) {
-      next = addDays(next, intervalDays);
-    } else {
-      break;
-    }
+  let guard = 0;
+
+  while (next < today && guard < 1000) {
+    const advanced = advanceRecurringDate(next, intervalType, intervalDays);
+    if (advanced === next) break;
+    next = advanced;
+    guard += 1;
   }
   return next;
 }
