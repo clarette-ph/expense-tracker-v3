@@ -179,7 +179,12 @@ export default function Transactions() {
       is_one_time: true,
     }));
 
-    return [...upcomingRecurring, ...mappedTxs].sort((a, b) => 
+    const mappedRecurring = upcomingRecurring.map(payment => ({
+      ...payment,
+      is_one_time: false as const,
+    }));
+
+    return [...mappedRecurring, ...mappedTxs].sort((a, b) =>
       a.next_due_date.localeCompare(b.next_due_date)
     );
   }, [upcomingRecurring, upcomingTxs]);
