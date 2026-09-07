@@ -70,8 +70,6 @@ export default function Reports() {
       };
     });
   }, []);
-
-  // Resolves English month labels directly into YYYY-MM prefixes (100% timezone-safe)
   const getPrefixFromLabel = (label: string) => {
     const parts = label.split(' ');
     const year = parts[1];
@@ -115,8 +113,6 @@ export default function Reports() {
       .reduce((s, t) => s + t.amount, 0);
     return { income, expense };
   }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear, todayStr]);
-  
-// Upgraded: Groups categories beyond top 4 into "Others", assigns theme colors, and filters custom months/years
   const categoryProportions = useMemo(() => {
     const typeFilter = propMode === 'spending' ? 'expense' : 'income';
 
@@ -379,7 +375,7 @@ return (
                               propPeriod === yr ? 'bg-surface-hover' : 'hover:bg-surface-deep'
                             }`}
                           >
-                            <span className={`text-xs font-medium ${propPeriod === yr ? 'text-ink' : 'text-neutral-light'}`}>
+                            <span className={`text-small font-medium ${propPeriod === yr ? 'text-ink' : 'text-neutral-light'}`}>
                               Year {yr}
                             </span>
                             {propPeriod === yr && <div className="w-1.5 h-1.5 rounded-full bg-accent-mint" />}
@@ -407,7 +403,7 @@ return (
                                 isSelected ? 'bg-surface-hover' : 'hover:bg-surface-deep'
                               }`}
                             >
-                              <span className={`text-xs font-medium ${isSelected ? 'text-ink' : 'text-neutral-light'}`}>
+                              <span className={`text-small font-medium ${isSelected ? 'text-ink' : 'text-neutral-light'}`}>
                                 
                                 {opt.label}
                               </span>
@@ -493,7 +489,7 @@ return (
                 <div className="flex flex-wrap gap-x-4 gap-y-2 mt-1 justify-start border-t border-black/10 pt-3">
                   {categoryProportions.map((p) => (
                     <div key={p.id} className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-white">{p.percentage}%</span>
+                <span className="text-small font-bold text-white">{p.percentage}%</span>
                 <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
                 {/* Appends the exact formatted amount next to the name */}
                 <span className="text-label font-medium text-muted uppercase tracking-wider">
@@ -504,7 +500,7 @@ return (
                 </div>
               </div>
             ) : (
-              <div className="text-sm text-gray-500 py-6 text-center">No transactions recorded for this period</div>
+              <div className="text-body-lg text-gray-500 py-6 text-center">No transactions recorded for this period</div>
             )}
           </div>
 
@@ -667,7 +663,7 @@ return (
                               isSelected ? 'bg-surface-hover' : 'hover:bg-surface-deep'
                             }`}
                           >
-                            <span className={`text-xs font-medium ${isSelected ? 'text-ink' : 'text-neutral-light'}`}>
+                            <span className={`text-small font-medium ${isSelected ? 'text-ink' : 'text-neutral-light'}`}>
                               {opt.label}
                             </span>
                             <div className="flex items-center gap-2 shrink-0">
