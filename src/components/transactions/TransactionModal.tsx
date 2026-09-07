@@ -444,7 +444,6 @@ return (
             checked={type === 'income'} 
             onChange={v => setType(v ? 'income' : 'expense')} 
             options={['EXPENSE', 'INCOME']} 
-            activeColors={['bg-accent-purple-deep', 'bg-accent-mint']}
           />
         ) : null}
         {/* Row 1: Description (Full Width) */}
@@ -572,7 +571,6 @@ return (
                 setIntervalExpanded(false);
               }} 
               options={['STANDARD', 'CUSTOM']} 
-              activeColors={['bg-accent-purple-deep', 'bg-accent-mint']}
             />
             {customEnabled ? (
               // Immersive Custom Days/Weeks/Months Selector
