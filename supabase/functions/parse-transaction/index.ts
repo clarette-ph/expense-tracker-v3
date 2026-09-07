@@ -239,6 +239,34 @@ async function callGemini(
   throw new Error("Failed after 3 retries");
 }
 
+async function callGeminiText(prompt: string, apiKey: string): Promise<string> {
+  const model = "gemini-3.1-flash-lite";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "text/plain" },
+        }),
+      }
+    );
+
+    if (resp.status === 429) {
+      const waitTime = Math.pow(2, attempt) * 1000;
+      await new Promise(resolve => setTimeout(resolve, waitTime));
+      continue;
+    }
+
+    if (!resp.ok) throw new Error(`Gemini Error ${resp.status}: ${await resp.text()}`);
+    const data = await resp.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  }
+  throw new Error("Failed after 3 retries");
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -255,7 +283,29 @@ const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Mi
   try {
     const body = await req.json().catch(() => null);
 
-    if (!body || typeof body.text !== "string" || !body.text.trim()) {
+    if (!body || typeof body !== "object") {
+      return respond({ error: "request body is required" }, 400);
+    }
+
+    const mode = typeof body.mode === "string" ? body.mode : "transaction";
+
+    if (mode === "insight") {
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      if (!prompt) return respond({ error: "prompt is required" }, 400);
+
+      const geminiKey = Deno.env.get("GEMINI_API_KEY");
+      if (!geminiKey) return respond({ error: "GEMINI_API_KEY not configured" }, 500);
+
+      try {
+        const text = await callGeminiText(prompt, geminiKey);
+        return respond({ text }, 200);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return respond({ error: `Insight error: ${msg}` }, 400);
+      }
+    }
+
+    if (typeof body.text !== "string" || !body.text.trim()) {
       return respond({ error: "text is required" }, 400);
     }
 
