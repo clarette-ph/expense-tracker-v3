@@ -198,14 +198,10 @@ const weeklyBreakdown = useMemo(() => {
   // Helper to convert calendar dates into friendly relative strings (Today, Yesterday)
   const getRelativeDateLabel = (dateStr: string) => {
     if (dateStr === today) return "Today";
-    
-    // Split the "YYYY-MM-DD" today string safely to avoid any timezone/UTC conversion offsets
     const parts = today.split('-');
     const year = parseInt(parts[0], 10);
     const month = parseInt(parts[1], 10) - 1; // Months are 0-indexed in JS Dates
     const day = parseInt(parts[2], 10);
-    
-    // Safely calculate yesterday's date locally
     const yesterdayDate = new Date(year, month, day - 1);
     
     // Manually format back to YYYY-MM-DD using local methods to avoid ISO UTC shifts
@@ -567,7 +563,7 @@ return (
                     <Icon size={15} className="text-muted" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-white">{t.description}</div>
+                    <div className="text-body-lg font-semibold text-white">{t.description}</div>
                     <div className="text-meta text-gray-400 mt-1">{getRelativeDateLabel(t.date)}</div>
                   </div>
                   <span className={`text-body-lg font-bold shrink-0 ${t.type === 'income' ? 'text-accent-mint-text' : 'text-accent-purple-text'}`}>
@@ -608,14 +604,14 @@ return (
                 setReconcileError(null);
               }}
               placeholder="e.g. 8420000"
-              className="w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-white focus:outline-none focus:border-subtle"
+              className="w-full rounded-xl border border-line bg-canvas px-3 py-3 text-body-lg text-white focus:outline-none focus:border-subtle"
             />
           </div>
 
           {Number.isFinite(parsedRealBalance) && realBalanceInput.trim() && (
-            <div className="rounded-xl bg-canvas p-3 text-xs">
+            <div className="rounded-xl bg-canvas p-3 text-small">
               <div className="text-muted">Difference</div>
-              <div className={`mt-1 text-lg font-bold ${reconciliationDifference >= 0 ? 'text-accent-mint-text' : 'text-accent-purple'}`}>
+              <div className={`mt-1 text-large font-bold ${reconciliationDifference >= 0 ? 'text-accent-mint-text' : 'text-accent-purple'}`}>
                 {reconciliationDifference >= 0 ? '+' : ''}{formatCurrency(reconciliationDifference)}
               </div>
               <div className="mt-1 text-label leading-relaxed text-subtle">
@@ -631,14 +627,14 @@ return (
               type="button"
               onClick={handleReconcile}
               disabled={reconcileSaving}
-              className="flex-1 rounded-xl bg-accent-mint px-4 py-2.5 text-xs font-semibold uppercase text-ink-dark disabled:opacity-50"
+              className="flex-1 rounded-xl bg-accent-mint px-4 py-2.5 text-small font-semibold uppercase text-ink-dark disabled:opacity-50"
             >
               {reconcileSaving ? 'Saving...' : 'Save adjustment'}
             </button>
             <button
               type="button"
               onClick={() => setReconcileOpen(false)}
-              className="rounded-xl border border-line px-4 py-2.5 text-xs font-semibold uppercase text-muted"
+              className="rounded-xl border border-line px-4 py-2.5 text-small font-semibold uppercase text-muted"
             >
               Cancel
             </button>
@@ -650,7 +646,7 @@ return (
         isOpen={txModalOpen}
         onClose={() => { setTxModalOpen(false); setEditTx(null); }}
         transaction={modalMode === 'transaction' ? editTx : null}
-        recurring={modalMode === 'recurring' ? editTx : null} // Safely passes subscription details
+        recurring={modalMode === 'recurring' ? editTx : null}
         mode={modalMode} // Directs the modal to render the correct form
       />
     </div>
