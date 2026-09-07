@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Transaction, RecurringPayment } from '../../types';
 import { useAppState, useRefresh } from '../../App';
 import Modal from '../shared/Modal';
@@ -98,22 +98,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, transaction, recurring, mode]);
-
-  const categoryOptions = useMemo(() => {
-    if (mode === 'transaction') {
-      if (type === 'income') return state.categories.filter(c => c.id.startsWith('cat-income')).map(c => ({ value: c.id, label: c.name }));
-      return state.categories.filter(c => c.id.startsWith('cat-exp')).map(c => ({ value: c.id, label: c.name }));
-    }
-    return state.categories.filter(c => c.id.startsWith('cat-exp')).map(c => ({ value: c.id, label: c.name }));
-  }, [state.categories, type, mode]);
-
-  const contextOptions = useMemo(() => state.contexts.map(c => ({ value: c.id, label: c.name })), [state.contexts]);
-
-  const intervalOptions = [
-    { value: 'weekly', label: 'Weekly' },
-    { value: 'biweekly', label: 'Bi-weekly' },
-    { value: 'monthly', label: 'Monthly' },
-  ];
 
   const reset = () => {
     setType('expense'); setDate(today); setAmount(''); setDescription('');
