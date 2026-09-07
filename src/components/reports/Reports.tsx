@@ -110,13 +110,13 @@ export default function Reports() {
   const summaryData = useMemo(() => {
     const prefix = summaryPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
     const income = state.transactions
-      .filter(t => t.date.startsWith(prefix) && t.type === 'income' && !t.debt_partner) // <-- Added !t.debt_partner
+      .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && t.type === 'income' && !t.debt_partner) // <-- Added !t.debt_partner
       .reduce((s, t) => s + t.amount, 0);
     const expense = state.transactions
-      .filter(t => t.date.startsWith(prefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
+      .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
       .reduce((s, t) => s + t.amount, 0);
     return { income, expense };
-  }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear]);
+  }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear, todayStr]);
   
 // Upgraded: Groups categories beyond top 4 into "Others", assigns theme colors, and filters custom months/years
   const categoryProportions = useMemo(() => {
@@ -125,7 +125,7 @@ export default function Reports() {
     // Group and sum amounts
     const catsSum: Record<string, number> = {};
     state.transactions
-      .filter(t => t.date.startsWith(propPeriod) && t.type.toLowerCase() === typeFilter) // Filter by custom propPeriod string
+      .filter(t => t.date <= todayStr && t.date.startsWith(propPeriod) && t.type.toLowerCase() === typeFilter && !t.debt_partner) // Filter by custom propPeriod string
       .forEach(t => {
         catsSum[t.category_id] = (catsSum[t.category_id] || 0) + t.amount;
       });
@@ -181,7 +181,7 @@ export default function Reports() {
         percentage,
       };
     }).filter(p => p.percentage > 0);
-  }, [state.transactions, propPeriod, propMode, thisMonthPrefix, thisYear]);
+  }, [state.transactions, propPeriod, propMode, thisMonthPrefix, thisYear, todayStr]);
 
   const proportionLabels = useMemo(() => {
     let cumulativeLeft = 0;
@@ -196,14 +196,14 @@ export default function Reports() {
   const dailyData = useMemo(() => {
     const map: Record<string, { income: number; expense: number }> = {};
     state.transactions
-      .filter(t => t.date.startsWith(calPrefix))
+      .filter(t => t.date <= todayStr && t.date.startsWith(calPrefix) && !t.debt_partner)
       .forEach(t => {
         if (!map[t.date]) map[t.date] = { income: 0, expense: 0 };
         if (t.type === 'income') map[t.date].income += t.amount;
         else map[t.date].expense += t.amount;
       });
     return map;
-  }, [state.transactions, calPrefix]);
+  }, [state.transactions, calPrefix, todayStr]);
 
   // Reset selected day when month changes
   useEffect(() => { setSelectedDay(null); }, [calOffset]);
@@ -234,11 +234,11 @@ export default function Reports() {
       const m = String(i + 1).padStart(2, '0');
       const prefix = `${thisYear}-${m}`;
       const value = state.transactions
-        .filter(t => t.date.startsWith(prefix) && t.type === (chartMode === 'spending' ? 'expense' : 'income'))
+        .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && !t.debt_partner && t.type === (chartMode === 'spending' ? 'expense' : 'income'))
         .reduce((s, t) => s + t.amount, 0);
       return { label: String(i + 1).padStart(2, '0'), value, monthIdx: i };
     });
-  }, [state.transactions, chartMode, thisYear]);
+  }, [state.transactions, chartMode, thisYear, todayStr]);
 
   const maxChartVal = Math.max(1, ...yearlyChart.map(d => d.value));
   const peakEntry = yearlyChart.reduce((best, d) => d.value > best.value ? d : best, yearlyChart[0]);

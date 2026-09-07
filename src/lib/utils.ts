@@ -49,9 +49,7 @@ export function getTodayStr(): string {
 }
 
 export function getYesterdayStr(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return addDays(getTodayStr(), -1);
 }
 
 export function getStartOfWeek(date: Date = new Date()): Date {
@@ -65,16 +63,12 @@ export function getStartOfWeek(date: Date = new Date()): Date {
 
 // Calculates the 7 days of the current week starting on MONDAY and ending on SUNDAY
 export function getWeekDays(): Date[] {
-  const today = new Date();
+  const [year, month, dayOfMonth] = getTodayStr().split('-').map(Number);
+  const today = new Date(year, month - 1, dayOfMonth);
   const day = today.getDay(); // 0 (Sunday) to 6 (Saturday)
-  
-  // Shift Sunday (0) to act as day 7, so Monday (1) through Saturday (6) map cleanly
   const dayOffset = day === 0 ? -6 : 1 - day;
-  
-  // Calculate the starting Monday of the current week
-  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset);
-  
-  // Generate the 7 days starting from Monday
+  const monday = new Date(year, month - 1, dayOfMonth + dayOffset);
+
   const days: Date[] = [];
   for (let i = 0; i < 7; i++) {
     days.push(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
@@ -98,21 +92,43 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((db - da) / (1000 * 60 * 60 * 24));
 }
 
-export function calculateBalance(transactions: Transaction[]): number {
-  return transactions.reduce((sum, t) => {
-    return t.type === 'income' ? sum + t.amount : sum - t.amount;
-  }, 0);
+export function getTransactionCashFlow(t: Transaction): number {
+  const amount = Math.abs(t.amount);
+
+  // Backward compatibility for the old "negative debt settlement" workaround.
+  if (t.debt_partner && t.amount < 0) {
+    const desc = (t.description || '').toLowerCase();
+    if (
+      desc.includes('repayment received') ||
+      desc.includes('repayment from') ||
+      desc.includes('paid me back') ||
+      desc.includes('received from')
+    ) {
+      return amount;
+    }
+    return -amount;
+  }
+
+  // New debt rows use ordinary cash-flow semantics:
+  // Income = cash in, Expense = cash out. Reports exclude debt_partner rows separately.
+  return t.type === 'income' ? amount : -amount;
+}
+
+export function calculateBalance(transactions: Transaction[], asOfDate: string = getTodayStr()): number {
+  return transactions
+    .filter(t => t.date <= asOfDate)
+    .reduce((sum, t) => sum + getTransactionCashFlow(t), 0);
 }
 
 export function calculateDailyIncome(transactions: Transaction[], dateStr: string): number {
   return transactions
-    .filter(t => t.date === dateStr && t.type === 'income')
+    .filter(t => t.date === dateStr && t.type === 'income' && !t.debt_partner)
     .reduce((sum, t) => sum + t.amount, 0);
 }
 
 export function calculateDailyExpense(transactions: Transaction[], dateStr: string): number {
   return transactions
-    .filter(t => t.date === dateStr && t.type === 'expense')
+    .filter(t => t.date === dateStr && t.type === 'expense' && !t.debt_partner)
     .reduce((sum, t) => sum + t.amount, 0);
 }
 
@@ -124,21 +140,47 @@ export function getUpcomingRecurring(recurring: RecurringPayment[], days: number
     .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date));
 }
 
+export function advanceRecurringDate(
+  dateStr: string,
+  intervalType: RecurringPayment['interval_type'],
+  intervalDays?: number
+): string {
+  if (intervalType === 'daily') return addDays(dateStr, 1);
+  if (intervalType === 'weekly') return addDays(dateStr, 7);
+  if (intervalType === 'biweekly') return addDays(dateStr, 14);
+  if (intervalType === 'custom' && intervalDays) return addDays(dateStr, intervalDays);
+
+  const [year, month, day] = dateStr.split('-').map(Number);
+
+  if (intervalType === 'monthly') {
+    const targetMonthIndex = month; // current month is 1-based, so this is +1 in zero-based form
+    const targetYear = year + Math.floor(targetMonthIndex / 12);
+    const targetMonthZero = targetMonthIndex % 12;
+    const lastDay = new Date(Date.UTC(targetYear, targetMonthZero + 1, 0)).getUTCDate();
+    const clampedDay = Math.min(day, lastDay);
+    return `${targetYear}-${String(targetMonthZero + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+  }
+
+  if (intervalType === 'yearly') {
+    const targetYear = year + 1;
+    const lastDay = new Date(Date.UTC(targetYear, month, 0)).getUTCDate();
+    const clampedDay = Math.min(day, lastDay);
+    return `${targetYear}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+  }
+
+  return dateStr;
+}
+
 export function computeNextDueDate(startDate: string, intervalType: RecurringPayment['interval_type'], intervalDays?: number): string {
   const today = getTodayStr();
   let next = startDate;
-  while (next < today) {
-    if (intervalType === 'weekly') next = addDays(next, 7);
-    else if (intervalType === 'biweekly') next = addDays(next, 14);
-    else if (intervalType === 'monthly') {
-      const d = new Date(next + 'T00:00:00');
-      d.setMonth(d.getMonth() + 1);
-      next = dateToStr(d);
-    } else if (intervalType === 'custom' && intervalDays) {
-      next = addDays(next, intervalDays);
-    } else {
-      break;
-    }
+  let guard = 0;
+
+  while (next < today && guard < 1000) {
+    const advanced = advanceRecurringDate(next, intervalType, intervalDays);
+    if (advanced === next) break;
+    next = advanced;
+    guard += 1;
   }
   return next;
 }

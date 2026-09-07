@@ -1,13 +1,20 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { useAppState } from '../../App';
+import { useAppState, useRefresh } from '../../App';
 import { Transaction, RecurringPayment } from '../../types';
-import { formatCurrencyShort, getTodayStr, formatDate, addDays } from '../../lib/utils';
+import { formatCurrencyShort, getTodayStr, formatDate, addDays, advanceRecurringDate } from '../../lib/utils';
 import { getIcon } from '../../lib/icons';
 import TransactionModal from './TransactionModal';
 import { Plus, RefreshCw, Clock, ChevronDown, Check as CheckIcon } from 'lucide-react';
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL as string,
+  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+);
 
 export default function Transactions() {
   const { state } = useAppState();
+  const { triggerRefresh } = useRefresh();
   const [filterType, setFilterType] = useState<'All' | 'Income' | 'Expense'>('All');
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
   const [catDropdownOpen, setCatDropdownOpen] = useState(false);
@@ -16,6 +23,7 @@ export default function Transactions() {
   const [modalMode, setModalMode] = useState<'transaction' | 'recurring'>('transaction');
   const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
   const [editRecurring, setEditRecurring] = useState<RecurringPayment | null>(null);
+  const [loggingRecurringId, setLoggingRecurringId] = useState<string | null>(null);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -101,13 +109,61 @@ export default function Transactions() {
   const getContextName = (id: string) => state.contexts.find((c) => c.id === id)?.name ?? 'Unknown';
 
   const activeRecurring = state.recurringPayments.filter((r) => r.is_active);
+  const overdueRecurring = activeRecurring
+    .filter(r => r.next_due_date && r.next_due_date <= today)
+    .sort((a, b) => a.next_due_date.localeCompare(b.next_due_date));
+
+  const handleLogRecurring = async (r: RecurringPayment) => {
+    if (!r.next_due_date || loggingRecurringId) return;
+    setLoggingRecurringId(r.id);
+
+    try {
+      const description = `${r.name} subscription charge`;
+      const alreadyExists = state.transactions.some(
+        t =>
+          t.date === r.next_due_date &&
+          (t.recurring_id === r.id || t.description === description)
+      );
+
+      if (!alreadyExists) {
+        const { error: insertError } = await supabase
+          .from('parsed_transactions')
+          .insert({
+            amount: r.amount,
+            type: 'Expense',
+            category: getCategoryName(r.category_id),
+            context: getContextName(r.context_id),
+            description,
+            date: r.next_due_date,
+            recurring_id: r.id,
+            is_coming: false,
+          });
+
+        if (insertError) throw insertError;
+      }
+
+      const nextDueDate = advanceRecurringDate(r.next_due_date, r.interval_type, r.interval_days);
+      const { error: updateError } = await supabase
+        .from('recurring_payments')
+        .update({ next_due_date: nextDueDate })
+        .eq('id', r.id);
+
+      if (updateError) throw updateError;
+      triggerRefresh();
+    } catch (err) {
+      console.error('Failed to log recurring payment:', err);
+    } finally {
+      setLoggingRecurringId(null);
+    }
+  };
+
   const upcoming14 = addDays(today, 14);
   const upcomingRecurring = state.recurringPayments.filter(
     (r) => r.is_active && r.next_due_date > today && r.next_due_date <= upcoming14
   );
   // Also include scheduled transactions (date > today, within 14 days), sorted nearest first
   const upcomingTxs = state.transactions
-    .filter((t) => t.date > today && t.date <= upcoming14)
+    .filter((t) => t.type === 'expense' && t.date > today && t.date <= upcoming14)
     .sort((a, b) => a.date.localeCompare(b.date));
   const upcomingTotal = upcomingRecurring.reduce((s, r) => s + r.amount, 0)
     + upcomingTxs.reduce((s, t) => s + t.amount, 0);
@@ -270,6 +326,34 @@ return (
             </div>
           ))}
         </div>
+
+        {overdueRecurring.length > 0 && (
+          <div className="mt-3 border-t border-black pt-3">
+            <div className="text-[10px] font-bold tracking-[1px] text-black uppercase mb-2">
+              Missed recurring · review before logging
+            </div>
+            <div className="flex flex-col gap-2">
+              {overdueRecurring.slice(0, 3).map(r => (
+                <div key={`overdue-${r.id}`} className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-black truncate">{r.name}</div>
+                    <div className="text-[10px] text-black/65">
+                      Due {formatDate(r.next_due_date)} · {formatCurrencyShort(r.amount)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleLogRecurring(r)}
+                    disabled={loggingRecurringId !== null}
+                    className="shrink-0 rounded-lg bg-black px-3 py-1.5 text-[10px] font-bold uppercase text-white disabled:opacity-40"
+                  >
+                    {loggingRecurringId === r.id ? 'Logging...' : 'Log'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Footer (Merged Divider into a Border for Perfect Spacing) */}
         <div className="mt-[2px] border-t border-black pt-[12px] flex items-center justify-between">

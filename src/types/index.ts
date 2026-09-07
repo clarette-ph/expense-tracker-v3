@@ -10,6 +10,10 @@ export interface Transaction {
   context_id: string;
   is_recurring: boolean;
   recurring_id?: string;
+  debt_partner?: string | null;
+  debt_reference_id?: string | null;
+  is_coming?: boolean;
+  is_upcoming?: boolean;
 }
 
 export interface RecurringPayment {
@@ -21,7 +25,7 @@ export interface RecurringPayment {
   category_id: string;
   context_id: string;
   start_date: string;
-  interval_type: 'weekly' | 'biweekly' | 'monthly' | 'custom';
+  interval_type: 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'yearly' | 'custom';
   interval_days?: number;
   duration_repeats?: number;
   next_due_date: string;

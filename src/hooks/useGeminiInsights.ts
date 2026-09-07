@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { Transaction } from '../types';
+import { getTodayStr, getWeekDays, dateToStr } from '../lib/utils';
 
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
 const DEBOUNCE_MS = 1000;
 
 // === PASTE BOTH HELPER FUNCTIONS RIGHT HERE ===
@@ -21,6 +22,8 @@ const getCategoryNameById = (id: string) => {
   if (id === 'cat-exp-12') return 'Gifts';
   if (id === 'cat-exp-13') return 'Savings';
   if (id === 'cat-exp-14') return 'Work';
+  if (id === 'cat-exp-15') return 'Utilities';
+  if (id === 'cat-exp-16') return 'Hobbies';
   if (id === 'cat-income-1') return 'Salary';
   if (id === 'cat-income-2') return 'Side Hustle';
   if (id === 'cat-income-3') return 'Affiliate';
@@ -60,21 +63,14 @@ interface GeminiInsightsResult {
 }
 
 async function callGeminiWithTimeout(prompt: string): Promise<string> {
-  const model = "gemini-3.1-flash-lite";
-  const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "text/plain" },
-      }),
-    }
-  );
-  if (!resp.ok) throw new Error(`Gemini Error: ${resp.status}`);
+  const resp = await fetch(EDGE_FN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: "insight", prompt }),
+  });
   const data = await resp.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  if (!resp.ok) throw new Error(data?.error || `Insight API error: ${resp.status}`);
+  return data?.text ?? "";
 }
 
 async function callGeminiWithRetry(prompt: string, maxRetries = 3, initialDelay = 1500): Promise<string> {
@@ -97,14 +93,16 @@ async function callGeminiWithRetry(prompt: string, maxRetries = 3, initialDelay 
 
 export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiInsightsOptions): GeminiInsightsResult {
   const cleanGoalKey = (savingsGoal || '').replace(/[^a-zA-Z0-9]/g, '');
-  const todayObj = new Date();
-  const monthPrefix = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}`;
+  const today = getTodayStr();
+  const monthPrefix = today.slice(0, 7);
 
   // A. Unique transaction fingerprint (captures any additions, deletions, or edits to amount/date/category/context)
   const txsFingerprint = transactions.reduce((s, t) => s + t.id + t.amount + t.date + t.category_id + t.context_id, "");
 
   // B. Calculate stable monthly salary (to detect new salary logged)
-  const stableIncomes = transactions.filter(t => t.type === 'income' && t.category_id === 'cat-income-1');
+  const stableIncomes = transactions.filter(
+    t => t.type === 'income' && t.category_id === 'cat-income-1' && !t.debt_partner && t.date <= today
+  );
   const totalStable = stableIncomes.reduce((s, t) => s + t.amount, 0);
 
   // 1. Initialize Health Text instantly from localStorage on startup (no loading screens!)
@@ -208,26 +206,10 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           return;
         }
 
-        if (!GEMINI_API_KEY) {
-          if (active) setFinancialHealthError('AI insights unavailable: API key missing.');
-          fetchHealthLockRef.current = false;
-          return;
-        }
-
-        const todayObj = new Date();
-        const thisMonthPrefix = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}`;
-        const currentMonthTxs = transactions.filter(t => t.date.startsWith(thisMonthPrefix));
-
-        const localDate = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
-        const day = localDate.getDay();
-        const dayOffset = day === 0 ? -6 : 1 - day;
-        const monday = new Date(localDate.getFullYear(), localDate.getMonth(), localDate.getDate() + dayOffset);
-        
-        const weekStrs: string[] = [];
-        for (let i = 0; i < 7; i++) {
-          const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-          weekStrs.push(d.toISOString().split('T')[0]);
-        }
+        const currentMonthTxs = transactions.filter(
+          t => t.date <= today && t.date.startsWith(monthPrefix) && !t.debt_partner
+        );
+        const weekStrs = getWeekDays().map(dateToStr);
 
         // 1. Swap with the retry-enabled helper
         const healthRaw = await callGeminiWithRetry(
@@ -236,17 +218,13 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
         
         CRITICAL RULES:
         1. CATEGORY BOUNDARIES: Keep categories strictly separated. "Grab Bike", "Grab Car", and "Xanh SM" belong to the Transport category and are entirely separate from eating out or food spending.
-        2. CONTEXT AWARENESS: 
-          - Analyze the "context" field (Personal, Partner, Friends, Family, Hustle, Work) to make specific observations about WHO they spend their money with (e.g., spending too much with "Work" - colleagues on lunches, or expensive dates with their "Partner" - "Bông" or "Tẻo"). This "context" field indicates who else is involved in the transactions.
-          - Ensure natural phrasing (i.e. avoid quoting context names in the advice, such as "You're spending 12M on your "Parter"). 
-          - If the partner's name is "Bông", refer to this person as "Bông", "your boyfriend", "your partner". If the partner's name is "Tẻo", refer to this person as "Tẻo", "your girlfriend", "your partner" or "your baby".
+        2. CONTEXT AWARENESS:
+          - Use the context field (Personal, Partner, Friends, Family, Hustle, Work) only to describe spending patterns supported by the data.
+          - Never infer a person's gender, relationship role, work routine, transport needs, cooking habits, or financial support arrangements unless the transaction data explicitly says so.
+          - Keep phrasing natural and avoid quoting raw context labels awkwardly.
         3. WEEKLY FOCUS: Your primary analysis must be on spending occurring strictly within the CURRENT WEEK (Dates: ${JSON.stringify(weekStrs)}).
-        4. WEEK-OVER-WEEK COMPARISONS: Analyze the other transactions of the month to draw week-over-week comparisons (e.g. "Your food spending this week is double what you spent in the previous two weeks combined," "Great job keeping expenses this week 40% lower than last week"). Only include this if there's some significant or noticeable spending behaviour that user should pay attention to.
-        5. USER CONTEXT & REASONABLE CRITICISM: Criticize reasonably based on typical human budgets instead of blindly roasting. Take the user's specific life context into account:
-           - They are extremely busy and have NO TIME TO COOK (so eating out or ordering food is expected and necessary, if spending like 50-75k/meal, but criticize if they go for excessively expensive fine dining instead of standard meals).
-           - They MUST travel to work by Grab Bike (so Grab Bike transit is a necessary daily expense).
-           - Their boyfriend supports their morning rides (meaning morning commutes are free, but afternoon commutes are paid).
-           - Do not criticise necessities that are important to a person in their 20s, actively working to earn and save enough for their future.
+        4. WEEK-OVER-WEEK COMPARISONS: Analyze the other transactions of the month to draw comparisons only when the difference is meaningful.
+        5. REASONABLE CRITICISM: Critique based only on the actual transaction history. Do not assume necessities, lifestyle constraints, or personal circumstances that are not present in the data.
         
         Find the user's biggest spending category or any notable patterns (like high food spending, multiple subscriptions, or outstanding debts).
         
@@ -377,14 +355,10 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           return;
         }
 
-        if (!GEMINI_API_KEY) {
-          if (active) setIsEstimateLoading(false);
-          fetchBudgetLockRef.current = false;
-          return;
-        }
-
         const stableSalary = totalStable > 0 ? totalStable : 6000000;
-        const unstableIncomes = transactions.filter(t => t.type === 'income' && t.category_id !== 'cat-income-1');
+        const unstableIncomes = transactions.filter(
+          t => t.type === 'income' && t.category_id !== 'cat-income-1' && !t.debt_partner && t.date <= today
+        );
         const totalUnstable = unstableIncomes.reduce((s, t) => s + t.amount, 0);
 // 1. Swap with the retry-enabled helper
         const estimateRaw = await callGeminiWithRetry(
@@ -400,7 +374,11 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
           
           Return ONLY the final calculated monthly spending limit as a single positive number (e.g. 6000000 or 8500000). No currency symbols, no explanation, no units.
 
-          Transaction history: ${JSON.stringify(transactions.map(t => ({ type: t.type, amount: t.amount, date: t.date })))}`
+          Transaction history: ${JSON.stringify(
+            transactions
+              .filter(t => t.date <= today && !t.debt_partner)
+              .map(t => ({ type: t.type, amount: t.amount, date: t.date }))
+          )}`
         );
 
         const numberMatch = estimateRaw.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
