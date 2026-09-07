@@ -5,12 +5,7 @@ import { formatCurrencyShort, getTodayStr, formatDate, addDays, advanceRecurring
 import { getIcon } from '../../lib/icons';
 import TransactionModal from './TransactionModal';
 import { Plus, RefreshCw, Clock, ChevronDown, Check as CheckIcon } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-);
+import { supabase } from '../../lib/supabase';
 
 export default function Transactions() {
   const { state } = useAppState();
