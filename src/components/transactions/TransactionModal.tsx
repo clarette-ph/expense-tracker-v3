@@ -183,6 +183,8 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
               context: ctxName,
               description: description.trim(),
               date,
+              category_manually_set: transaction.category_manually_set || categoryId !== transaction.category_id,
+              context_manually_set: transaction.context_manually_set || contextId !== transaction.context_id,
             })
             .eq('id', cleanId);
           error = err;
@@ -213,6 +215,8 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
             context: ctxName,
             description: description.trim(),
             date,
+            category_manually_set: true,
+            context_manually_set: true,
           });
         if (error) {
           console.error('Supabase insert error:', error.message);

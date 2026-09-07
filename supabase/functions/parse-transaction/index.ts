@@ -23,6 +23,8 @@ interface RecentTransaction {
   type: string;
   date: string;
   created_at: string;
+  category_manually_set?: boolean;
+  context_manually_set?: boolean;
 }
 
 interface ParsedTransaction {
@@ -239,10 +241,17 @@ function chooseRecentPattern(
   recent.slice(0, 8).forEach((item, index) => {
     const value = item[field];
     if (!value) return;
-    const weight = Math.max(1, 8 - index);
+
+    const recencyWeight = Math.max(1, 8 - index);
+    const manuallySet = field === "category"
+      ? Boolean(item.category_manually_set)
+      : Boolean(item.context_manually_set);
+    const correctionMultiplier = manuallySet ? 4 : 1;
+    const weight = recencyWeight * correctionMultiplier;
+
     const existing = scores.get(value) || { score: 0, count: 0 };
     existing.score += weight;
-    existing.count += 1;
+    existing.count += manuallySet ? 2 : 1;
     scores.set(value, existing);
   });
 
