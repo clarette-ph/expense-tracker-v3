@@ -32,7 +32,6 @@ export default function Transactions() {
   }, []);
 
     const today = getTodayStr();
-  // Translates database interval keys into beautiful, natural-reading English
   const formatIntervalText = (intervalType: string, intervalDays?: number) => {
     if (intervalType === 'daily') return 'repeat every day';
     if (intervalType === 'weekly') return 'repeat every week';
@@ -78,7 +77,7 @@ export default function Transactions() {
     if (selectedCategories.size > 0) list = list.filter((t) => selectedCategories.has(t.category_id));
     
     return list.sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
-  }, [state.transactions, filterType, selectedCategories, today]); // Added 'today' to the dependency array
+  }, [state.transactions, filterType, selectedCategories, today]);
 
   const groupedByDay = useMemo(() => {
     const groups: Record<string, Transaction[]> = {};
@@ -214,7 +213,7 @@ return (
               key={type}
               onClick={() => setFilterType(type)}
               // Sits above the sliding background pill, transitions text color
-              className={`relative z-10 flex-1 text-xs font-semibold h-full rounded-mini transition-colors duration-300 ${
+              className={`relative z-10 flex-1 text-small font-semibold h-full rounded-mini transition-colors duration-300 ${
                 filterType === type ? 'text-black font-bold' : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -303,13 +302,13 @@ return (
                     className="flex items-center justify-between py-[10px] text-left hover:opacity-70 transition-opacity"
                   >
                     <div className="min-w-0">
-                      <span className="text-sm font-semibold text-black block">{r.name}</span>
+                      <span className="text-body-lg font-semibold text-black block">{r.name}</span>
                       {/* Displays the formatted next billing date and the translated interval description */}
                       <span className="text-meta text-black/70 mt-0.5 block">
                         Next: {formatDate(r.next_due_date)} · {formatIntervalText(r.interval_type, r.interval_days)}
                       </span>
                     </div>
-                    <span className="text-sm font-bold text-black shrink-0">{formatCurrencyShort(r.amount)}</span>
+                    <span className="text-body-lg font-bold text-black shrink-0">{formatCurrencyShort(r.amount)}</span>
                   </button>
               {i < Math.min(activeRecurring.length, 5) - 1 && (
                 <div className="h-px w-full bg-black" />
@@ -327,7 +326,7 @@ return (
               {overdueRecurring.slice(0, 3).map(r => (
                 <div key={`overdue-${r.id}`} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-black truncate">{r.name}</div>
+                    <div className="text-small font-semibold text-black truncate">{r.name}</div>
                     <div className="text-label text-black/65">
                       Due {formatDate(r.next_due_date)} · {formatCurrencyShort(r.amount)}
                     </div>
@@ -345,8 +344,6 @@ return (
             </div>
           </div>
         )}
-
-        {/* Footer (Merged Divider into a Border for Perfect Spacing) */}
         <div className="mt-[2px] border-t border-black pt-[12px] flex items-center justify-between">
           <span className="text-label font-bold tracking-[1px] text-black uppercase">
             {activeRecurring.length} Total
@@ -391,7 +388,6 @@ return (
                   <button
                     onClick={() => {
                       if (r.is_one_time) {
-                        // Safely open standard transaction modal
                         openEditTransaction({
                           id: r.id,
                           user_id: r.user_id,
@@ -404,14 +400,13 @@ return (
                           context_id: r.context_id,
                         } as any);
                       } else {
-                        // Safely open subscription editor modal
                         openEditRecurring(r);
                       }
                     }}
                     className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-black">{r.name}</div>
+                      <div className="text-body-lg font-medium text-black">{r.name}</div>
                       <div className="text-meta font-normal tracking-[0.55px] text-black/70 mt-[1px]">
                         {formatDate(r.next_due_date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
                       </div>
@@ -424,11 +419,9 @@ return (
               );
             })}
             {combinedUpcoming.length === 0 && (
-              <div className="text-sm text-black/70 py-[10px]">No upcoming payments</div>
+              <div className="text-body-lg text-black/70 py-[10px]">No upcoming payments</div>
             )}
           </div>
-
-          {/* Footer (Merged Divider into a Border for Perfect Spacing) */}
           <div className="mt-[2px] border-t border-black pt-[12px] flex items-center justify-between">
             <span className="text-label font-bold tracking-[1px] text-black uppercase">
               {upcomingRecurring.length + upcomingTxs.length} Total
@@ -509,7 +502,7 @@ return (
                                 </p>
                               </div>
                             </div>
-                            <span className={`shrink-0 pt-2 text-right text-sm font-medium leading-[21px] ${
+                            <span className={`shrink-0 pt-2 text-right text-body-lg font-medium leading-[21px] ${
                               t.type === 'income' ? 'text-accent-mint-text' : 'text-accent-purple-text'
                             }`}>
                               {formatCurrencyShort(t.amount)}
@@ -527,7 +520,7 @@ return (
             );
           })}
         {sortedDays.length === 0 && (
-          <div className="rounded-card bg-surface px-card py-12 text-center text-sm text-muted">
+          <div className="rounded-card bg-surface px-card py-12 text-center text-body-lg text-muted">
             No transactions found
           </div>
         )}
