@@ -454,8 +454,8 @@ return (
       <div className="pb-4 flex flex-col gap-[7px]">
         {sortedDays.map((date) => {
             const dayTxs = groupedByDay[date];
-            const dayIncome = dayTxs.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-            const dayExpense = dayTxs.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            const dayIncome = dayTxs.filter((t) => t.type === 'income' && !t.is_reconciliation && !t.debt_partner).reduce((s, t) => s + t.amount, 0);
+            const dayExpense = dayTxs.filter((t) => t.type === 'expense' && !t.is_reconciliation && !t.debt_partner).reduce((s, t) => s + t.amount, 0);
 
             const d = new Date(date + 'T00:00:00');
             const todayStr = getTodayStr();

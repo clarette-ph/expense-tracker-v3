@@ -15,6 +15,16 @@ const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Hustle", "Work"];
 function buildSystemPrompt(): string {
   return `You are a financial transaction parser. Extract data from the user's input and return STRICTLY a JSON object (or JSON array of objects if multiple transactions are detected) matching this TypeScript interface:
 
+interface RecentTransaction {
+  description: string;
+  category: string;
+  context: string;
+  amount: number;
+  type: string;
+  date: string;
+  created_at: string;
+}
+
 interface ParsedTransaction {
   amount: number;                  // Always positive. Cash direction is represented by type.
   type: "Expense" | "Income" | "Subscription";
@@ -48,6 +58,15 @@ CATEGORIES:
 - Income categories: Salary, Side Hustle, Affiliate, Bonus, Partner Support, Family Support.
 
 CONTEXT: Personal, Partner, Friends, Family, Work, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
+
+LEARNED-PATTERN RULES:
+- The user may provide recent historical transactions as soft memory.
+- EXPLICIT information in the current message always wins over history.
+- When the current message does not state a category/context clearly, prefer a strong RECENT pattern for the same canonical merchant/route/description.
+- Prefer newer examples over older ones because the user may have corrected earlier classifications.
+- Do not force a historical pattern when recent examples are mixed.
+- For commute-like transport phrases that explicitly mention work/office (e.g. "work to home", "home to work", "to office"), use Work context.
+- Time-of-day may be used only as a weak hint when the current transaction is for today and same-day historical examples show a clear pattern. Never use time alone when history is mixed.
 
 MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS override context words like "with friends"):
 - grab, grabcar, grabbike, gojek, gocar, xanh sm, bebike, becar, taki, xe ôm → Transport
@@ -189,6 +208,125 @@ function validate(data: unknown, fallbackDate: string): ParsedTransaction | Pars
   return validateSingle(data as Record<string, unknown>, fallbackDate);
 }
 
+function normalizePatternText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function explicitContextFromInput(text: string): string | null {
+  const t = normalizePatternText(text);
+
+  if (/\b(work|office|company|colleague|boss|coworker)\b/.test(t) || /cong viec|cong ty|dong nghiep|sep/.test(t)) return "Work";
+  if (/\b(partner|boyfriend|girlfriend|date night)\b/.test(t) || /nguoi yeu|voi bong|voi teo/.test(t)) return "Partner";
+  if (/\b(friends?|friend group)\b/.test(t) || /voi ban|bao ban/.test(t)) return "Friends";
+  if (/\b(family|parents?|mom|dad)\b/.test(t) || /gia dinh|bo me|voi nha/.test(t)) return "Family";
+  if (/\b(personal|alone|myself)\b/.test(t) || /mot minh|ca nhan|tu di|tu lam/.test(t)) return "Personal";
+  return null;
+}
+
+function chooseRecentPattern(
+  recent: RecentTransaction[],
+  field: "category" | "context",
+): string | null {
+  if (recent.length < 2) return null;
+
+  const scores = new Map<string, { score: number; count: number }>();
+  recent.slice(0, 8).forEach((item, index) => {
+    const value = item[field];
+    if (!value) return;
+    const weight = Math.max(1, 8 - index);
+    const existing = scores.get(value) || { score: 0, count: 0 };
+    existing.score += weight;
+    existing.count += 1;
+    scores.set(value, existing);
+  });
+
+  const ranked = [...scores.entries()].sort((a, b) => b[1].score - a[1].score);
+  if (ranked.length === 0) return null;
+
+  const [winner, stats] = ranked[0];
+  const totalScore = ranked.reduce((sum, [, value]) => sum + value.score, 0);
+  const confidence = totalScore > 0 ? stats.score / totalScore : 0;
+
+  return stats.count >= 2 && confidence >= 0.7 ? winner : null;
+}
+
+function minutesInVietnam(iso: string): { date: string; minutes: number } | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const date = d.toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+  const hour = Number(d.toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    hour12: false,
+  }));
+  const minute = Number(d.toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    minute: "2-digit",
+    hour12: false,
+  }));
+  return { date, minutes: hour * 60 + minute };
+}
+
+function circularMinuteDistance(a: number, b: number): number {
+  const diff = Math.abs(a - b);
+  return Math.min(diff, 1440 - diff);
+}
+
+function applyLearnedPatterns(
+  parsed: ParsedTransaction,
+  inputText: string,
+  recentTransactions: RecentTransaction[] | undefined,
+  nowIso: string,
+  today: string,
+): ParsedTransaction {
+  if (!recentTransactions?.length || parsed.type === "Subscription") return parsed;
+
+  const normalizedDescription = normalizePatternText(parsed.description);
+  const sameDescription = recentTransactions.filter(
+    t =>
+      normalizePatternText(t.description) === normalizedDescription &&
+      t.type.toLowerCase() === parsed.type.toLowerCase()
+  );
+
+  const learnedCategory = chooseRecentPattern(sameDescription, "category");
+  if (learnedCategory) {
+    const allowed = parsed.type === "Income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+    if (allowed.includes(learnedCategory)) parsed.category = learnedCategory;
+  }
+
+  const explicitContext = explicitContextFromInput(inputText);
+  if (explicitContext) {
+    parsed.context = explicitContext;
+  } else {
+    const learnedContext = chooseRecentPattern(sameDescription, "context");
+    if (learnedContext && CONTEXTS.includes(learnedContext)) {
+      parsed.context = learnedContext;
+    } else if (parsed.date === today) {
+      // Time-of-day is a fallback only for transactions logged on the same day.
+      // Backfilled rows are excluded because created_at would not represent purchase time.
+      const nowLocal = minutesInVietnam(nowIso);
+      if (nowLocal) {
+        const sameTimeWindow = sameDescription.filter(t => {
+          const logged = minutesInVietnam(t.created_at);
+          return logged &&
+            logged.date === t.date &&
+            circularMinuteDistance(logged.minutes, nowLocal.minutes) <= 120;
+        });
+        const timeContext = chooseRecentPattern(sameTimeWindow, "context");
+        if (timeContext && CONTEXTS.includes(timeContext)) parsed.context = timeContext;
+      }
+    }
+  }
+
+  return parsed;
+}
+
 async function callGemini(
   text: string,
   apiKey: string,
@@ -313,7 +451,7 @@ const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Mi
       text: string;
       overrides?: Record<string, unknown>;
       dryRun?: boolean;
-      recentTransactions?: Array<{ description: string; category: string; amount: number; type: string }>;
+      recentTransactions?: RecentTransaction[];
     };
 
     // ── Resolve parsed data ────────────────────────────────────────────────────
@@ -325,15 +463,8 @@ let parsed: ParsedTransaction | ParsedTransaction[];
       const geminiKey = Deno.env.get("GEMINI_API_KEY");
       if (!geminiKey) return respond({ error: "GEMINI_API_KEY not configured" }, 500);
 
-      // Keep recent transactions limited to save additional tokens
-      let historyNote = "";
-      if (recentTransactions && recentTransactions.length > 0) {
-        const examples = recentTransactions
-          .slice(0, 10)
-          .map((t) => `"${t.description}" → ${t.category} (${t.type})`)
-          .join("; ");
-        historyNote = `\nRecent logged transactions for style consistency: ${examples}`;
-      }
+      // Recent transactions are used only by deterministic post-processing below.
+      // They are intentionally NOT appended to the Gemini prompt, keeping token usage small.
 
       // 1. System Prompt is completely static (allowing Google to cache it)
       const systemPrompt = buildSystemPrompt();
@@ -341,13 +472,16 @@ let parsed: ParsedTransaction | ParsedTransaction[];
       // 2. Dynamic information is passed in the user payload
       const userPayload = `
 Today's Date: ${today}
-${historyNote}
 
 User Input to Parse: "${text}"
 `;
 
      try {
-        parsed = await callGemini(userPayload, geminiKey, systemPrompt, today);
+        const geminiParsed = await callGemini(userPayload, geminiKey, systemPrompt, today);
+        const nowIso = new Date().toISOString();
+        parsed = Array.isArray(geminiParsed)
+          ? geminiParsed.map(item => applyLearnedPatterns(item, text, recentTransactions, nowIso, today))
+          : applyLearnedPatterns(geminiParsed, text, recentTransactions, nowIso, today);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error("All Gemini attempts failed. Error:", msg);

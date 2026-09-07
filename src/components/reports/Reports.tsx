@@ -110,10 +110,10 @@ export default function Reports() {
   const summaryData = useMemo(() => {
     const prefix = summaryPeriod === 'month' ? thisMonthPrefix : `${thisYear}`;
     const income = state.transactions
-      .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && t.type === 'income' && !t.debt_partner) // <-- Added !t.debt_partner
+      .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && t.type === 'income' && !t.debt_partner && !t.is_reconciliation) // <-- Added !t.debt_partner && !t.is_reconciliation
       .reduce((s, t) => s + t.amount, 0);
     const expense = state.transactions
-      .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
+      .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && t.type === 'expense' && !t.debt_partner && !t.is_reconciliation) // <-- Added !t.debt_partner && !t.is_reconciliation
       .reduce((s, t) => s + t.amount, 0);
     return { income, expense };
   }, [state.transactions, summaryPeriod, thisMonthPrefix, thisYear, todayStr]);
@@ -125,7 +125,7 @@ export default function Reports() {
     // Group and sum amounts
     const catsSum: Record<string, number> = {};
     state.transactions
-      .filter(t => t.date <= todayStr && t.date.startsWith(propPeriod) && t.type.toLowerCase() === typeFilter && !t.debt_partner) // Filter by custom propPeriod string
+      .filter(t => t.date <= todayStr && t.date.startsWith(propPeriod) && t.type.toLowerCase() === typeFilter && !t.debt_partner && !t.is_reconciliation) // Filter by custom propPeriod string
       .forEach(t => {
         catsSum[t.category_id] = (catsSum[t.category_id] || 0) + t.amount;
       });
@@ -196,7 +196,7 @@ export default function Reports() {
   const dailyData = useMemo(() => {
     const map: Record<string, { income: number; expense: number }> = {};
     state.transactions
-      .filter(t => t.date <= todayStr && t.date.startsWith(calPrefix) && !t.debt_partner)
+      .filter(t => t.date <= todayStr && t.date.startsWith(calPrefix) && !t.debt_partner && !t.is_reconciliation)
       .forEach(t => {
         if (!map[t.date]) map[t.date] = { income: 0, expense: 0 };
         if (t.type === 'income') map[t.date].income += t.amount;
@@ -234,7 +234,7 @@ export default function Reports() {
       const m = String(i + 1).padStart(2, '0');
       const prefix = `${thisYear}-${m}`;
       const value = state.transactions
-        .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && !t.debt_partner && t.type === (chartMode === 'spending' ? 'expense' : 'income'))
+        .filter(t => t.date <= todayStr && t.date.startsWith(prefix) && !t.debt_partner && !t.is_reconciliation && t.type === (chartMode === 'spending' ? 'expense' : 'income'))
         .reduce((s, t) => s + t.amount, 0);
       return { label: String(i + 1).padStart(2, '0'), value, monthIdx: i };
     });

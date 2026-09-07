@@ -14,6 +14,7 @@ export interface Transaction {
   debt_reference_id?: string | null;
   is_coming?: boolean;
   is_upcoming?: boolean;
+  is_reconciliation?: boolean;
 }
 
 export interface RecurringPayment {

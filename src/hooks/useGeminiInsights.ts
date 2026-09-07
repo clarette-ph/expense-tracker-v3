@@ -101,7 +101,7 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
 
   // B. Calculate stable monthly salary (to detect new salary logged)
   const stableIncomes = transactions.filter(
-    t => t.type === 'income' && t.category_id === 'cat-income-1' && !t.debt_partner && t.date <= today
+    t => t.type === 'income' && t.category_id === 'cat-income-1' && !t.debt_partner && !t.is_reconciliation && t.date <= today
   );
   const totalStable = stableIncomes.reduce((s, t) => s + t.amount, 0);
 
@@ -207,7 +207,7 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
         }
 
         const currentMonthTxs = transactions.filter(
-          t => t.date <= today && t.date.startsWith(monthPrefix) && !t.debt_partner
+          t => t.date <= today && t.date.startsWith(monthPrefix) && !t.debt_partner && !t.is_reconciliation
         );
         const weekStrs = getWeekDays().map(dateToStr);
 
@@ -357,7 +357,7 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
 
         const stableSalary = totalStable > 0 ? totalStable : 6000000;
         const unstableIncomes = transactions.filter(
-          t => t.type === 'income' && t.category_id !== 'cat-income-1' && !t.debt_partner && t.date <= today
+          t => t.type === 'income' && t.category_id !== 'cat-income-1' && !t.debt_partner && !t.is_reconciliation && t.date <= today
         );
         const totalUnstable = unstableIncomes.reduce((s, t) => s + t.amount, 0);
 // 1. Swap with the retry-enabled helper
@@ -376,7 +376,7 @@ export function useGeminiInsights({ transactions, savingsGoal = '' }: UseGeminiI
 
           Transaction history: ${JSON.stringify(
             transactions
-              .filter(t => t.date <= today && !t.debt_partner)
+              .filter(t => t.date <= today && !t.debt_partner && !t.is_reconciliation)
               .map(t => ({ type: t.type, amount: t.amount, date: t.date }))
           )}`
         );

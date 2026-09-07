@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useAppState } from '../../App';
+import { useAppState, useRefresh } from '../../App';
 import type { Transaction } from '../../types';
 import {
   formatCurrency,
@@ -13,16 +13,28 @@ import {
   formatDate,
   getUpcomingRecurring,
 } from '../../lib/utils';
+import { createClient } from '@supabase/supabase-js';
+import Modal from '../shared/Modal';
 import { getIcon } from '../../lib/icons';
 import TransactionModal from '../transactions/TransactionModal';
-import { Calendar, TrendingDown, AlertTriangle } from 'lucide-react';
+import { Calendar, TrendingDown, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useGeminiInsights } from '../../hooks/useGeminiInsights';
+
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL as string,
+  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+);
 
 export default function Dashboard() {
   const { state } = useAppState();
+  const { triggerRefresh } = useRefresh();
   const [editTx, setEditTx] = useState<any | null>(null);
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'transaction' | 'recurring'>('transaction');
+  const [reconcileOpen, setReconcileOpen] = useState(false);
+  const [realBalanceInput, setRealBalanceInput] = useState('');
+  const [reconcileSaving, setReconcileSaving] = useState(false);
+  const [reconcileError, setReconcileError] = useState<string | null>(null);
 
   // Load savings goal from localStorage, defaulting to a standard goal
   const [savingsGoal, setSavingsGoal] = useState(() => {
@@ -35,22 +47,8 @@ export default function Dashboard() {
     localStorage.setItem('ai_savings_goal', val);
   };
 
-  // Zero-dependency local date string (YYYY-MM-DD) in Vietnam timezone (UTC+7)
-  const localDate = useMemo(() => new Date(new Date().getTime() + 7 * 60 * 60 * 1000), []);
-  const today = useMemo(() => localDate.toISOString().split('T')[0], [localDate]);
-
-  // Zero-dependency Monday-to-Sunday week calendar generator
-  const weekDays = useMemo(() => {
-    const day = localDate.getDay();
-    const dayOffset = day === 0 ? -6 : 1 - day;
-    const monday = new Date(localDate.getFullYear(), localDate.getMonth(), localDate.getDate() + dayOffset);
-    
-    const days: Date[] = [];
-    for (let i = 0; i < 7; i++) {
-      days.push(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
-    }
-    return days;
-  }, [localDate]);
+  const today = getTodayStr();
+  const weekDays = useMemo(() => getWeekDays(), [today]);
 
   // Pass savingsGoal directly to the upgraded AI Insights hook
   const { aiEstimate: aiBudget, isEstimateLoading: isBudgetLoading } = useGeminiInsights({ 
@@ -117,10 +115,10 @@ const upcomingPayments = useMemo(() => {
   const prevMonthPrefix = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
 
 const thisMonthExpense = state.transactions
-    .filter(t => t.date <= today && t.date.startsWith(thisMonthPrefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
+    .filter(t => t.date <= today && t.date.startsWith(thisMonthPrefix) && t.type === 'expense' && !t.debt_partner && !t.is_reconciliation) // <-- Added !t.debt_partner
     .reduce((s, t) => s + t.amount, 0);
   const prevMonthExpense = state.transactions
-    .filter(t => t.date.startsWith(prevMonthPrefix) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
+    .filter(t => t.date.startsWith(prevMonthPrefix) && t.type === 'expense' && !t.debt_partner && !t.is_reconciliation) // <-- Added !t.debt_partner
     .reduce((s, t) => s + t.amount, 0);
   const momChange = prevMonthExpense > 0
     ? Math.round(((thisMonthExpense - prevMonthExpense) / prevMonthExpense) * 100)
@@ -130,7 +128,7 @@ const weeklyBreakdown = useMemo(() => {
     const cats: Record<string, number> = {};
     const weekStrs = weekDays.map(dateToStr);
     state.transactions
-      .filter(t => t.date <= today && weekStrs.includes(t.date) && t.type === 'expense' && !t.debt_partner) // <-- Added !t.debt_partner
+      .filter(t => t.date <= today && weekStrs.includes(t.date) && t.type === 'expense' && !t.debt_partner && !t.is_reconciliation) // <-- Added !t.debt_partner
       .forEach(t => { cats[t.category_id] = (cats[t.category_id] || 0) + t.amount; });
     const max = Math.max(1, ...Object.values(cats));
     return Object.entries(cats)
@@ -189,6 +187,48 @@ const weeklyBreakdown = useMemo(() => {
     return formatDate(dateStr); // Fallback to standard formatted date
   };
 
+  const parsedRealBalance = Number(realBalanceInput.replace(/[,\s₫đ]/gi, ''));
+  const reconciliationDifference = Number.isFinite(parsedRealBalance) ? parsedRealBalance - balance : 0;
+
+  const handleReconcile = async () => {
+    if (!Number.isFinite(parsedRealBalance) || parsedRealBalance < 0) {
+      setReconcileError('Enter a valid current balance.');
+      return;
+    }
+
+    if (Math.abs(reconciliationDifference) < 1) {
+      setReconcileError('Your recorded balance already matches.');
+      return;
+    }
+
+    setReconcileSaving(true);
+    setReconcileError(null);
+
+    try {
+      const { error } = await supabase.from('parsed_transactions').insert({
+        amount: Math.abs(reconciliationDifference),
+        type: reconciliationDifference > 0 ? 'Income' : 'Expense',
+        category: reconciliationDifference > 0 ? 'Bonus' : 'Savings',
+        context: 'Personal',
+        description: 'Balance reconciliation',
+        date: today,
+        is_coming: false,
+        is_reconciliation: true,
+      });
+
+      if (error) throw error;
+
+      triggerRefresh();
+      setReconcileOpen(false);
+      setRealBalanceInput('');
+    } catch (err) {
+      console.error('Balance reconciliation failed:', err);
+      setReconcileError('Could not save reconciliation.');
+    } finally {
+      setReconcileSaving(false);
+    }
+  };
+
   const recentTxs = useMemo(() =>
     state.transactions
       // Strictly exclude future-dated transactions from the historical lists
@@ -222,6 +262,18 @@ return (
             <span className="text-[12.5px] font-bold text-[#1a1a1a]">{formatCurrencyShort(dailyExpense)}</span>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setRealBalanceInput(String(Math.round(balance)));
+            setReconcileError(null);
+            setReconcileOpen(true);
+          }}
+          className="self-start flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.8px] text-[#8B8B8B] hover:text-white transition-colors"
+        >
+          <RefreshCw size={11} />
+          Reconcile balance
+        </button>
       </div>
 
       {/* 2. Upcoming Payments */}
@@ -386,7 +438,7 @@ return (
           // Calculate average monthly income from historical transactions to find your buffer
           const incomeByMonth: Record<string, number> = {};
           state.transactions
-            .filter(t => t.type === 'income' && !t.debt_partner && t.date <= today)
+            .filter(t => t.type === 'income' && !t.debt_partner && !t.is_reconciliation && t.date <= today)
             .forEach(t => {
               const month = t.date.slice(0, 7);
               incomeByMonth[month] = (incomeByMonth[month] || 0) + t.amount;
@@ -543,6 +595,69 @@ return (
           })}
         </div>
       </div>
+
+<Modal
+        isOpen={reconcileOpen}
+        onClose={() => {
+          setReconcileOpen(false);
+          setReconcileError(null);
+        }}
+        title="Reconcile Balance"
+      >
+        <div className="flex flex-col gap-4">
+          <div>
+            <div className="text-[11px] text-[#8B8B8B] mb-2">
+              Recorded balance: <strong className="text-white">{formatCurrency(balance)}</strong>
+            </div>
+            <label className="text-[10px] font-semibold uppercase tracking-wider text-[#8B8B8B] block mb-1.5">
+              Actual balance now
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={realBalanceInput}
+              onChange={e => {
+                setRealBalanceInput(e.target.value);
+                setReconcileError(null);
+              }}
+              placeholder="e.g. 8420000"
+              className="w-full rounded-xl border border-[#333333] bg-[#181818] px-3 py-3 text-sm text-white focus:outline-none focus:border-[#666666]"
+            />
+          </div>
+
+          {Number.isFinite(parsedRealBalance) && realBalanceInput.trim() && (
+            <div className="rounded-xl bg-[#181818] p-3 text-xs">
+              <div className="text-[#8B8B8B]">Difference</div>
+              <div className={`mt-1 text-lg font-bold ${reconciliationDifference >= 0 ? 'text-[#CFF4D2]' : 'text-[#B2A8D6]'}`}>
+                {reconciliationDifference >= 0 ? '+' : ''}{formatCurrency(reconciliationDifference)}
+              </div>
+              <div className="mt-1 text-[10px] leading-relaxed text-[#666666]">
+                This changes Current Balance only. It is excluded from spending, income, reports, budgets, and AI insights.
+              </div>
+            </div>
+          )}
+
+          {reconcileError && <div className="text-[11px] text-[#FF613D]">{reconcileError}</div>}
+
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={handleReconcile}
+              disabled={reconcileSaving}
+              className="flex-1 rounded-xl bg-[#D3F5E4] px-4 py-2.5 text-xs font-semibold uppercase text-[#1a1a1a] disabled:opacity-50"
+            >
+              {reconcileSaving ? 'Saving...' : 'Save adjustment'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setReconcileOpen(false)}
+              className="rounded-xl border border-[#333333] px-4 py-2.5 text-xs font-semibold uppercase text-[#8B8B8B]"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </Modal>
 
 <TransactionModal
         isOpen={txModalOpen}
