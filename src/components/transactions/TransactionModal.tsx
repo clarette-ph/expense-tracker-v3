@@ -31,8 +31,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [categoryId, setCategoryId] = useState('');
   const [catExpanded, setCatExpanded] = useState(false);
   const [intervalExpanded, setIntervalExpanded] = useState(false); // Controls standard interval selector
-
-  // Safe toggles to ensure only one dropdown is open at a time
   const toggleCat = () => {
     setCatExpanded(!catExpanded);
     setIntervalExpanded(false);
@@ -45,11 +43,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [contextId, setContextId] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-
-  // Added customUnit state for the immersive days/weeks/months selector
   const [customUnit, setCustomUnit] = useState<'days' | 'weeks' | 'months'>('days');
-
-  // Declare once at the top level of the component (with null-safety guards)
   const cleanId = transaction?.id?.startsWith('upcoming-') 
     ? transaction.id.replace('upcoming-', '') 
     : transaction?.id;
@@ -82,8 +76,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
       setRecContext(recurring?.context_id ?? '');   // Default to "" (No selection)
       setStartDate(recurring?.start_date ?? today);
       setIntervalType(recurring?.interval_type ?? 'monthly');
-      
-      // Safe custom interval parsing
       const isCustom = recurring?.interval_type === 'custom';
       setCustomEnabled(isCustom);
       if (isCustom && recurring?.interval_days) {
@@ -521,8 +513,7 @@ return (
                             }
                             setCatExpanded(false);
                           }}
-                          // Added "group" class to support child hover styling
-                          className={`group flex items-center gap-1 px-3 py-1.5 text-left text-xs uppercase font-semibold rounded-mini transition-colors justify-start ${
+                          className={`group flex items-center gap-1 px-3 py-1.5 text-left text-small uppercase font-semibold rounded-mini transition-colors justify-start ${
                             isSelected 
                               ? 'bg-accent-purple-deep text-black font-bold' 
                               : 'text-gray-400 hover:text-ink hover:bg-white/5'
@@ -548,8 +539,7 @@ return (
                   key={ctx.id}
                   type="button"
                   onClick={() => mode === 'transaction' ? setContextId(ctx.id) : setRecContext(ctx.id)}
-                  // Added uppercase and removed hover:border-gray-500 to lock the border color
-                  className={`px-3 py-1.5 rounded-control text-xs uppercase border border-line transition-all ${
+                  className={`px-3 py-1.5 rounded-control text-small uppercase border border-line transition-all ${
                     isSelected 
                       ? 'bg-accent-sage text-black border-accent-sage font-semibold' 
                       : 'bg-surface-input text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
@@ -613,7 +603,6 @@ return (
                 </div>
               </div>
             ) : (
-              // ── Beautiful Custom Absolute Floating Interval Dropdown ──
               <div className="relative">
                 <label className={labelBase}>Interval</label>
                 <button
@@ -635,7 +624,7 @@ return (
                           setIntervalType(opt);
                           setIntervalExpanded(false);
                         }}
-                        className={`w-full py-1.5 px-3 text-left text-xs font-semibold rounded-mini transition-colors ${
+                        className={`w-full py-1.5 px-3 text-left text-small font-semibold rounded-mini transition-colors ${
                           intervalType === opt 
                             ? 'bg-accent-purple-deep text-black font-bold' 
                             : 'text-gray-400 hover:text-white hover:bg-white/5'
