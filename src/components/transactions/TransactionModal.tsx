@@ -140,7 +140,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
               amount: numAmount,
               next_due_date: date,
             })
-            .eq('id', transactionId);
+            .eq('id', cleanId);
           error = err;
         } else {
           const { error: err } = await supabase
@@ -155,7 +155,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
               category_manually_set: transaction.category_manually_set || categoryId !== transaction.category_id,
               context_manually_set: transaction.context_manually_set || contextId !== transaction.context_id,
             })
-            .eq('id', transactionId);
+            .eq('id', cleanId);
           error = err;
         }
         if (error) {
@@ -275,7 +275,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
             duration_repeats: payload.duration_repeats,
             next_due_date: payload.next_due_date,
           })
-          .eq('id', transactionId);
+          .eq('id', cleanId);
 
         if (error) throw error;
         
@@ -382,7 +382,7 @@ const handleDeleteRecurring = async () => {
       const { error } = await supabase
         .from('recurring_payments')
         .delete()
-        .eq('id', transactionId);
+        .eq('id', cleanId);
 
       if (error) {
         console.error('Supabase delete recurring error:', error.message);
@@ -391,7 +391,7 @@ const handleDeleteRecurring = async () => {
       }
 
       // 2. Delete the subscription from your React frontend state
-      dispatch({ type: 'DELETE_RECURRING', id: transactionId });
+      dispatch({ type: 'DELETE_RECURRING', id: cleanId });
       
       // 3. Close the modal
       handleClose();
