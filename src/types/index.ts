@@ -15,6 +15,9 @@ export interface Transaction {
   is_coming?: boolean;
   is_upcoming?: boolean;
   is_reconciliation?: boolean;
+  category_manually_set?: boolean;
+  context_manually_set?: boolean;
+  reconciliation_target_balance?: number | null;
 }
 
 export interface RecurringPayment {
