@@ -109,6 +109,19 @@ const upcomingPayments = useMemo(() => {
     return [...recurring, ...oneTimeUpcoming].sort((a, b) => a.next_due_date.localeCompare(b.next_due_date));
   }, [state.recurringPayments, state.transactions, today]);
 
+  const upcoming7Total = useMemo(
+    () => upcomingPayments.reduce((sum, item) => sum + Number(item.amount || 0), 0),
+    [upcomingPayments]
+  );
+  const availableAfterUpcoming = balance - upcoming7Total;
+
+  const lastReconciliation = useMemo(
+    () => [...state.transactions]
+      .filter(t => t.is_reconciliation)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null,
+    [state.transactions]
+  );
+
   const thisMonthPrefix = today.slice(0, 7);
   const prevMonthDate = new Date();
   prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
@@ -214,6 +227,7 @@ const weeklyBreakdown = useMemo(() => {
         date: today,
         is_coming: false,
         is_reconciliation: true,
+        reconciliation_target_balance: parsedRealBalance,
       });
 
       if (error) throw error;
@@ -262,18 +276,41 @@ return (
             <span className="text-[12.5px] font-bold text-[#1a1a1a]">{formatCurrencyShort(dailyExpense)}</span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setRealBalanceInput(String(Math.round(balance)));
-            setReconcileError(null);
-            setReconcileOpen(true);
-          }}
-          className="self-start flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.8px] text-[#8B8B8B] hover:text-white transition-colors"
-        >
-          <RefreshCw size={11} />
-          Reconcile balance
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-[10px] border border-[#333333] px-3 py-2">
+            <div className="text-[9px] font-semibold uppercase tracking-[0.8px] text-[#666666]">Upcoming 7d</div>
+            <div className="mt-0.5 text-[12.5px] font-bold text-[#B2A8D6]">-{formatCurrencyShort(upcoming7Total)}</div>
+          </div>
+          <div className="rounded-[10px] border border-[#333333] px-3 py-2">
+            <div className="text-[9px] font-semibold uppercase tracking-[0.8px] text-[#666666]">After upcoming</div>
+            <div className={`mt-0.5 text-[12.5px] font-bold ${availableAfterUpcoming >= 0 ? 'text-[#CFF4D2]' : 'text-[#FF613D]'}`}>
+              {formatCurrencyShort(availableAfterUpcoming)}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setRealBalanceInput(String(Math.round(balance)));
+              setReconcileError(null);
+              setReconcileOpen(true);
+            }}
+            className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.8px] text-[#8B8B8B] hover:text-white transition-colors"
+          >
+            <RefreshCw size={11} />
+            Reconcile balance
+          </button>
+          {lastReconciliation && (
+            <span className="text-right text-[9.5px] text-[#666666]">
+              Last: {formatDate(lastReconciliation.date)}
+              {lastReconciliation.reconciliation_target_balance != null
+                ? ` · ${formatCurrencyShort(lastReconciliation.reconciliation_target_balance)}`
+                : ''}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* 2. Upcoming Payments */}
