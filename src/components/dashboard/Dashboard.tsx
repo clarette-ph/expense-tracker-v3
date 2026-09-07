@@ -63,7 +63,10 @@ export default function Dashboard() {
 
 const upcomingPayments = useMemo(() => {
     // 1. Get the upcoming recurring subscriptions (next 7 days)
-    const recurring = getUpcomingRecurring(state.recurringPayments, 7);
+    const recurring = getUpcomingRecurring(state.recurringPayments, 7).map(payment => ({
+      ...payment,
+      is_one_time: false as const,
+    }));
 
     if (!today) return recurring;
 
