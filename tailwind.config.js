@@ -19,6 +19,8 @@ export default {
         'neutral-strong': '#555555',
         'neutral-dim': '#444444',
         'neutral-light': '#AAAAAA',
+        'neutral-ui': '#9CA3AF',
+        'neutral-ui-dark': '#6B7280',
         'chat-line': '#3C3C3C',
         'accent-purple': '#B2A8D6',
         'accent-purple-text': '#B0A3CB',
