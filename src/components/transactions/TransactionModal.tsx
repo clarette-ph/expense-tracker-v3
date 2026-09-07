@@ -446,10 +446,10 @@ return (
             value={mode === 'transaction' ? description : recName} 
             onChange={(e) => mode === 'transaction' ? setDescription(e.target.value) : setRecName(e.target.value)} 
             placeholder={mode === 'transaction' ? "What was this for?" : "Subscription Name"} 
-            className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" // Matches unselected bg and monospace
+            className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" 
           />
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div>
             <label className={labelBase}>Amount</label>
             <input 
@@ -457,7 +457,7 @@ return (
               value={mode === 'transaction' ? amount : recAmount} 
               onChange={(e) => mode === 'transaction' ? setAmount(e.target.value) : setRecAmount(e.target.value)} 
               placeholder="0" 
-              className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" // Matches unselected bg and monospace
+              className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" 
             />
           </div>
           <div>
@@ -466,7 +466,7 @@ return (
               type="date" 
               value={mode === 'transaction' ? date : startDate} 
               onChange={(e) => mode === 'transaction' ? setDate(e.target.value) : setStartDate(e.target.value)} 
-              className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" // Matches unselected bg and monospace
+              className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" 
             />
           </div>
         </div>
@@ -485,11 +485,11 @@ return (
                   return ActiveIcon ? <ActiveIcon size={14} className="text-ink" /> : null;
                 })()
               ) : null}
-              <span className={`font-mono tracking-wider uppercase ${activeCatId ? "text-white" : "text-muted font-medium"}`}>
+              <span className={`font-mono tracking-wider uppercase ${activeCatId ? "text-ink" : "text-muted font-medium"}`}>
                 {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
               </span>
             </div>
-            <ChevronDown size={14} className={`text-gray-400 mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+            <ChevronDown size={14} className={`text-muted mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
           {catExpanded && (
             <>
@@ -516,10 +516,10 @@ return (
                           className={`group flex items-center gap-1 px-3 py-1.5 text-left text-small uppercase font-semibold rounded-mini transition-colors justify-start ${
                             isSelected 
                               ? 'bg-accent-purple-deep text-black font-bold' 
-                              : 'text-gray-400 hover:text-ink hover:bg-white/5'
+                              : 'text-muted hover:text-ink hover:bg-white/5'
                           }`}
                         >
-                          <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400 transition-colors group-hover:text-white'} />
+                          <Icon size={13} className={isSelected ? 'text-black' : 'text-muted transition-colors group-hover:text-ink'} />
                           <span className="truncate w-full">{cat.name}</span>
                         </button>
                       );
@@ -542,7 +542,7 @@ return (
                   className={`px-3 py-1.5 rounded-control text-small uppercase border border-line transition-all ${
                     isSelected 
                       ? 'bg-accent-sage text-black border-accent-sage font-semibold' 
-                      : 'bg-surface-input text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
+                      : 'bg-surface-input text-muted hover:bg-white/5' 
                   }`}
                 >
                   {ctx.name}
@@ -563,9 +563,9 @@ return (
               options={['STANDARD', 'CUSTOM']} 
             />
             {customEnabled ? (
-              // Immersive Custom Days/Weeks/Months Selector
-              <div className="grid grid-cols-3 gap-2">
-                <div className="col-span-1">
+              
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="sm:col-span-1">
                   <label className={labelBase}>Every</label>
                   <input 
                     type="number" 
@@ -575,7 +575,7 @@ return (
                     className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono tracking-wider focus:border-accent-purple-deep focus:outline-none"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className={labelBase}>Unit</label>
                   <div className="relative flex h-8 items-center overflow-hidden rounded-control border border-line bg-surface-input p-1 select-none">
                     <div 
@@ -611,7 +611,7 @@ return (
                   className="flex w-full items-center justify-between rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono tracking-wider focus:outline-none"
                 >
                   <span>{intervalType.toUpperCase()}</span>
-                  <ChevronDown size={14} className={`text-gray-400 mr-1.5 transition-transform duration-300 ${intervalExpanded ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={14} className={`text-muted mr-1.5 transition-transform duration-300 ${intervalExpanded ? 'rotate-180' : ''}`} />
                 </button>
 
                 {intervalExpanded && (
@@ -627,7 +627,7 @@ return (
                         className={`w-full py-1.5 px-3 text-left text-small font-semibold rounded-mini transition-colors ${
                           intervalType === opt 
                             ? 'bg-accent-purple-deep text-black font-bold' 
-                            : 'text-gray-400 hover:text-white hover:bg-white/5'
+                            : 'text-muted hover:text-ink hover:bg-white/5'
                         }`}
                       >
                         {opt.toUpperCase()}
@@ -641,7 +641,7 @@ return (
         )}
         {saveError && <p className="text-meta text-accent-red font-bold mt-1">{saveError}</p>}
         
-        <div className="flex gap-2.5 mt-auto"> 
+        <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:gap-2.5"> 
           <button 
             onClick={mode === 'transaction' ? handleSaveTransaction : handleSaveRecurring} 
             disabled={isSaving} 
