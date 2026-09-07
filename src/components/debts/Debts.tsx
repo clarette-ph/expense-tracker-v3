@@ -416,7 +416,7 @@ const labelBase = "text-small font-semibold text-subtle tracking-wider uppercase
           value={personName} 
           onChange={(e) => setPersonName(e.target.value)} 
           placeholder="Who owes or is owed?" 
-          className="w-full bg-surface-input border border-line text-white text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
+          className="w-full bg-surface-input border border-line text-ink text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
         />
       </div>
 
@@ -429,7 +429,7 @@ const labelBase = "text-small font-semibold text-subtle tracking-wider uppercase
             value={amount} 
             onChange={(e) => setAmount(e.target.value)} 
             placeholder="0" 
-            className="w-full bg-surface-input border border-line text-white text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
+            className="w-full bg-surface-input border border-line text-ink text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
           />
         </div>
         <div className="col-span-2">
@@ -439,7 +439,7 @@ const labelBase = "text-small font-semibold text-subtle tracking-wider uppercase
             value={purpose} 
             onChange={(e) => setPurpose(e.target.value)} 
             placeholder="e.g. concert ticket, lunch" 
-            className="w-full bg-surface-input border border-line text-white text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
+            className="w-full bg-surface-input border border-line text-ink text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
           />
         </div>
       </div>
@@ -459,23 +459,23 @@ const labelBase = "text-small font-semibold text-subtle tracking-wider uppercase
         <button
           type="button"
           onClick={() => setCatExpanded(!catExpanded)}
-          className="w-full bg-surface-input border border-line text-white text-small py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
+          className="w-full bg-surface-input border border-line text-ink text-small py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
         >
           <div className="flex items-center gap-2">
             {categoryId ? (
               (() => {
                 const activeCat = state.categories.find(c => c.id === categoryId);
                 const ActiveIcon = activeCat ? getIcon(activeCat.icon_name) : null;
-                return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
+                return ActiveIcon ? <ActiveIcon size={14} className="text-ink" /> : null;
               })()
             ) : null}
             {/* Monospace and uppercase selected category title */}
-            <span className={`font-mono tracking-wider uppercase ${categoryId ? "text-white" : "text-gray-400 font-medium"}`}>
+            <span className={`font-mono tracking-wider uppercase ${categoryId ? "text-ink" : "text-neutral-ui font-medium"}`}>
               {categoryId ? state.categories.find(c => c.id === categoryId)?.name : "Select Category..."}
             </span>
           </div>
           {/* Chevron shifted away from the right border slightly */}
-          <ChevronDown size={14} className={`text-gray-400 mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+          <ChevronDown size={14} className={`text-neutral-ui mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
         </button>
 
         {/* Simple Dropdown list directly below the button */}
@@ -503,11 +503,11 @@ const labelBase = "text-small font-semibold text-subtle tracking-wider uppercase
                         className={`group flex items-center gap-1 px-3 py-1.5 text-left text-small font-semibold uppercase rounded-lg transition-colors justify-start ${
                           isSelected 
                             ? 'border-accent-purple-deep bg-accent-purple-deep text-black font-semibold'
-                            : 'border-transparent bg-ink-dark text-gray-400 hover:bg-white/5'
+                            : 'border-transparent bg-ink-dark text-neutral-ui hover:bg-white/5'
                         }`}
                       >
                         {/* Synced icon color to turn white on hover */}
-                        <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400 transition-colors group-hover:text-white'} />
+                        <Icon size={13} className={isSelected ? 'text-black' : 'text-neutral-ui transition-colors group-hover:text-ink'} />
                         <span className="truncate w-full">{cat.name}</span>
                       </button>
                     );
@@ -532,7 +532,7 @@ const labelBase = "text-small font-semibold text-subtle tracking-wider uppercase
                 className={`px-3 py-1.5 rounded-xl text-small uppercase border border-line transition-all ${
                   isSelected 
                     ? 'bg-accent-sage text-black border-accent-sage font-semibold' 
-                    : 'bg-surface-input text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
+                    : 'bg-surface-input text-neutral-ui hover:bg-white/5'
                 }`}
               >
                 {ctx.name}
