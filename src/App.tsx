@@ -240,10 +240,8 @@ const navItems: { tab: Tab; label: string; icon: React.ReactNode }[] = [
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, loadState());
 
-const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'reports' | 'debts'>('dashboard');
-  
-  // Clean, plain JS calculation (Requires no imports and cannot throw ReferenceErrors!)
-  const tabs = ['dashboard', 'transactions', 'reports', 'debts'];
+  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const tabs: Tab[] = ['dashboard', 'transactions', 'reports', 'debts'];
   const activeIndex = tabs.indexOf(activeTab);
   
   const [refreshKey, setRefreshKey] = useState(0);
@@ -254,14 +252,12 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     saveState(state);
   }, [state]);
 
-// ── Keyboard Detection on Mobile ──────────────────────────────────────────────
+  // Hide the bottom nav while the mobile keyboard is open.
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   useEffect(() => {
     const handleResize = () => {
       if (window.visualViewport) {
-        // If the visual viewport height shrinks significantly below the screen height,
-        // it means the virtual keyboard is open [1.3.1].
         setIsKeyboardOpen(window.visualViewport.height < window.innerHeight * 0.85);
       }
     };
@@ -270,10 +266,8 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     return () => window.visualViewport?.removeEventListener('resize', handleResize);
   }, []);
   
-// ── Unified Database Load ────────────────────────────────────────────────────
-// Recurring charges are intentionally NOT auto-created here.
-// Missed/due recurring payments are reviewed and confirmed from Transactions instead.
-useEffect(() => {
+  // Load persisted transactions and subscriptions. Recurring charges are confirmed manually.
+  useEffect(() => {
   const loadData = async () => {
     try {
       const [txResult, recResult] = await Promise.all([
@@ -303,25 +297,21 @@ useEffect(() => {
   };
 
   loadData();
-}, [refreshKey]);
+  }, [refreshKey]);
 
 
   return (
     <RefreshContext.Provider value={{ refreshKey, triggerRefresh }}>
       <AppContext.Provider value={{ state, dispatch }}>
         <div className="min-h-screen bg-canvas text-ink font-sans antialiased">
-{/* Desktop nav (Header slides smoothly on tap with no letter spacing) */}
-<nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-canvas/90 backdrop-blur-md border-b border-line">
+          <nav className="sticky top-0 z-40 hidden items-center justify-between border-b border-line bg-canvas/90 px-8 py-4 backdrop-blur-md md:flex">
             <div className="text-sm font-semibold tracking-tight text-ink">Finance</div>
             
             <div className="relative flex items-center gap-1">
-              {/* Added shrink-0 and changed left-1 to left-0 */}
               <div 
                 className="absolute top-1.5 bottom-1.5 left-0 w-32 shrink-0 bg-accent-purple rounded-xl transition-all duration-300 ease-out z-0" 
                 style={{
-                  // Move by one full button width (100%) + the Tailwind gap-1 (0.25rem)
-                  // per tab. Keeping both pieces relative prevents drift when the browser
-                  // uses non-default font sizing or zoom.
+                  // Button width + gap, expressed relatively so the pill stays aligned at any zoom.
                   transform: `translateX(calc(${activeIndex * 100}% + ${activeIndex * 0.25}rem))`,
                 }}
               />
@@ -330,11 +320,10 @@ useEffect(() => {
                 <button
                   key={item.tab}
                   onClick={() => setActiveTab(item.tab)}
-                  // Added shrink-0 to prevent browser layout shrinking on desktop
                   className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
                     activeTab === item.tab
                       ? 'text-black'
-                      : 'text-muted hover:text-[#FFFFFF]'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {item.icon}
@@ -350,9 +339,8 @@ useEffect(() => {
             isKeyboardOpen ? 'hidden' : 'grid'
           }`}>
             
-            {/* Smooth Sliding Pill Background (Set to w-1/4 with scale-90 to create automatic margins) */}
-            <div 
-              className="absolute top-1 bottom-1 left-0 w-1/4 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0 scale-[0.88]" // Removed left-2 and added scale-[0.88]
+            <div
+              className="absolute bottom-1 left-0 top-1 z-0 w-1/4 scale-[0.88] rounded-xl bg-accent-purple transition-all duration-300 ease-out"
               style={{
                 transform: `translateX(${activeIndex * 100}%)`,
               }}
@@ -364,17 +352,16 @@ useEffect(() => {
                 onClick={() => setActiveTab(item.tab)}
                 className={`relative z-10 flex flex-col items-center gap-1 pt-[6px] pb-[2px] rounded-xl transition-colors duration-300 ${
                   activeTab === item.tab
-                    ? 'text-[#000000]'
-                    : 'text-[#8B8B8B]'
+                    ? 'text-black'
+                    : 'text-muted'
                 }`}
               >
                 {item.icon}
-                <span className="text-[9px] font-medium">{item.label}</span>
+                <span className="text-tiny font-medium">{item.label}</span>
               </button>
             ))}
           </nav>
           
-          {/* Main layout container (Preserves tab selections, AI caches, and scroll states across tab switches) */}
           <main className="px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-8 max-w-6xl mx-auto">
             <div className={activeTab === 'dashboard' ? 'block' : 'hidden'}><Dashboard /></div>
             <div className={activeTab === 'transactions' ? 'block' : 'hidden'}><Transactions /></div>
