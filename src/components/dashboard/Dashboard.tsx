@@ -388,21 +388,21 @@ return (
       </div>
 
       {/* 3. Weekly Snapshot */}
-      <div className="rounded-card p-card" style={{ backgroundColor: '#2A2A2A' }}>
+      <div className="rounded-card bg-surface-hover p-card">
         <div className="flex items-center justify-between mb-4">
           <span className="text-label font-normal tracking-label text-muted uppercase">Weekly Snapshot</span>
-          <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
-            <path d="M1 10L5 6L8 8L12 3L15 5" stroke="#8B8B8B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none" className="text-muted">
+            <path d="M1 10L5 6L8 8L12 3L15 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </div>
         <div className="grid grid-cols-2 gap-4 mb-5">
           <div>
-            <div className="text-label font-semibold tracking-label uppercase mb-[5px]" style={{ color: '#8B8B8B' }}>Earned</div>
-            <div className="text-card-value font-bold tracking-tight leading-none" style={{ color: '#CFF4D2' }}>{formatCurrencyShort(weekIncome)}</div>
+            <div className="mb-[5px] text-label font-semibold uppercase tracking-label text-muted">Earned</div>
+            <div className="text-card-value font-bold leading-none tracking-tight text-accent-mint-text">{formatCurrencyShort(weekIncome)}</div>
           </div>
           <div className="text-right">
-            <div className="text-label font-semibold tracking-label uppercase mb-[5px]" style={{ color: '#8B8B8B' }}>Spent</div>
-            <div className="text-card-value font-bold tracking-tight leading-none" style={{ color: '#AEB4D4' }}>{formatCurrencyShort(weekExpense)}</div>
+            <div className="mb-[5px] text-label font-semibold uppercase tracking-label text-muted">Spent</div>
+            <div className="text-card-value font-bold leading-none tracking-tight text-accent-lavender-gray">{formatCurrencyShort(weekExpense)}</div>
           </div>
         </div>
         {/* Layered progress bar */}
@@ -413,15 +413,12 @@ return (
           return (
             <div className="relative flex items-center" style={{ height: 10 }}>
               {/* Thin background track */}
-              <div className="absolute inset-x-0" style={{ height: 2, backgroundColor: '#AEB4D4', borderRadius: 9999 }} />
+              <div className="absolute inset-x-0 h-0.5 rounded-full bg-accent-lavender-gray" />
               {/* Thick foreground indicator */}
               <div
-                className="absolute left-0"
+                className="absolute left-0 h-2.5 rounded-full bg-accent-mint"
                 style={{
-                  height: 10,
                   width: `${earnedPct}%`,
-                  backgroundColor: '#D3F5E4',
-                  borderRadius: 9999,
                   top: '50%',
                   transform: 'translateY(-50%)',
                 }}
@@ -429,7 +426,7 @@ return (
               {/* Cap warning */}
               {capped && (
                 <div className="absolute right-0 top-1/2 -translate-y-1/2">
-                  <AlertTriangle size={11} style={{ color: '#CFF4D2' }} />
+                  <AlertTriangle size={11} className="text-accent-mint-text" />
                 </div>
               )}
             </div>
