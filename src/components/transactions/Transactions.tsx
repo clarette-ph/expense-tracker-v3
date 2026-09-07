@@ -214,7 +214,7 @@ return (
               onClick={() => setFilterType(type)}
               // Sits above the sliding background pill, transitions text color
               className={`relative z-10 flex-1 text-small font-semibold h-full rounded-mini transition-colors duration-300 ${
-                filterType === type ? 'text-black font-bold' : 'text-gray-400 hover:text-white'
+                filterType === type ? 'text-black font-bold' : 'text-neutral-ui hover:text-ink'
               }`}
             >
               {type}
