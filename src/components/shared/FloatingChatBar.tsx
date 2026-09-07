@@ -97,7 +97,7 @@ export default function FloatingChatBar() {
       const recentTransactions = [...state.transactions]
         .filter(t => !t.debt_partner)
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .slice(0, 40)
+        .slice(0, 24)
         .map(t => ({
           description: t.description,
           category: state.categories.find(c => c.id === t.category_id)?.name || 'Unknown',
