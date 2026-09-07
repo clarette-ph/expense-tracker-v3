@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import { useAppState } from '../../App';
 import { useRefresh } from '../../App';
 import type { Transaction } from '../../types';
@@ -10,13 +9,9 @@ import BrutalistInput from '../shared/BrutalistInput';
 import BrutalistSelect from '../shared/BrutalistSelect';
 import BrutalistToggle from '../shared/BrutalistToggle';
 import { Plus, Check, ChevronDown, Sparkles } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-);
 
 // ── Debt record derived from transactions ──────────────────────────────────────
 interface DebtRecord {
