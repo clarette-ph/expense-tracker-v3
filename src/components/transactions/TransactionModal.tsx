@@ -1,20 +1,13 @@
 import { useState, useMemo, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import { Transaction, RecurringPayment } from '../../types';
 import { useAppState, useRefresh } from '../../App';
 import Modal from '../shared/Modal';
-import BrutalistInput from '../shared/BrutalistInput';
-import BrutalistSelect from '../shared/BrutalistSelect';
 import BrutalistToggle from '../shared/BrutalistToggle';
 import { getTodayStr, computeNextDueDate } from '../../lib/utils';
 import { getIcon } from '../../lib/icons';
 import { seedCategories, seedContexts } from '../../data/mockData';
-import { ChevronDown, Sparkles } from 'lucide-react';
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-);
+import { supabase } from '../../lib/supabase';
+import { ChevronDown } from 'lucide-react';
 
 interface TransactionModalProps {
   isOpen: boolean;
