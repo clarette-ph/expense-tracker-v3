@@ -99,6 +99,9 @@ interface SupabaseRow {
   debt_reference_id?: string | null;
   recurring_id?: string | null;
   is_reconciliation?: boolean | null;
+  category_manually_set?: boolean | null;
+  context_manually_set?: boolean | null;
+  reconciliation_target_balance?: number | null;
 }
 
 function mapRow(row: SupabaseRow): Transaction {
@@ -120,7 +123,10 @@ function mapRow(row: SupabaseRow): Transaction {
     is_upcoming: Boolean(row.is_coming),
     debt_partner: row.debt_partner || null,
     debt_reference_id: row.debt_reference_id || null,
-    is_reconciliation: Boolean(row.is_reconciliation), 
+    is_reconciliation: Boolean(row.is_reconciliation),
+    category_manually_set: Boolean(row.category_manually_set),
+    context_manually_set: Boolean(row.context_manually_set),
+    reconciliation_target_balance: row.reconciliation_target_balance != null ? Number(row.reconciliation_target_balance) : null, 
   };
 }
 
