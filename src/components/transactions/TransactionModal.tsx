@@ -485,11 +485,11 @@ return (
                   return ActiveIcon ? <ActiveIcon size={14} className="text-ink" /> : null;
                 })()
               ) : null}
-              <span className={`font-mono tracking-wider uppercase ${activeCatId ? "text-ink" : "text-muted font-medium"}`}>
+              <span className={`font-mono tracking-wider uppercase ${activeCatId ? "text-ink" : "text-neutral-ui font-medium"}`}>
                 {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
               </span>
             </div>
-            <ChevronDown size={14} className={`text-muted mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+            <ChevronDown size={14} className={`text-neutral-ui mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
           {catExpanded && (
             <>
@@ -516,10 +516,10 @@ return (
                           className={`group flex items-center gap-1 px-3 py-1.5 text-left text-small uppercase font-semibold rounded-mini transition-colors justify-start ${
                             isSelected 
                               ? 'bg-accent-purple-deep text-black font-bold' 
-                              : 'text-muted hover:text-ink hover:bg-white/5'
+                              : 'text-neutral-ui hover:text-ink hover:bg-white/5'
                           }`}
                         >
-                          <Icon size={13} className={isSelected ? 'text-black' : 'text-muted transition-colors group-hover:text-ink'} />
+                          <Icon size={13} className={isSelected ? 'text-black' : 'text-neutral-ui transition-colors group-hover:text-ink'} />
                           <span className="truncate w-full">{cat.name}</span>
                         </button>
                       );
@@ -542,7 +542,7 @@ return (
                   className={`px-3 py-1.5 rounded-control text-small uppercase border border-line transition-all ${
                     isSelected 
                       ? 'bg-accent-sage text-black border-accent-sage font-semibold' 
-                      : 'bg-surface-input text-muted hover:bg-white/5' 
+                      : 'bg-surface-input text-neutral-ui hover:bg-white/5' 
                   }`}
                 >
                   {ctx.name}
@@ -611,7 +611,7 @@ return (
                   className="flex w-full items-center justify-between rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono tracking-wider focus:outline-none"
                 >
                   <span>{intervalType.toUpperCase()}</span>
-                  <ChevronDown size={14} className={`text-muted mr-1.5 transition-transform duration-300 ${intervalExpanded ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={14} className={`text-neutral-ui mr-1.5 transition-transform duration-300 ${intervalExpanded ? 'rotate-180' : ''}`} />
                 </button>
 
                 {intervalExpanded && (
@@ -627,7 +627,7 @@ return (
                         className={`w-full py-1.5 px-3 text-left text-small font-semibold rounded-mini transition-colors ${
                           intervalType === opt 
                             ? 'bg-accent-purple-deep text-black font-bold' 
-                            : 'text-muted hover:text-ink hover:bg-white/5'
+                            : 'text-neutral-ui hover:text-ink hover:bg-white/5'
                         }`}
                       >
                         {opt.toUpperCase()}
