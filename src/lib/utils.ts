@@ -49,9 +49,7 @@ export function getTodayStr(): string {
 }
 
 export function getYesterdayStr(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return addDays(getTodayStr(), -1);
 }
 
 export function getStartOfWeek(date: Date = new Date()): Date {
@@ -65,16 +63,12 @@ export function getStartOfWeek(date: Date = new Date()): Date {
 
 // Calculates the 7 days of the current week starting on MONDAY and ending on SUNDAY
 export function getWeekDays(): Date[] {
-  const today = new Date();
+  const [year, month, dayOfMonth] = getTodayStr().split('-').map(Number);
+  const today = new Date(year, month - 1, dayOfMonth);
   const day = today.getDay(); // 0 (Sunday) to 6 (Saturday)
-  
-  // Shift Sunday (0) to act as day 7, so Monday (1) through Saturday (6) map cleanly
   const dayOffset = day === 0 ? -6 : 1 - day;
-  
-  // Calculate the starting Monday of the current week
-  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset);
-  
-  // Generate the 7 days starting from Monday
+  const monday = new Date(year, month - 1, dayOfMonth + dayOffset);
+
   const days: Date[] = [];
   for (let i = 0; i < 7; i++) {
     days.push(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
@@ -100,23 +94,24 @@ export function daysBetween(a: string, b: string): number {
 
 export function getTransactionCashFlow(t: Transaction): number {
   const amount = Math.abs(t.amount);
-  const desc = (t.description || '').toLowerCase();
 
-  if (t.debt_partner) {
-    // Borrowed money increases cash on hand even though legacy debt rows may be stored as expenses.
-    if (desc.includes('borrow') || desc.includes('vay') || desc.includes('mượn')) return amount;
-
-    // Repayments received increase cash; repayments we make decrease it.
-    if (desc.includes('repayment received') || desc.includes('repayment from') || desc.includes('paid me back') || desc.includes('received from')) {
+  // Backward compatibility for the old "negative debt settlement" workaround.
+  if (t.debt_partner && t.amount < 0) {
+    const desc = (t.description || '').toLowerCase();
+    if (
+      desc.includes('repayment received') ||
+      desc.includes('repayment from') ||
+      desc.includes('paid me back') ||
+      desc.includes('received from')
+    ) {
       return amount;
     }
-    if (desc.startsWith('repaid ') || desc.includes('paid back to')) return -amount;
-
-    // Legacy debt settlements used negative expenses for money received.
-    if (t.amount < 0) return amount;
+    return -amount;
   }
 
-  return t.type === 'income' ? t.amount : -t.amount;
+  // New debt rows use ordinary cash-flow semantics:
+  // Income = cash in, Expense = cash out. Reports exclude debt_partner rows separately.
+  return t.type === 'income' ? amount : -amount;
 }
 
 export function calculateBalance(transactions: Transaction[], asOfDate: string = getTodayStr()): number {
@@ -155,15 +150,24 @@ export function advanceRecurringDate(
   if (intervalType === 'biweekly') return addDays(dateStr, 14);
   if (intervalType === 'custom' && intervalDays) return addDays(dateStr, intervalDays);
 
-  const d = new Date(dateStr + 'T00:00:00');
+  const [year, month, day] = dateStr.split('-').map(Number);
+
   if (intervalType === 'monthly') {
-    d.setMonth(d.getMonth() + 1);
-    return dateToStr(d);
+    const targetMonthIndex = month; // current month is 1-based, so this is +1 in zero-based form
+    const targetYear = year + Math.floor(targetMonthIndex / 12);
+    const targetMonthZero = targetMonthIndex % 12;
+    const lastDay = new Date(Date.UTC(targetYear, targetMonthZero + 1, 0)).getUTCDate();
+    const clampedDay = Math.min(day, lastDay);
+    return `${targetYear}-${String(targetMonthZero + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
   }
+
   if (intervalType === 'yearly') {
-    d.setFullYear(d.getFullYear() + 1);
-    return dateToStr(d);
+    const targetYear = year + 1;
+    const lastDay = new Date(Date.UTC(targetYear, month, 0)).getUTCDate();
+    const clampedDay = Math.min(day, lastDay);
+    return `${targetYear}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
   }
+
   return dateStr;
 }
 
