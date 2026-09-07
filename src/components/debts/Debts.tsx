@@ -385,14 +385,14 @@ const { error } = await supabase
               isOwedToMe ? 'bg-accent-mint' : 'bg-accent-purple'
             }`}
           >
-            <Check size={15} className="text-[#1a1a1a]" />
+            <Check size={15} className="text-ink-dark" />
           </button>
         )}
        {isSettled && (
           <button
             onClick={() => handleUnsettle(d)}
             disabled={isSettlingThis}
-            className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-[#333333] transition-all hover:bg-accent-red/20 hover:border-[#FF613D] group border border-transparent disabled:opacity-40"
+            className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-line transition-all hover:bg-accent-red/20 hover:border-accent-red group border border-transparent disabled:opacity-40"
             title="Undo settlement"
           >
             <Check size={15} className="text-muted group-hover:hidden" />
@@ -403,7 +403,7 @@ const { error } = await supabase
     );
   };
 
-const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
+const labelBase = "text-xs font-semibold text-subtle tracking-wider uppercase block mb-1.5"; // Standardized labels
 
   const debtFormFields = (
     <div className="flex flex-col gap-3 -mt-1.5"> {/* Compact gap-3 & shifted top margin */}
@@ -416,7 +416,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
           value={personName} 
           onChange={(e) => setPersonName(e.target.value)} 
           placeholder="Who owes or is owed?" 
-          className="w-full bg-surface-input border border-line text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
+          className="w-full bg-surface-input border border-line text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
         />
       </div>
 
@@ -429,7 +429,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             value={amount} 
             onChange={(e) => setAmount(e.target.value)} 
             placeholder="0" 
-            className="w-full bg-surface-input border border-line text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
+            className="w-full bg-surface-input border border-line text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
           />
         </div>
         <div className="col-span-2">
@@ -439,7 +439,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             value={purpose} 
             onChange={(e) => setPurpose(e.target.value)} 
             placeholder="e.g. concert ticket, lunch" 
-            className="w-full bg-surface-input border border-line text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
+            className="w-full bg-surface-input border border-line text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
           />
         </div>
       </div>
@@ -502,8 +502,8 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                         // Borderless unselected buttons, turns to synced purple on selected, monospace uppercase text
                         className={`group flex items-center gap-1 px-3 py-1.5 text-left text-xs font-semibold uppercase rounded-lg transition-colors justify-start ${
                           isSelected 
-                            ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
-                            : 'border-transparent bg-[#1a1a1a] text-gray-400 hover:bg-white/5' // Removed border-333333 on unselected
+                            ? 'border-accent-purple-deep bg-accent-purple-deep text-black font-semibold'
+                            : 'border-transparent bg-ink-dark text-gray-400 hover:bg-white/5' // Removed border-333333 on unselected
                         }`}
                       >
                         {/* Synced icon color to turn white on hover */}
@@ -532,7 +532,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                 // Added uppercase and removed hover:border-gray-500 to lock the border color
                 className={`px-3 py-1.5 rounded-xl text-xs uppercase border border-line transition-all ${
                   isSelected 
-                    ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-semibold' 
+                    ? 'bg-accent-sage text-black border-accent-sage font-semibold' 
                     : 'bg-surface-input text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
                 }`}
               >
@@ -554,7 +554,7 @@ return (
         <h1 className="text-page-title font-bold tracking-tight text-ink leading-tight">Debts</h1>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-accent-mint text-[#1a1a1a] font-bold rounded-control px-4 py-2 text-sm hover:opacity-90 transition-opacity"
+          className="flex items-center gap-2 bg-accent-mint text-ink-dark font-bold rounded-control px-4 py-2 text-sm hover:opacity-90 transition-opacity"
         >
           <Plus size={14} /> Add
         </button>
@@ -563,12 +563,12 @@ return (
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-accent-mint rounded-card p-card">
-          <div className="text-label font-bold text-[#1a1a1a]/60 tracking-widest uppercase mb-2">Total Owed To Me</div>
-          <div className="text-2xl font-bold text-[#1a1a1a] tracking-tight">{formatCurrencyShort(totalOwedToMe)}</div>
+          <div className="text-label font-bold text-ink-dark/60 tracking-widest uppercase mb-2">Total Owed To Me</div>
+          <div className="text-2xl font-bold text-ink-dark tracking-tight">{formatCurrencyShort(totalOwedToMe)}</div>
         </div>
         <div className="bg-accent-purple rounded-card p-card">
-          <div className="text-label font-bold text-[#1a1a1a]/60 tracking-widest uppercase mb-2">Total I Owe</div>
-          <div className="text-2xl font-bold text-[#1a1a1a] tracking-tight">{formatCurrencyShort(totalIOwe)}</div>
+          <div className="text-label font-bold text-ink-dark/60 tracking-widest uppercase mb-2">Total I Owe</div>
+          <div className="text-2xl font-bold text-ink-dark tracking-tight">{formatCurrencyShort(totalIOwe)}</div>
         </div>
       </div>
 
@@ -626,10 +626,10 @@ return (
         <div className="flex flex-col justify-between h-[420px] -mt-1.5 relative"> {/* Fixed height wrapper */}
           {debtFormFields}
           <div className="flex gap-3 mt-auto"> {/* mt-auto locks buttons to bottom */}
-            <button onClick={handleSave} disabled={saving} className={`flex-1 bg-accent-mint text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
+            <button onClick={handleSave} disabled={saving} className={`flex-1 bg-accent-mint text-ink-dark ${btnBase} px-4 disabled:opacity-50`}>
               {saving ? 'Saving...' : 'Save'}
             </button>
-            <button onClick={() => { setAddModalOpen(false); resetForm(); }} className={`px-4 border border-line text-muted ${btnBase} hover:border-[#555555]`}>
+            <button onClick={() => { setAddModalOpen(false); resetForm(); }} className={`px-4 border border-line text-muted ${btnBase} hover:border-neutral-strong`}>
               Cancel
             </button>
           </div>
@@ -641,13 +641,13 @@ return (
         <div className="flex flex-col justify-between h-[420px] -mt-1.5 relative"> {/* Fixed height wrapper */}
           {debtFormFields}
           <div className="flex gap-3 mt-auto"> {/* mt-auto locks buttons to bottom */}
-            <button onClick={handleUpdate} disabled={saving} className={`flex-1 bg-accent-mint text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
+            <button onClick={handleUpdate} disabled={saving} className={`flex-1 bg-accent-mint text-ink-dark ${btnBase} px-4 disabled:opacity-50`}>
               {saving ? 'Saving...' : 'Save'}
             </button>
-            <button onClick={handleDeleteDebt} disabled={saving} className={`px-4 border border-[#555555] text-ink ${btnBase} hover:bg-[#333333] disabled:opacity-50`}>
+            <button onClick={handleDeleteDebt} disabled={saving} className={`px-4 border border-neutral-strong text-ink ${btnBase} hover:bg-line disabled:opacity-50`}>
               Delete
             </button>
-            <button onClick={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} className={`px-4 border border-line text-muted ${btnBase} hover:border-[#555555]`}>
+            <button onClick={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} className={`px-4 border border-line text-muted ${btnBase} hover:border-neutral-strong`}>
               Cancel
             </button>
           </div>
