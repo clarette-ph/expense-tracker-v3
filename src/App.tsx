@@ -129,11 +129,15 @@ function mapRecurringRow(r: any): RecurringPayment {
     user_id: r.user_id ? String(r.user_id) : '',
     created_at: r.created_at || new Date().toISOString(),
     name: String(r.name),
-    amount: Number(r.amount), // Force convert string Numeric into a real JS Number
+    amount: Number(r.amount),
     category_id: String(r.category_id || ''),
     context_id: String(r.context_id || ''),
     start_date: String(r.start_date || ''),
-    interval_type: String(r.interval_type || 'monthly'),
+    interval_type: (
+      ['daily', 'weekly', 'biweekly', 'monthly', 'yearly', 'custom'].includes(String(r.interval_type))
+        ? String(r.interval_type)
+        : 'monthly'
+    ) as RecurringPayment['interval_type'],
     interval_days: r.interval_days ? Number(r.interval_days) : undefined,
     duration_repeats: r.duration_repeats ? Number(r.duration_repeats) : undefined,
     next_due_date: String(r.next_due_date || r.start_date || ''),
