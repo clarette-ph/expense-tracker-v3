@@ -1,4 +1,4 @@
-import { useState, useReducer, createContext, useContext, useCallback, useEffect, useRef } from 'react';
+import { useState, useReducer, createContext, useContext, useCallback, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { Transaction, RecurringPayment, Debt, Category, Context, Tab, BudgetCategory } from './types';
 import { seedRecurring, seedCategories, seedContexts } from './data/mockData';
@@ -8,7 +8,7 @@ import Reports from './components/reports/Reports';
 import Debts from './components/debts/Debts';
 import FloatingChatBar from './components/shared/FloatingChatBar';
 import { LayoutDashboard, ArrowLeftRight, BarChart3, Users } from 'lucide-react';
-import { formatCurrencyShort, computeNextDueDate, addDays, dateToStr } from './lib/utils';
+import { formatCurrencyShort } from './lib/utils';
 
 // ── Supabase client ────────────────────────────────────────────────────────────
 const supabase = createClient(
@@ -94,6 +94,10 @@ interface SupabaseRow {
   description: string;
   created_at: string;
   date?: string | null;
+  is_coming?: boolean | null;
+  debt_partner?: string | null;
+  debt_reference_id?: string | null;
+  recurring_id?: string | null;
 }
 
 function mapRow(row: SupabaseRow): Transaction {
@@ -109,11 +113,12 @@ function mapRow(row: SupabaseRow): Transaction {
     description: row.description,
     category_id: cat?.id ?? (row.type === 'Income' ? 'cat-income-1' : 'cat-exp-1'),
     context_id: ctx?.id ?? 'ctx-1',
-    is_recurring: (row as any).is_recurring ?? false,
-    is_coming: (row as any).is_coming ?? false,       
-    is_upcoming: (row as any).is_coming ?? false,     
-    // ── Add this line to map the debt partner column ────────────────
-    debt_partner: (row as any).debt_partner || null, 
+    is_recurring: Boolean(row.recurring_id),
+    recurring_id: row.recurring_id || undefined,
+    is_coming: Boolean(row.is_coming),
+    is_upcoming: Boolean(row.is_coming),
+    debt_partner: row.debt_partner || null,
+    debt_reference_id: row.debt_reference_id || null, 
   };
 }
 
@@ -128,8 +133,9 @@ function mapRecurringRow(r: any): RecurringPayment {
     context_id: String(r.context_id || ''),
     start_date: String(r.start_date || ''),
     interval_type: String(r.interval_type || 'monthly'),
-    interval_days: r.interval_days ? Number(r.interval_days) : undefined, 
-    next_due_date: r.next_due_date ? String(r.next_due_date) : null,
+    interval_days: r.interval_days ? Number(r.interval_days) : undefined,
+    duration_repeats: r.duration_repeats ? Number(r.duration_repeats) : undefined,
+    next_due_date: String(r.next_due_date || r.start_date || ''),
     is_active: Boolean(r.is_active)
   };
 }
@@ -285,7 +291,6 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
 
   const triggerRefresh = useCallback(() => setRefreshKey(k => k + 1), []);
 
-  const processedSubsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     saveState(state);
   }, [state]);
@@ -306,11 +311,12 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     return () => window.visualViewport?.removeEventListener('resize', handleResize);
   }, []);
   
-// ── 3. Unified Database Load & Auto-Billing Ledger (Fully balanced, idempotent & loop-free) ──
+// ── Unified Database Load ────────────────────────────────────────────────────
+// Recurring charges are intentionally NOT auto-created here.
+// Missed/due recurring payments are reviewed and confirmed from Transactions instead.
 useEffect(() => {
-  const loadDataAndAutoBill = async () => {
+  const loadData = async () => {
     try {
-      // Fetch both collections in parallel to guarantee we have the latest transaction list before auto-billing
       const [txResult, recResult] = await Promise.all([
         supabase
           .from('parsed_transactions')
@@ -324,103 +330,20 @@ useEffect(() => {
       if (txResult.error) throw txResult.error;
       if (recResult.error) throw recResult.error;
 
-      const latestTransactions = (txResult.data as SupabaseRow[]).map(mapRow);
-      const latestRecurring = recResult.data.map(mapRecurringRow);
-
-      dispatch({ type: 'SET_TRANSACTIONS', payload: latestTransactions });
-      dispatch({ type: 'SET_RECURRING', payload: latestRecurring });
-
-      // Zero-dependency local date string (YYYY-MM-DD) in Vietnam timezone (UTC+7)
-      const localDate = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
-      const todayStr = localDate.toISOString().split('T')[0];
-
-      const duePayments = latestRecurring.filter(
-        r => r.is_active && r.next_due_date && r.next_due_date <= todayStr
-      );
-
-      if (duePayments.length > 0) {
-        let hasUpdatedSchedule = false;
-
-        for (const r of duePayments) {
-          const lockKey = `${r.id}_${r.next_due_date}`;
-
-          // 1. Session Lock: Skip if this specific due date has already been handled in this browser session
-          if (processedSubsRef.current.has(lockKey)) {
-            continue;
-          }
-          processedSubsRef.current.add(lockKey);
-
-          // 2. Idempotency Check: Verify if a charge already exists in database for this specific due date
-          const isAlreadyBilled = latestTransactions.some(
-            t => t.description === `${r.name} subscription charge` && t.date === r.next_due_date
-          );
-
-          if (!isAlreadyBilled) {
-            const catName = seedCategories.find(c => c.id === r.category_id)?.name || 'Subscriptions';
-            const ctxName = seedContexts.find(c => c.id === r.context_id)?.name || 'Personal';
-
-            // Auto-log the missing transaction
-            const { error: insErr } = await supabase.from('parsed_transactions').insert({
-              amount: r.amount,
-              type: 'Expense',
-              category: catName,
-              context: ctxName,
-              description: `${r.name} subscription charge`,
-              date: r.next_due_date,
-            });
-
-            if (insErr) {
-              console.error('Auto-billing database insert failed:', insErr.message);
-            }
-          }
-
-          // 3. Calculate the next cycle's due date safely by advancing exactly one interval first
-          let nextDueDate = r.next_due_date;
-          if (r.interval_type === 'weekly') {
-            nextDueDate = addDays(r.next_due_date, 7);
-          } else if (r.interval_type === 'biweekly') {
-            nextDueDate = addDays(r.next_due_date, 14);
-          } else if (r.interval_type === 'monthly') {
-            const d = new Date(r.next_due_date + 'T00:00:00');
-            const monthsToAdd = r.interval_days && r.interval_days > 0 ? r.interval_days : 1;
-            d.setMonth(d.getMonth() + monthsToAdd);
-            nextDueDate = dateToStr(d);
-          } else if (r.interval_type === 'custom' && r.interval_days) {
-            nextDueDate = addDays(r.next_due_date, r.interval_days);
-          } else if (r.interval_type === 'yearly') {
-            const d = new Date(r.next_due_date + 'T00:00:00');
-            d.setFullYear(d.getFullYear() + 1);
-            nextDueDate = dateToStr(d);
-          } else {
-            nextDueDate = addDays(r.next_due_date, 30); // Default fallback
-          }
-
-          // Fast-forward to the future if it is still in the past (using your safe utils helper)
-          nextDueDate = computeNextDueDate(nextDueDate, r.interval_type, r.interval_days);
-
-          // Advance schedule in database
-          const { error: updErr } = await supabase
-            .from('recurring_payments')
-            .update({ next_due_date: nextDueDate })
-            .eq('id', r.id);
-
-          if (updErr) {
-            console.error('Failed to advance subscription schedule:', updErr.message);
-          } else {
-            hasUpdatedSchedule = true;
-          }
-        }
-
-        if (hasUpdatedSchedule) {
-          triggerRefresh();
-        }
-      }
+      dispatch({
+        type: 'SET_TRANSACTIONS',
+        payload: (txResult.data as SupabaseRow[]).map(mapRow),
+      });
+      dispatch({
+        type: 'SET_RECURRING',
+        payload: recResult.data.map(mapRecurringRow),
+      });
     } catch (err: any) {
-      console.error('Unified load & auto-billing failed:', err.message || err);
+      console.error('Database load failed:', err.message || err);
     }
   };
 
-  loadDataAndAutoBill();
+  loadData();
 }, [refreshKey]);
 
   const renderTab = useCallback(() => {
