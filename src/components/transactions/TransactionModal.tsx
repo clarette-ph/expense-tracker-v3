@@ -314,9 +314,11 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
 const handleDeleteTransaction = async () => {
     if (!transaction) return;
 
-    const transactionId = transaction.id.startsWith('upcoming-')
-      ? transaction.id.replace('upcoming-', '')
-      : transaction.id;
+    const transactionId = String(
+      transaction.id.startsWith('upcoming-')
+        ? transaction.id.replace('upcoming-', '')
+        : transaction.id
+    );
 
     setSaveError(null);
     setIsSaving(true);
