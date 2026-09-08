@@ -11,6 +11,20 @@ import { supabase } from '../../lib/supabase';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
 
+function formatPartnerName(value: string): string {
+  const normalized = value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+  if (['boyfriend', 'bf', 'bong'].includes(normalized)) return 'Bông';
+  if (['girlfriend', 'gf', 'teo'].includes(normalized)) return 'Tẻo';
+
+  const trimmed = value.trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : value;
+}
+
 // ── Debt record derived from transactions ──────────────────────────────────────
 interface DebtRecord {
   id: string;
@@ -351,7 +365,7 @@ const { error } = await supabase
             <Icon size={16} className="text-muted" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className={`text-body-lg font-semibold text-ink ${isSettled ? 'line-through' : ''}`}>{d.personName}</div>
+            <div className={`text-body-lg font-semibold text-ink ${isSettled ? 'line-through' : ''}`}>{formatPartnerName(d.personName)}</div>
             <div className={`text-meta text-muted tracking-wider uppercase ${isSettled ? 'line-through' : ''}`}>
               {getCategoryName(d.category_id)} · {getContextName(d.context_id)}
             </div>
