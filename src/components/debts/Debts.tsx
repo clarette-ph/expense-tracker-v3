@@ -29,14 +29,13 @@ function parseDebt(t: Transaction): DebtRecord | null {
   const debtPartner = t.debt_partner;
   if (!debtPartner || t.debt_reference_id) return null;
 
-  const desc = t.description.toLowerCase();
-  const isBorrow = desc.includes('borrowed from') || desc.includes('i owe');
-  const isLend = desc.includes('lent money to') || desc.includes('lend') || desc.includes('owe me');
+  // debt_partner is the canonical marker that this row belongs to the debt ledger.
+  // Cash direction determines the original debt direction:
+  // Expense = I lent money (they owe me)
+  // Income = I borrowed money (I owe them)
+  const direction: 'owed_to_me' | 'i_owe' =
+    t.type === 'income' ? 'i_owe' : 'owed_to_me';
 
-  // Only original debt rows belong in the debt ledger.
-  if (!isBorrow && !isLend) return null;
-
-  const direction: 'owed_to_me' | 'i_owe' = isBorrow ? 'i_owe' : 'owed_to_me';
   const forMatch = t.description.match(/\s+for\s+(.+)$/i);
 
   return {
