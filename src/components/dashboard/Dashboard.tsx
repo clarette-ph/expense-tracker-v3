@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useAppState, useRefresh } from '../../App';
 import type { Transaction } from '../../types';
 import {
@@ -31,15 +31,66 @@ export default function Dashboard() {
   const [reconcileSaving, setReconcileSaving] = useState(false);
   const [reconcileError, setReconcileError] = useState<string | null>(null);
 
-  // Load savings goal from localStorage, defaulting to a standard goal
+  // Load instantly from local storage, then synchronize the goal with this app's Supabase project.
   const [savingsGoal, setSavingsGoal] = useState(() => {
     return localStorage.getItem('ai_savings_goal') || 'I want to save 2 million this month';
   });
+  const [settingsReady, setSettingsReady] = useState(false);
 
-  // Handle saving goal updates to cache
+  useEffect(() => {
+    let active = true;
+
+    const loadSavingsGoal = async () => {
+      const localGoal = localStorage.getItem('ai_savings_goal');
+      const { data, error } = await supabase
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'savings_goal')
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (!error && data?.value) {
+        setSavingsGoal(data.value);
+        localStorage.setItem('ai_savings_goal', data.value);
+      } else if (!error) {
+        const initialGoal = localGoal || 'I want to save 2 million this month';
+        await supabase.from('app_settings').upsert({
+          key: 'savings_goal',
+          value: initialGoal,
+          updated_at: new Date().toISOString(),
+        });
+      } else {
+        console.error('Could not load savings goal setting:', error.message);
+      }
+
+      if (active) setSettingsReady(true);
+    };
+
+    void loadSavingsGoal();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!settingsReady) return;
+
+    localStorage.setItem('ai_savings_goal', savingsGoal);
+    const timer = window.setTimeout(async () => {
+      const { error } = await supabase.from('app_settings').upsert({
+        key: 'savings_goal',
+        value: savingsGoal,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) console.error('Could not save savings goal setting:', error.message);
+    }, 700);
+
+    return () => window.clearTimeout(timer);
+  }, [savingsGoal, settingsReady]);
+
   const handleUpdateGoal = (val: string) => {
     setSavingsGoal(val);
-    localStorage.setItem('ai_savings_goal', val);
   };
 
   const today = getTodayStr();
@@ -126,7 +177,10 @@ const upcomingPayments = useMemo(() => {
     )
     .reduce((sum, transaction) => sum + transaction.amount, 0);
 
-  const savingsPlan = useMemo(() => parseSavingsGoal(savingsGoal), [savingsGoal]);
+  const savingsPlan = useMemo(
+    () => parseSavingsGoal(savingsGoal, today),
+    [savingsGoal, today]
+  );
   const incomeProfile = useMemo(
     () => getMonthlyIncomeProfile(state.transactions, today),
     [state.transactions, today]
@@ -137,11 +191,13 @@ const upcomingPayments = useMemo(() => {
   );
   const budgetSpentPct =
     monthlySpendingLimit > 0
-      ? Math.min(100, Math.round((thisMonthExpense / monthlySpendingLimit) * 100))
+      ? Math.round((thisMonthExpense / monthlySpendingLimit) * 100)
       : thisMonthExpense > 0
         ? 100
         : 0;
+  const budgetBarPct = Math.min(100, budgetSpentPct);
   const remainingBudget = Math.max(0, monthlySpendingLimit - thisMonthExpense);
+  const budgetOverrun = Math.max(0, thisMonthExpense - monthlySpendingLimit);
   const goalIncomeGap = Math.max(
     0,
     savingsPlan.monthlyTarget - incomeProfile.reliableMonthlyIncome
@@ -482,7 +538,7 @@ return (
             <div className="absolute inset-x-0 top-0 h-[29px] bg-black/[0.07]" />
             <div
               className="absolute left-0 top-0 h-11 bg-black"
-              style={{ width: `${budgetSpentPct}%` }}
+              style={{ width: `${budgetBarPct}%` }}
               title={`Budget spent: ${budgetSpentPct}%`}
             />
             <div
@@ -493,7 +549,11 @@ return (
           </div>
 
           <div className="mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-1 text-meta font-bold text-black font-mono">
-            <span>REMAINING: {Math.round(remainingBudget).toLocaleString()}đ</span>
+            <span>
+              {budgetOverrun > 0
+                ? `OVER BUDGET: ${Math.round(budgetOverrun).toLocaleString()}đ`
+                : `REMAINING: ${Math.round(remainingBudget).toLocaleString()}đ`}
+            </span>
             <span className="text-black/50">{daysElapsedPct}% MONTH OVER</span>
           </div>
 

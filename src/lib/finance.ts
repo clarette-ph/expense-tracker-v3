@@ -40,7 +40,16 @@ function parseGoalAmount(text: string): number | null {
   return amount <= 100 ? amount * 1_000_000 : amount;
 }
 
-function parseGoalMonths(text: string): number {
+function monthsUntilDeadline(currentDate: Date, targetMonth: number, targetYear?: number): number {
+  let year = targetYear ?? currentDate.getFullYear();
+  if (targetYear == null && targetMonth < currentDate.getMonth()) year += 1;
+
+  const delta = (year - currentDate.getFullYear()) * 12 + targetMonth - currentDate.getMonth();
+  // Count the current month as a usable savings month.
+  return Math.max(1, delta + 1);
+}
+
+function parseGoalMonths(text: string, asOfDate: string): number {
   const normalized = normalizeGoalText(text);
 
   const monthMatch = normalized.match(/(?:in|within|trong)\s+(\d+)\s*(?:months?|tháng|thang)/);
@@ -49,12 +58,56 @@ function parseGoalMonths(text: string): number {
   const weekMatch = normalized.match(/(?:in|within|trong)\s+(\d+)\s*(?:weeks?|tuần|tuan)/);
   if (weekMatch) return Math.max(1, Math.ceil(Number(weekMatch[1]) / 4.345));
 
+  if (/(?:every|per)\s+month|monthly|mỗi\s+tháng|moi\s+thang/.test(normalized)) {
+    return 1;
+  }
+
+  const currentDate = new Date(`${asOfDate}T00:00:00`);
+  if (Number.isNaN(currentDate.getTime())) return 1;
+
+  const monthNames: Record<string, number> = {
+    january: 0, jan: 0,
+    february: 1, feb: 1,
+    march: 2, mar: 2,
+    april: 3, apr: 3,
+    may: 4,
+    june: 5, jun: 5,
+    july: 6, jul: 6,
+    august: 7, aug: 7,
+    september: 8, sep: 8, sept: 8,
+    october: 9, oct: 9,
+    november: 10, nov: 10,
+    december: 11, dec: 11,
+  };
+
+  const namedDeadline = normalized.match(
+    /(?:by|before|until|đến|den|tới|toi)\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)(?:\s+(\d{4}))?/
+  );
+  if (namedDeadline) {
+    return monthsUntilDeadline(
+      currentDate,
+      monthNames[namedDeadline[1]],
+      namedDeadline[2] ? Number(namedDeadline[2]) : undefined
+    );
+  }
+
+  const numericDeadline = normalized.match(
+    /(?:by|before|until|đến|den|tới|toi)\s+(?:tháng|thang)?\s*(0?[1-9]|1[0-2])(?:[\/\-\s]+(\d{4}))?/
+  );
+  if (numericDeadline) {
+    return monthsUntilDeadline(
+      currentDate,
+      Number(numericDeadline[1]) - 1,
+      numericDeadline[2] ? Number(numericDeadline[2]) : undefined
+    );
+  }
+
   return 1;
 }
 
-export function parseSavingsGoal(value: string): SavingsGoalPlan {
+export function parseSavingsGoal(value: string, asOfDate: string): SavingsGoalPlan {
   const targetAmount = parseGoalAmount(value) ?? 2_000_000;
-  const months = parseGoalMonths(value);
+  const months = parseGoalMonths(value, asOfDate);
   return {
     targetAmount,
     months,
