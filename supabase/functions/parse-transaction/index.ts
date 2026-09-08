@@ -289,6 +289,7 @@ function applyLearnedPatterns(
   recentTransactions: RecentTransaction[] | undefined,
   nowIso: string,
   today: string,
+  useWholeInputContext = true,
 ): ParsedTransaction {
   if (!recentTransactions?.length || parsed.type === "Subscription") return parsed;
 
@@ -305,7 +306,9 @@ function applyLearnedPatterns(
     if (allowed.includes(learnedCategory)) parsed.category = learnedCategory;
   }
 
-  const explicitContext = explicitContextFromInput(inputText);
+  // For a multi-transaction message, whole-message context can belong to only one item.
+  // In that case keep Gemini's per-item context instead of leaking one phrase across every row.
+  const explicitContext = useWholeInputContext ? explicitContextFromInput(inputText) : null;
   if (explicitContext) {
     parsed.context = explicitContext;
   } else {
@@ -492,8 +495,8 @@ User Input to Parse: "${text}"
         const geminiParsed = await callGemini(userPayload, geminiKey, systemPrompt, today);
         const nowIso = new Date().toISOString();
         parsed = Array.isArray(geminiParsed)
-          ? geminiParsed.map(item => applyLearnedPatterns(item, text, recentTransactions, nowIso, today))
-          : applyLearnedPatterns(geminiParsed, text, recentTransactions, nowIso, today);
+          ? geminiParsed.map(item => applyLearnedPatterns(item, text, recentTransactions, nowIso, today, false))
+          : applyLearnedPatterns(geminiParsed, text, recentTransactions, nowIso, today, true);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error("All Gemini attempts failed. Error:", msg);
