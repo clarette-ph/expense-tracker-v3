@@ -236,6 +236,14 @@ function enforceDebtSemantics(parsed: ParsedTransaction, inputText: string): Par
   }
 
   parsed.debt_partner = canonicalPartnerName(parsed.debt_partner);
+
+  // Make the two partner aliases deterministic even if Gemini omits debt_partner.
+  if (!parsed.debt_partner) {
+    const t = normalizePatternText(inputText);
+    if (/\b(boyfriend|bf|bong)\b/.test(t)) parsed.debt_partner = "Bông";
+    else if (/\b(girlfriend|gf|teo)\b/.test(t)) parsed.debt_partner = "Tẻo";
+  }
+
   return parsed;
 }
 
