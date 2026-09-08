@@ -1,7 +1,5 @@
 import { RecurringPayment, Category, Context } from '../types';
 
-const USER_ID = 'mock-user-001';
-
 export const seedCategories: Category[] = [
   // Income categories
   { id: 'cat-income-1', name: 'Salary',           icon_name: 'briefcase',    color: '#FCE34D', is_custom: false },

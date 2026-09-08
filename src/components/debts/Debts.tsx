@@ -1,22 +1,15 @@
 import { useState, useMemo } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import { useAppState } from '../../App';
 import { useRefresh } from '../../App';
 import type { Transaction } from '../../types';
 import { formatCurrencyShort } from '../../lib/utils';
 import { getIcon } from '../../lib/icons';
 import Modal from '../shared/Modal';
-import BrutalistInput from '../shared/BrutalistInput';
-import BrutalistSelect from '../shared/BrutalistSelect';
 import BrutalistToggle from '../shared/BrutalistToggle';
-import { Plus, Check, ChevronDown, Sparkles } from 'lucide-react';
+import { Plus, Check, ChevronDown } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parse-transaction`;
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-);
 
 // ── Debt record derived from transactions ──────────────────────────────────────
 interface DebtRecord {
@@ -121,15 +114,6 @@ export default function Debts() {
   const totalOwedToMe = owedToMe.reduce((s, d) => s + d.amount, 0);
   const totalIOwe     = iOwe.reduce((s, d) => s + d.amount, 0);
 
-  const categoryOptions = useMemo(
-    () => state.categories.filter(c => c.id.startsWith('cat-exp')).map(c => ({ value: c.id, label: c.name })),
-    [state.categories]
-  );
-  const contextOptions = useMemo(
-    () => state.contexts.map(c => ({ value: c.id, label: c.name })),
-    [state.contexts]
-  );
-
   const getCategoryIcon = (id: string) => {
     const cat = state.categories.find(c => c.id === id);
     return cat ? getIcon(cat.icon_name) : getIcon('tag');
@@ -184,7 +168,7 @@ export default function Debts() {
             category: catName, 
             context: ctxName, 
             description: desc,
-            debt_partner: personName.trim() // <-- Added this
+            debt_partner: personName.trim()
           },
         }),
       });
@@ -229,7 +213,7 @@ const { error } = await supabase
           category: catName,
           context: ctxName,
           description: desc,
-          debt_partner: personName.trim(), // <-- Added this
+          debt_partner: personName.trim(),
         })
         .eq('id', editingDebt.id);
 
@@ -348,7 +332,7 @@ const { error } = await supabase
     }
   };
 
-  const btnBase = 'font-medium tracking-normal uppercase text-xs py-2 rounded-xl transition-all';
+  const btnBase = 'font-medium tracking-normal uppercase text-small py-2 rounded-xl transition-all';
 
   const renderDebtRow = (d: DebtRecord, isSettled: boolean) => {
     const Icon = getCategoryIcon(d.category_id);
@@ -364,21 +348,21 @@ const { error } = await supabase
           disabled={isSettled}
           className="flex items-center gap-3 flex-1 min-w-0 text-left disabled:cursor-default"
         >
-          <div className="w-10 h-10 rounded-xl bg-[#2e2e2e] flex items-center justify-center shrink-0">
-            <Icon size={16} className="text-[#8B8B8B]" />
+          <div className="w-10 h-10 rounded-xl bg-surface-soft flex items-center justify-center shrink-0">
+            <Icon size={16} className="text-muted" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className={`text-sm font-semibold text-[#FFFFFF] ${isSettled ? 'line-through' : ''}`}>{d.personName}</div>
-            <div className={`text-[11px] text-[#8B8B8B] tracking-wider uppercase ${isSettled ? 'line-through' : ''}`}>
+            <div className={`text-body-lg font-semibold text-ink ${isSettled ? 'line-through' : ''}`}>{d.personName}</div>
+            <div className={`text-meta text-muted tracking-wider uppercase ${isSettled ? 'line-through' : ''}`}>
               {getCategoryName(d.category_id)} · {getContextName(d.context_id)}
             </div>
             {d.purpose && (
-              <div className={`text-[11px] text-[#8B8B8B] mt-0.5 ${isSettled ? 'line-through' : ''}`}>{d.purpose}</div>
+              <div className={`text-meta text-muted mt-0.5 ${isSettled ? 'line-through' : ''}`}>{d.purpose}</div>
             )}
           </div>
         </button>
-        <div className={`text-sm font-bold shrink-0 mr-2 ${
-          isSettled ? 'text-[#8B8B8B]' : isOwedToMe ? 'text-[#CFF4D2]' : 'text-[#B0A3CB]'
+        <div className={`text-body-lg font-bold shrink-0 mr-2 ${
+          isSettled ? 'text-muted' : isOwedToMe ? 'text-accent-mint-text' : 'text-accent-purple-text'
         }`}>
           {formatCurrencyShort(d.amount)}
         </div>
@@ -387,28 +371,28 @@ const { error } = await supabase
             onClick={() => handleSettle(d)}
             disabled={isSettlingThis}
             className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-opacity hover:opacity-80 disabled:opacity-40 ${
-              isOwedToMe ? 'bg-[#D3F5E4]' : 'bg-[#B2A8D6]'
+              isOwedToMe ? 'bg-accent-mint' : 'bg-accent-purple'
             }`}
           >
-            <Check size={15} className="text-[#1a1a1a]" />
+            <Check size={15} className="text-ink-dark" />
           </button>
         )}
        {isSettled && (
           <button
             onClick={() => handleUnsettle(d)}
             disabled={isSettlingThis}
-            className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-[#333333] transition-all hover:bg-[#FF613D]/20 hover:border-[#FF613D] group border border-transparent disabled:opacity-40"
+            className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-line transition-all hover:bg-accent-red/20 hover:border-accent-red group border border-transparent disabled:opacity-40"
             title="Undo settlement"
           >
-            <Check size={15} className="text-[#8B8B8B] group-hover:hidden" />
-            <span className="hidden group-hover:inline text-[9px] font-bold text-[#FF613D] uppercase">Undo</span>
+            <Check size={15} className="text-muted group-hover:hidden" />
+            <span className="hidden group-hover:inline text-tiny font-bold text-accent-red uppercase">Undo</span>
           </button>
         )}
       </div>
     );
   };
 
-const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
+const labelBase = "text-small font-semibold text-subtle tracking-wider uppercase block mb-1.5";
 
   const debtFormFields = (
     <div className="flex flex-col gap-3 -mt-1.5"> {/* Compact gap-3 & shifted top margin */}
@@ -421,7 +405,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
           value={personName} 
           onChange={(e) => setPersonName(e.target.value)} 
           placeholder="Who owes or is owed?" 
-          className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
+          className="w-full bg-surface-input border border-line text-ink text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
         />
       </div>
 
@@ -434,7 +418,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             value={amount} 
             onChange={(e) => setAmount(e.target.value)} 
             placeholder="0" 
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
+            className="w-full bg-surface-input border border-line text-ink text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
           />
         </div>
         <div className="col-span-2">
@@ -444,7 +428,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             value={purpose} 
             onChange={(e) => setPurpose(e.target.value)} 
             placeholder="e.g. concert ticket, lunch" 
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono"
+            className="w-full bg-surface-input border border-line text-ink text-small py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-accent-purple-deep font-mono"
           />
         </div>
       </div>
@@ -455,7 +439,6 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
         checked={direction === 'i_owe'} 
         onChange={v => setDirection(v ? 'i_owe' : 'owed_to_me')} 
         options={['OWED TO ME', 'I OWE']} 
-        activeColors={['bg-[#D3F5E4]', 'bg-[#B2A8D6]']} // Left (Owed to me): Mint, Right (I owe): Purple
       />
 
       {/* 2-Column Category Dropdown (Clean, auto-collapsing, borderless uppercase list) */}
@@ -465,23 +448,23 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
         <button
           type="button"
           onClick={() => setCatExpanded(!catExpanded)}
-          className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
+          className="w-full bg-surface-input border border-line text-ink text-small py-2 px-3 rounded-xl flex items-center justify-between focus:outline-none"
         >
           <div className="flex items-center gap-2">
             {categoryId ? (
               (() => {
                 const activeCat = state.categories.find(c => c.id === categoryId);
                 const ActiveIcon = activeCat ? getIcon(activeCat.icon_name) : null;
-                return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
+                return ActiveIcon ? <ActiveIcon size={14} className="text-ink" /> : null;
               })()
             ) : null}
             {/* Monospace and uppercase selected category title */}
-            <span className={`font-mono tracking-wider uppercase ${categoryId ? "text-white" : "text-gray-400 font-medium"}`}>
+            <span className={`font-mono tracking-wider uppercase ${categoryId ? "text-ink" : "text-neutral-ui font-medium"}`}>
               {categoryId ? state.categories.find(c => c.id === categoryId)?.name : "Select Category..."}
             </span>
           </div>
           {/* Chevron shifted away from the right border slightly */}
-          <ChevronDown size={14} className={`text-gray-400 mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+          <ChevronDown size={14} className={`text-neutral-ui mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
         </button>
 
         {/* Simple Dropdown list directly below the button */}
@@ -490,7 +473,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
             {/* Invisible backdrop - clicking outside closes the selector */}
             <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
             
-            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl">
+            <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-surface-input border border-line rounded-xl shadow-2xl">
               <div className="grid grid-cols-2 gap-1 max-h-[160px] overflow-y-auto scrollbar-none">
                 {state.categories
                   .filter(c => c.id.startsWith('cat-exp'))
@@ -506,14 +489,14 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                           setCatExpanded(false); // Auto-collapse on selection!
                         }}
                         // Borderless unselected buttons, turns to synced purple on selected, monospace uppercase text
-                        className={`group flex items-center gap-1 px-3 py-1.5 text-left text-xs font-semibold uppercase rounded-lg transition-colors justify-start ${
+                        className={`group flex items-center gap-1 px-3 py-1.5 text-left text-small font-semibold uppercase rounded-lg transition-colors justify-start ${
                           isSelected 
-                            ? 'border-[#978DAC] bg-[#978DAC] text-black font-semibold'
-                            : 'border-transparent bg-[#1a1a1a] text-gray-400 hover:bg-white/5' // Removed border-333333 on unselected
+                            ? 'border-accent-purple-deep bg-accent-purple-deep text-black font-semibold'
+                            : 'border-transparent bg-ink-dark text-neutral-ui hover:bg-white/5'
                         }`}
                       >
                         {/* Synced icon color to turn white on hover */}
-                        <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400 transition-colors group-hover:text-white'} />
+                        <Icon size={13} className={isSelected ? 'text-black' : 'text-neutral-ui transition-colors group-hover:text-ink'} />
                         <span className="truncate w-full">{cat.name}</span>
                       </button>
                     );
@@ -535,11 +518,10 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
                 key={ctx.id}
                 type="button"
                 onClick={() => setContextId(ctx.id)}
-                // Added uppercase and removed hover:border-gray-500 to lock the border color
-                className={`px-3 py-1.5 rounded-xl text-xs uppercase border border-[#333333] transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-small uppercase border border-line transition-all ${
                   isSelected 
-                    ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-semibold' 
-                    : 'bg-[#1A1A1A] text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
+                    ? 'bg-accent-sage text-black border-accent-sage font-semibold' 
+                    : 'bg-surface-input text-neutral-ui hover:bg-white/5'
                 }`}
               >
                 {ctx.name}
@@ -549,7 +531,7 @@ const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase
         </div>
       </div>
 
-      {formError && <p className="text-[11px] text-[#FF613D] font-bold mt-1">{formError}</p>}
+      {formError && <p className="text-meta text-accent-red font-bold mt-1">{formError}</p>}
     </div>
   );
 
@@ -557,10 +539,10 @@ return (
   <div className="flex flex-col gap-4 pb-28 pt-1 md:pb-10 md:max-w-6xl md:mx-auto md:w-full">
       {/* Header */}
       <div className="flex items-center justify-between pb-1">
-        <h1 className="text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">Debts</h1>
+        <h1 className="text-page-title font-bold tracking-tight text-ink leading-tight">Debts</h1>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-2 bg-[#D3F5E4] text-[#1a1a1a] font-bold rounded-[14px] px-4 py-2 text-sm hover:opacity-90 transition-opacity"
+          className="flex items-center gap-2 bg-accent-mint text-ink-dark font-bold rounded-control px-4 py-2 text-body-lg hover:opacity-90 transition-opacity"
         >
           <Plus size={14} /> Add
         </button>
@@ -568,45 +550,45 @@ return (
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-[#D3F5E4] rounded-[21px] p-[18px]">
-          <div className="text-[10px] font-bold text-[#1a1a1a]/60 tracking-widest uppercase mb-2">Total Owed To Me</div>
-          <div className="text-2xl font-bold text-[#1a1a1a] tracking-tight">{formatCurrencyShort(totalOwedToMe)}</div>
+        <div className="bg-accent-mint rounded-card p-card">
+          <div className="text-label font-bold text-ink-dark/60 tracking-widest uppercase mb-2">Total Owed To Me</div>
+          <div className="text-headline font-bold text-ink-dark tracking-tight">{formatCurrencyShort(totalOwedToMe)}</div>
         </div>
-        <div className="bg-[#B2A8D6] rounded-[21px] p-[18px]">
-          <div className="text-[10px] font-bold text-[#1a1a1a]/60 tracking-widest uppercase mb-2">Total I Owe</div>
-          <div className="text-2xl font-bold text-[#1a1a1a] tracking-tight">{formatCurrencyShort(totalIOwe)}</div>
+        <div className="bg-accent-purple rounded-card p-card">
+          <div className="text-label font-bold text-ink-dark/60 tracking-widest uppercase mb-2">Total I Owe</div>
+          <div className="text-headline font-bold text-ink-dark tracking-tight">{formatCurrencyShort(totalIOwe)}</div>
         </div>
       </div>
 
       {/* Owed to Me */}
-      <div className="bg-[#232323] rounded-[21px] overflow-hidden">
-        <div className="px-5 py-3 border-b border-[#333333]">
-          <span className="text-[11px] font-semibold text-[#8B8B8B] tracking-widest uppercase">Owed To Me</span>
+      <div className="bg-surface rounded-card overflow-hidden">
+        <div className="px-5 py-3 border-b border-line">
+          <span className="text-meta font-semibold text-muted tracking-widest uppercase">Owed To Me</span>
         </div>
         {owedToMe.map((d, i) => (
           <div key={d.id}>
             {renderDebtRow(d, false)}
-            {i < owedToMe.length - 1 && <div className="border-t border-[#333333] mx-4" />}
+            {i < owedToMe.length - 1 && <div className="border-t border-line mx-4" />}
           </div>
         ))}
         {owedToMe.length === 0 && (
-          <div className="px-5 py-6 text-center text-sm text-[#8B8B8B]">No debts owed to you</div>
+          <div className="px-5 py-6 text-center text-body-lg text-muted">No debts owed to you</div>
         )}
       </div>
 
       {/* I Owe */}
-      <div className="bg-[#232323] rounded-[21px] overflow-hidden">
-        <div className="px-5 py-3 border-b border-[#333333]">
-          <span className="text-[11px] font-semibold text-[#8B8B8B] tracking-widest uppercase">I Owe</span>
+      <div className="bg-surface rounded-card overflow-hidden">
+        <div className="px-5 py-3 border-b border-line">
+          <span className="text-meta font-semibold text-muted tracking-widest uppercase">I Owe</span>
         </div>
         {iOwe.map((d, i) => (
           <div key={d.id}>
             {renderDebtRow(d, false)}
-            {i < iOwe.length - 1 && <div className="border-t border-[#333333] mx-4" />}
+            {i < iOwe.length - 1 && <div className="border-t border-line mx-4" />}
           </div>
         ))}
         {iOwe.length === 0 && (
-          <div className="px-5 py-6 text-center text-sm text-[#8B8B8B]">No debts you owe</div>
+          <div className="px-5 py-6 text-center text-body-lg text-muted">No debts you owe</div>
         )}
       </div>
 
@@ -614,13 +596,13 @@ return (
       {settled.length > 0 && (
         <div>
           <div className="px-1 py-2 mb-1">
-            <span className="text-[11px] font-semibold text-[#8B8B8B] tracking-widest uppercase">Settled</span>
+            <span className="text-meta font-semibold text-muted tracking-widest uppercase">Settled</span>
           </div>
           <div className="flex flex-col">
             {settled.map((d, i) => (
               <div key={d.id}>
                 {renderDebtRow(d, true)}
-                {i < settled.length - 1 && <div className="border-t border-[#333333] mx-4" />}
+                {i < settled.length - 1 && <div className="border-t border-line mx-4" />}
               </div>
             ))}
           </div>
@@ -632,10 +614,10 @@ return (
         <div className="flex flex-col justify-between h-[420px] -mt-1.5 relative"> {/* Fixed height wrapper */}
           {debtFormFields}
           <div className="flex gap-3 mt-auto"> {/* mt-auto locks buttons to bottom */}
-            <button onClick={handleSave} disabled={saving} className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
+            <button onClick={handleSave} disabled={saving} className={`flex-1 bg-accent-mint text-ink-dark ${btnBase} px-4 disabled:opacity-50`}>
               {saving ? 'Saving...' : 'Save'}
             </button>
-            <button onClick={() => { setAddModalOpen(false); resetForm(); }} className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}>
+            <button onClick={() => { setAddModalOpen(false); resetForm(); }} className={`px-4 border border-line text-muted ${btnBase} hover:border-neutral-strong`}>
               Cancel
             </button>
           </div>
@@ -647,13 +629,13 @@ return (
         <div className="flex flex-col justify-between h-[420px] -mt-1.5 relative"> {/* Fixed height wrapper */}
           {debtFormFields}
           <div className="flex gap-3 mt-auto"> {/* mt-auto locks buttons to bottom */}
-            <button onClick={handleUpdate} disabled={saving} className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}>
+            <button onClick={handleUpdate} disabled={saving} className={`flex-1 bg-accent-mint text-ink-dark ${btnBase} px-4 disabled:opacity-50`}>
               {saving ? 'Saving...' : 'Save'}
             </button>
-            <button onClick={handleDeleteDebt} disabled={saving} className={`px-4 border border-[#555555] text-[#FFFFFF] ${btnBase} hover:bg-[#333333] disabled:opacity-50`}>
+            <button onClick={handleDeleteDebt} disabled={saving} className={`px-4 border border-neutral-strong text-ink ${btnBase} hover:bg-line disabled:opacity-50`}>
               Delete
             </button>
-            <button onClick={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}>
+            <button onClick={() => { setEditModalOpen(false); setEditingDebt(null); resetForm(); }} className={`px-4 border border-line text-muted ${btnBase} hover:border-neutral-strong`}>
               Cancel
             </button>
           </div>

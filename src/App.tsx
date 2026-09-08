@@ -1,5 +1,4 @@
 import { useState, useReducer, createContext, useContext, useCallback, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import type { Transaction, RecurringPayment, Debt, Category, Context, Tab, BudgetCategory } from './types';
 import { seedRecurring, seedCategories, seedContexts } from './data/mockData';
 import Dashboard from './components/dashboard/Dashboard';
@@ -7,14 +6,8 @@ import Transactions from './components/transactions/Transactions';
 import Reports from './components/reports/Reports';
 import Debts from './components/debts/Debts';
 import FloatingChatBar from './components/shared/FloatingChatBar';
+import { supabase } from './lib/supabase';
 import { LayoutDashboard, ArrowLeftRight, BarChart3, Users } from 'lucide-react';
-import { formatCurrencyShort } from './lib/utils';
-
-// ── Supabase client ────────────────────────────────────────────────────────────
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-);
 
 // ── Storage key — bumped to v2 to avoid stale mock data in localStorage ────────
 const STORAGE_KEY = 'finance-app-state-v2';
@@ -136,57 +129,19 @@ function mapRecurringRow(r: any): RecurringPayment {
     user_id: r.user_id ? String(r.user_id) : '',
     created_at: r.created_at || new Date().toISOString(),
     name: String(r.name),
-    amount: Number(r.amount), // Force convert string Numeric into a real JS Number
+    amount: Number(r.amount),
     category_id: String(r.category_id || ''),
     context_id: String(r.context_id || ''),
     start_date: String(r.start_date || ''),
-    interval_type: String(r.interval_type || 'monthly'),
+    interval_type: (
+      ['daily', 'weekly', 'biweekly', 'monthly', 'yearly', 'custom'].includes(String(r.interval_type))
+        ? String(r.interval_type)
+        : 'monthly'
+    ) as RecurringPayment['interval_type'],
     interval_days: r.interval_days ? Number(r.interval_days) : undefined,
     duration_repeats: r.duration_repeats ? Number(r.duration_repeats) : undefined,
     next_due_date: String(r.next_due_date || r.start_date || ''),
     is_active: Boolean(r.is_active)
-  };
-}
-
-function mapTransactionToDebt(row: any): Debt {
-  const cat = seedCategories.find(c => c.name === row.category);
-  const ctx = seedContexts.find(c => c.name === row.context);
-  
-  const desc = (row.description || '').toLowerCase();
-  
-  // 1. Determine direction based on common description keywords
-  let direction: 'owed_to_me' | 'i_owe' = 'owed_to_me';
-  if (
-    desc.includes('borrow') || 
-    desc.includes('borrowed') || 
-    desc.includes('i owe') || 
-    desc.includes('repay') || 
-    desc.includes('pay back')
-  ) {
-    direction = 'i_owe';
-  } else if (
-    desc.includes('lent') || 
-    desc.includes('lend') || 
-    desc.includes('owe me')
-  ) {
-    direction = 'owed_to_me';
-  }
-
-  // 2. Check if the debt has been settled (e.g. negative amount or "paid back" in description)
-  const is_settled = row.amount < 0 || desc.includes('paid back') || desc.includes('settled') || desc.includes('repaid');
-
-  return {
-    id: row.id,
-    user_id: 'user-001',
-    created_at: row.created_at,
-    person_name: row.debt_partner,
-    amount: Math.abs(row.amount), // Debt values are typically stored as positive numbers
-    direction,
-    description: row.description,
-    category_id: cat?.id ?? 'cat-exp-12', // Default to Gifts category
-    context_id: ctx?.id ?? 'ctx-1',
-    is_settled,
-    settled_at: is_settled ? row.created_at : undefined,
   };
 }
 
@@ -289,10 +244,8 @@ const navItems: { tab: Tab; label: string; icon: React.ReactNode }[] = [
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, loadState());
 
-const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'reports' | 'debts'>('dashboard');
-  
-  // Clean, plain JS calculation (Requires no imports and cannot throw ReferenceErrors!)
-  const tabs = ['dashboard', 'transactions', 'reports', 'debts'];
+  const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const tabs: Tab[] = ['dashboard', 'transactions', 'reports', 'debts'];
   const activeIndex = tabs.indexOf(activeTab);
   
   const [refreshKey, setRefreshKey] = useState(0);
@@ -303,14 +256,12 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     saveState(state);
   }, [state]);
 
-// ── Keyboard Detection on Mobile ──────────────────────────────────────────────
+  // Hide the bottom nav while the mobile keyboard is open.
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   useEffect(() => {
     const handleResize = () => {
       if (window.visualViewport) {
-        // If the visual viewport height shrinks significantly below the screen height,
-        // it means the virtual keyboard is open [1.3.1].
         setIsKeyboardOpen(window.visualViewport.height < window.innerHeight * 0.85);
       }
     };
@@ -319,11 +270,9 @@ const [activeTab, setActiveTab] = useState<'dashboard' | 'transactions' | 'repor
     return () => window.visualViewport?.removeEventListener('resize', handleResize);
   }, []);
   
-// ── Unified Database Load ────────────────────────────────────────────────────
-// Recurring charges are intentionally NOT auto-created here.
-// Missed/due recurring payments are reviewed and confirmed from Transactions instead.
-useEffect(() => {
-  const loadData = async () => {
+  // Load persisted transactions and subscriptions. Recurring charges are confirmed manually.
+  useEffect(() => {
+    const loadData = async () => {
     try {
       const [txResult, recResult] = await Promise.all([
         supabase
@@ -351,35 +300,22 @@ useEffect(() => {
     }
   };
 
-  loadData();
-}, [refreshKey]);
+    loadData();
+  }, [refreshKey]);
 
-  const renderTab = useCallback(() => {
-    switch (activeTab) {
-      case 'dashboard':    return <Dashboard />;
-      case 'transactions': return <Transactions />;
-      case 'reports':      return <Reports />;
-      case 'debts':        return <Debts />;
-      default:             return <Dashboard />;
-    }
-  }, [activeTab]);
 
   return (
     <RefreshContext.Provider value={{ refreshKey, triggerRefresh }}>
       <AppContext.Provider value={{ state, dispatch }}>
-        <div className="min-h-screen bg-[#181818] text-[#FFFFFF] font-sans antialiased">
-{/* Desktop nav (Header slides smoothly on tap with no letter spacing) */}
-<nav className="hidden md:flex items-center justify-between px-8 py-4 sticky top-0 z-40 bg-[#181818]/90 backdrop-blur-md border-b border-[#333333]">
-            <div className="text-sm font-semibold tracking-tight text-[#FFFFFF]">Finance</div>
+        <div className="min-h-screen bg-canvas text-ink font-sans antialiased">
+          <nav className="sticky top-0 z-40 hidden items-center justify-between border-b border-line bg-canvas/90 px-8 py-4 backdrop-blur-md md:flex">
+            <div className="text-body-lg font-semibold tracking-tight text-ink">Finance</div>
             
             <div className="relative flex items-center gap-1">
-              {/* Added shrink-0 and changed left-1 to left-0 */}
               <div 
-                className="absolute top-1.5 bottom-1.5 left-0 w-32 shrink-0 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0" 
+                className="absolute top-1.5 bottom-1.5 left-0 w-32 shrink-0 bg-accent-purple rounded-xl transition-all duration-300 ease-out z-0" 
                 style={{
-                  // Move by one full button width (100%) + the Tailwind gap-1 (0.25rem)
-                  // per tab. Keeping both pieces relative prevents drift when the browser
-                  // uses non-default font sizing or zoom.
+                  // Button width + gap, expressed relatively so the pill stays aligned at any zoom.
                   transform: `translateX(calc(${activeIndex * 100}% + ${activeIndex * 0.25}rem))`,
                 }}
               />
@@ -388,11 +324,10 @@ useEffect(() => {
                 <button
                   key={item.tab}
                   onClick={() => setActiveTab(item.tab)}
-                  // Added shrink-0 to prevent browser layout shrinking on desktop
-                  className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
+                  className={`relative z-10 flex items-center justify-center gap-2 w-32 shrink-0 py-2 text-small font-semibold rounded-control transition-colors duration-300 ${
                     activeTab === item.tab
-                      ? 'text-[#000000]'
-                      : 'text-[#8B8B8B] hover:text-[#FFFFFF]'
+                      ? 'text-black'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {item.icon}
@@ -402,15 +337,12 @@ useEffect(() => {
             </div>
           </nav>
 
-{/* Mobile bottom nav (100% mathematically aligned on iPhones) */}
-          {/* Mobile bottom nav (Perfect iOS Safe-Area alignment) */}
-          <nav className={`md:hidden fixed bottom-[-1px] left-0 right-0 z-40 grid grid-cols-4 bg-[#181818]/95 backdrop-blur-md border-t border-[#333333] pt-3 pb-5 px-0 ${ // Changed py-3 to pt-3 pb-5
+          <nav className={`md:hidden fixed bottom-[-1px] left-0 right-0 z-40 grid grid-cols-4 bg-canvas/95 backdrop-blur-md border-t border-line pt-3 pb-5 px-0${
             isKeyboardOpen ? 'hidden' : 'grid'
           }`}>
             
-            {/* Smooth Sliding Pill Background (Set to w-1/4 with scale-90 to create automatic margins) */}
-            <div 
-              className="absolute top-1 bottom-1 left-0 w-1/4 bg-[#B2A8D6] rounded-xl transition-all duration-300 ease-out z-0 scale-[0.88]" // Removed left-2 and added scale-[0.88]
+            <div
+              className="absolute bottom-1 left-0 top-1 z-0 w-1/4 scale-[0.88] rounded-control bg-accent-purple transition-all duration-300 ease-out"
               style={{
                 transform: `translateX(${activeIndex * 100}%)`,
               }}
@@ -422,17 +354,16 @@ useEffect(() => {
                 onClick={() => setActiveTab(item.tab)}
                 className={`relative z-10 flex flex-col items-center gap-1 pt-[6px] pb-[2px] rounded-xl transition-colors duration-300 ${
                   activeTab === item.tab
-                    ? 'text-[#000000]'
-                    : 'text-[#8B8B8B]'
+                    ? 'text-black'
+                    : 'text-muted'
                 }`}
               >
                 {item.icon}
-                <span className="text-[9px] font-medium">{item.label}</span>
+                <span className="text-tiny font-medium">{item.label}</span>
               </button>
             ))}
           </nav>
           
-          {/* Main layout container (Preserves tab selections, AI caches, and scroll states across tab switches) */}
           <main className="px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-8 max-w-6xl mx-auto">
             <div className={activeTab === 'dashboard' ? 'block' : 'hidden'}><Dashboard /></div>
             <div className={activeTab === 'transactions' ? 'block' : 'hidden'}><Transactions /></div>

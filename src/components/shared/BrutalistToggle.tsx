@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-
 interface BrutalistToggleProps {
   label: string;
   checked: boolean;
@@ -16,43 +14,34 @@ export default function BrutalistToggle({
   options = ['OFF', 'ON'],
 }: BrutalistToggleProps) {
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
-      <label className="text-xs font-semibold text-[#666666] tracking-wider uppercase">
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label className="text-label font-semibold uppercase tracking-label-tight text-subtle">
         {label}
       </label>
       
-      {/* Container must have relative and overflow-hidden to clip the background pill */}
-      <div className="relative flex bg-[#1A1A1A] rounded-2xl p-1 border border-[#333333] overflow-hidden">
-        
-        {/* Smooth Sliding Pill Background (Slides by 100% and morphs colors dynamically!) */}
+      <div className="relative flex overflow-hidden rounded-control border border-line bg-surface-input p-1">
         <div 
-          className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl transition-all duration-300 ease-out z-0 ${
-            checked ? 'bg-[#D3F5E4]' : 'bg-[#978DAC]'
+          className={`absolute bottom-1 left-1 top-1 z-0 w-[calc(50%-4px)] rounded-mini transition-all duration-300 ease-out ${
+            checked ? 'bg-accent-mint' : 'bg-accent-purple-deep'
           }`}
           style={{
             transform: `translateX(${checked ? '100%' : '0%'})`,
           }}
         />
-
-        {/* Option 1 Button (Left) */}
         <button
           type="button"
           onClick={() => onChange(false)}
-          // Added relative z-10 so it sits above the sliding pill, and transitions text color
-          className={`relative z-10 flex-1 px-4 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
-            !checked ? 'text-[#000000]' : 'text-[#666666] hover:text-[#FFFFFF]'
+          className={`relative z-10 flex-1 rounded-mini px-3 py-2 text-small font-semibold transition-colors duration-300 ${
+            !checked ? 'text-black' : 'text-subtle hover:text-ink'
           }`}
         >
           {options[0]}
         </button>
-
-        {/* Option 2 Button (Right) */}
         <button
           type="button"
           onClick={() => onChange(true)}
-          // Added relative z-10 so it sits above the sliding pill, and transitions text color
-          className={`relative z-10 flex-1 px-4 py-2 text-xs font-semibold rounded-xl transition-colors duration-300 ${
-            checked ? 'text-[#000000]' : 'text-[#666666] hover:text-[#FFFFFF]'
+          className={`relative z-10 flex-1 rounded-mini px-3 py-2 text-small font-semibold transition-colors duration-300 ${
+            checked ? 'text-black' : 'text-subtle hover:text-ink'
           }`}
         >
           {options[1]}

@@ -5,12 +5,7 @@ import { formatCurrencyShort, getTodayStr, formatDate, addDays, advanceRecurring
 import { getIcon } from '../../lib/icons';
 import TransactionModal from './TransactionModal';
 import { Plus, RefreshCw, Clock, ChevronDown, Check as CheckIcon } from 'lucide-react';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-);
+import { supabase } from '../../lib/supabase';
 
 export default function Transactions() {
   const { state } = useAppState();
@@ -37,7 +32,6 @@ export default function Transactions() {
   }, []);
 
     const today = getTodayStr();
-  // Translates database interval keys into beautiful, natural-reading English
   const formatIntervalText = (intervalType: string, intervalDays?: number) => {
     if (intervalType === 'daily') return 'repeat every day';
     if (intervalType === 'weekly') return 'repeat every week';
@@ -83,7 +77,7 @@ export default function Transactions() {
     if (selectedCategories.size > 0) list = list.filter((t) => selectedCategories.has(t.category_id));
     
     return list.sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
-  }, [state.transactions, filterType, selectedCategories, today]); // Added 'today' to the dependency array
+  }, [state.transactions, filterType, selectedCategories, today]);
 
   const groupedByDay = useMemo(() => {
     const groups: Record<string, Transaction[]> = {};
@@ -161,7 +155,6 @@ export default function Transactions() {
   const upcomingRecurring = state.recurringPayments.filter(
     (r) => r.is_active && r.next_due_date > today && r.next_due_date <= upcoming14
   );
-  // Also include scheduled transactions (date > today, within 14 days), sorted nearest first
   const upcomingTxs = state.transactions
     .filter((t) => t.type === 'expense' && t.date > today && t.date <= upcoming14)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -183,10 +176,15 @@ export default function Transactions() {
       context_id: t.context_id,
       next_due_date: t.date,
       is_active: true,
-      is_one_time: true, // Flag to distinguish them
+      kind: 'one_time' as const,
     }));
 
-    return [...upcomingRecurring, ...mappedTxs].sort((a, b) => 
+    const mappedRecurring = upcomingRecurring.map(payment => ({
+      ...payment,
+      kind: 'recurring' as const,
+    }));
+
+    return [...mappedRecurring, ...mappedTxs].sort((a, b) =>
       a.next_due_date.localeCompare(b.next_due_date)
     );
   }, [upcomingRecurring, upcomingTxs]);
@@ -194,23 +192,20 @@ export default function Transactions() {
   const filterTypes = ['All', 'Income', 'Expense'] as const;
 
 return (
-    // Standardized to max-w-6xl, removed pt-5 to prevent double-padding
     <div className="flex flex-col gap-4 pb-12 pt-1 md:pb-12 md:max-w-6xl md:mx-auto md:w-full">
       {/* Header */}
-      <h1 className="pb-1 text-[26px] font-bold tracking-tight text-[#FFFFFF] leading-tight">
+      <h1 className="pb-1 text-page-title font-bold tracking-tight text-ink leading-tight">
         Transactions
       </h1>
-
-      {/* Filter row (Removed px-[18px] so it aligns perfectly with the card edges) */}
-      <div className="mt-5 flex items-center gap-[10.5px]">
+      <div className="mt-4 flex min-w-0 items-center gap-2.5">
         {/* Type tabs — with smooth sliding background pill */}
         <div
           role="tablist"
-          className="relative flex h-[37px] flex-1 items-center gap-0 rounded-[15px] border border-[#333333] bg-[#1e1e1e] p-[4.5px] overflow-hidden select-none"
+          className="relative flex h-9 min-w-0 flex-1 items-center gap-0 rounded-control border border-line bg-surface-filter p-1 overflow-hidden select-none"
         >
           {/* Sliding Highlight Indicator (Width is exactly 1/3 of the container) */}
           <div 
-            className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-[#e4c334] rounded-[11px] transition-all duration-300 ease-out z-0"
+            className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-accent-yellow rounded-mini transition-all duration-300 ease-out z-0"
             style={{
               transform: `translateX(${
                 filterType === 'All' ? '0%' : filterType === 'Income' ? '100%' : '200%'
@@ -223,8 +218,8 @@ return (
               key={type}
               onClick={() => setFilterType(type)}
               // Sits above the sliding background pill, transitions text color
-              className={`relative z-10 flex-1 text-xs font-semibold h-full rounded-[11px] transition-colors duration-300 ${
-                filterType === type ? 'text-black font-bold' : 'text-gray-400 hover:text-white'
+              className={`relative z-10 flex-1 text-small font-semibold h-full rounded-mini transition-colors duration-300 ${
+                filterType === type ? 'text-black font-bold' : 'text-neutral-ui hover:text-ink'
               }`}
             >
               {type}
@@ -235,10 +230,10 @@ return (
         <div className="relative" ref={catDropdownRef}>
           <button
             onClick={() => setCatDropdownOpen(o => !o)}
-            className={`h-[37px] rounded-[15px] border bg-[#1e1e1e] px-[13px] text-[12.2px] font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+            className={`h-9 rounded-control border bg-surface-filter px-3 text-small font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
               selectedCategories.size > 0
-                ? 'border-[#E4C334] text-[#E4C334]'
-                : 'border-[#333333] text-[#8B8B8B] hover:text-[#FFFFFF]'
+                ? 'border-accent-yellow text-accent-yellow'
+                : 'border-line text-muted hover:text-ink'
             }`}
           >
             {selectedCategories.size === 0
@@ -247,12 +242,12 @@ return (
             <ChevronDown size={12} className={`transition-transform ${catDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
           {catDropdownOpen && (
-            <div className="absolute right-0 top-full mt-2 z-50 w-52 rounded-[15px] border border-[#333333] bg-[#1e1e1e] py-1.5 shadow-xl overflow-hidden">
+            <div className="absolute right-0 top-full mt-2 z-50 w-52 rounded-control border border-line bg-surface-filter py-1.5 shadow-xl overflow-hidden">
               {/* Clear all */}
               {selectedCategories.size > 0 && (
                 <button
                   onClick={() => setSelectedCategories(new Set())}
-                  className="w-full px-4 py-2 text-left text-[11px] text-[#FF613D] hover:bg-[#2a2a2a] transition-colors"
+                  className="w-full px-4 py-2 text-left text-meta text-accent-red hover:bg-surface-hover transition-colors"
                 >
                   Clear all
                 </button>
@@ -270,10 +265,10 @@ return (
                         return next;
                       });
                     }}
-                    className="flex w-full items-center justify-between px-4 py-[9px] text-left hover:bg-[#2a2a2a] transition-colors"
+                    className="flex w-full items-center justify-between px-4 py-[9px] text-left hover:bg-surface-hover transition-colors"
                   >
-                    <span className="text-[12.5px] text-[#FFFFFF] truncate">{cat.name}</span>
-                    {checked && <CheckIcon size={12} className="shrink-0 ml-2 text-[#E4C334]" />}
+                    <span className="text-body text-ink truncate">{cat.name}</span>
+                    {checked && <CheckIcon size={12} className="shrink-0 ml-2 text-accent-yellow" />}
                   </button>
                 );
               })}
@@ -284,20 +279,20 @@ return (
       {filterType !== 'Income' && (
 <div className="mt-3.5 flex flex-col md:grid md:grid-cols-2 gap-4">
   {/* Subscriptions — mint green */}
-    <div className="w-full rounded-[21px] bg-[#D3F5E4] p-[18px] pb-[16px]">
+    <div className="w-full rounded-card bg-accent-mint p-card pb-[16px]">
       <div className="flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between pb-[14px]">
           <div className="flex items-center gap-[7px]">
-            <RefreshCw size={14} className="text-[#1a1a1a]/70" />
-            <span className="text-[10.5px] font-semibold tracking-[1.05px] text-[#1a1a1a] uppercase">
+            <RefreshCw size={14} className="text-ink-dark/70" />
+            <span className="text-label font-semibold tracking-[1.05px] text-ink-dark uppercase">
               Subscriptions
             </span>
           </div>
           <button
             onClick={openAddRecurring}
             aria-label="Add subscription"
-            className="flex h-3.5 w-3.5 items-center justify-center text-[#1a1a1a]/70 hover:text-[#1a1a1a] transition-colors"
+            className="flex h-3.5 w-3.5 items-center justify-center text-ink-dark/70 hover:text-ink-dark transition-colors"
           >
             <Plus size={14} />
           </button>
@@ -312,13 +307,13 @@ return (
                     className="flex items-center justify-between py-[10px] text-left hover:opacity-70 transition-opacity"
                   >
                     <div className="min-w-0">
-                      <span className="text-sm font-semibold text-black block">{r.name}</span>
+                      <span className="text-body-lg font-semibold text-black block">{r.name}</span>
                       {/* Displays the formatted next billing date and the translated interval description */}
-                      <span className="text-[11px] text-black/70 mt-0.5 block">
+                      <span className="text-meta text-black/70 mt-0.5 block">
                         Next: {formatDate(r.next_due_date)} · {formatIntervalText(r.interval_type, r.interval_days)}
                       </span>
                     </div>
-                    <span className="text-sm font-bold text-black shrink-0">{formatCurrencyShort(r.amount)}</span>
+                    <span className="text-body-lg font-bold text-black shrink-0">{formatCurrencyShort(r.amount)}</span>
                   </button>
               {i < Math.min(activeRecurring.length, 5) - 1 && (
                 <div className="h-px w-full bg-black" />
@@ -329,15 +324,15 @@ return (
 
         {overdueRecurring.length > 0 && (
           <div className="mt-3 border-t border-black pt-3">
-            <div className="text-[10px] font-bold tracking-[1px] text-black uppercase mb-2">
+            <div className="text-label font-bold tracking-[1px] text-black uppercase mb-2">
               Missed recurring · review before logging
             </div>
             <div className="flex flex-col gap-2">
               {overdueRecurring.slice(0, 3).map(r => (
                 <div key={`overdue-${r.id}`} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-black truncate">{r.name}</div>
-                    <div className="text-[10px] text-black/65">
+                    <div className="text-small font-semibold text-black truncate">{r.name}</div>
+                    <div className="text-label text-black/65">
                       Due {formatDate(r.next_due_date)} · {formatCurrencyShort(r.amount)}
                     </div>
                   </div>
@@ -345,7 +340,7 @@ return (
                     type="button"
                     onClick={() => handleLogRecurring(r)}
                     disabled={loggingRecurringId !== null}
-                    className="shrink-0 rounded-lg bg-black px-3 py-1.5 text-[10px] font-bold uppercase text-white disabled:opacity-40"
+                    className="shrink-0 rounded-lg bg-black px-3 py-1.5 text-label font-bold uppercase text-white disabled:opacity-40"
                   >
                     {loggingRecurringId === r.id ? 'Logging...' : 'Log'}
                   </button>
@@ -354,13 +349,11 @@ return (
             </div>
           </div>
         )}
-
-        {/* Footer (Merged Divider into a Border for Perfect Spacing) */}
         <div className="mt-[2px] border-t border-black pt-[12px] flex items-center justify-between">
-          <span className="text-[10.5px] font-bold tracking-[1px] text-black uppercase">
+          <span className="text-label font-bold tracking-[1px] text-black uppercase">
             {activeRecurring.length} Total
           </span>
-          <span className="text-[12.2px] font-normal text-black">
+          <span className="text-small font-normal text-black">
             {formatCurrencyShort(monthlyTotal)}/Mo
           </span>
         </div>
@@ -368,12 +361,12 @@ return (
     </div>
 
 {/* Upcoming — red-orange */}
-        <div className="w-full rounded-[21px] bg-[#FF613D] p-[18px] pb-[16px]">
+        <div className="w-full rounded-card bg-accent-red p-card pb-[16px]">
           {/* Header */}
           <div className="flex items-center justify-between mb-[14px]">
             <div className="flex items-center gap-[7px]">
               <Clock size={14} className="text-black" />
-              <span className="text-[10.5px] font-semibold tracking-[1.05px] text-black uppercase">
+              <span className="text-label font-semibold tracking-[1.05px] text-black uppercase">
                 Upcoming
               </span>
             </div>
@@ -395,12 +388,11 @@ return (
               return (
                 <div key={r.id} className="flex flex-col">
                   {/* Symmetrical divider separator */}
-                  {i > 0 && <div className="h-px w-full bg-[#000]" />}
+                  {i > 0 && <div className="h-px w-full bg-black" />}
                   
                   <button
                     onClick={() => {
-                      if (r.is_one_time) {
-                        // Safely open standard transaction modal
+                      if (r.kind === 'one_time') {
                         openEditTransaction({
                           id: r.id,
                           user_id: r.user_id,
@@ -413,19 +405,18 @@ return (
                           context_id: r.context_id,
                         } as any);
                       } else {
-                        // Safely open subscription editor modal
                         openEditRecurring(r);
                       }
                     }}
                     className="flex w-full items-center justify-between py-[10px] text-left hover:opacity-80 transition-opacity"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-black">{r.name}</div>
-                      <div className="text-[11px] font-normal tracking-[0.55px] text-black/70 mt-[1px]">
+                      <div className="text-body-lg font-medium text-black">{r.name}</div>
+                      <div className="text-meta font-normal tracking-[0.55px] text-black/70 mt-[1px]">
                         {formatDate(r.next_due_date)} · {daysLeft <= 0 ? 'Today' : `${daysLeft}d`}
                       </div>
                     </div>
-                    <span className="text-[15.8px] font-bold text-black">
+                    <span className="text-value font-bold text-black">
                       {formatCurrencyShort(r.amount)}
                     </span>
                   </button>
@@ -433,16 +424,14 @@ return (
               );
             })}
             {combinedUpcoming.length === 0 && (
-              <div className="text-sm text-black/70 py-[10px]">No upcoming payments</div>
+              <div className="text-body-lg text-black/70 py-[10px]">No upcoming payments</div>
             )}
           </div>
-
-          {/* Footer (Merged Divider into a Border for Perfect Spacing) */}
           <div className="mt-[2px] border-t border-black pt-[12px] flex items-center justify-between">
-            <span className="text-[10.5px] font-bold tracking-[1px] text-black uppercase">
+            <span className="text-label font-bold tracking-[1px] text-black uppercase">
               {upcomingRecurring.length + upcomingTxs.length} Total
             </span>
-            <span className="text-[12.2px] font-normal text-black">
+            <span className="text-small font-normal text-black">
               {formatCurrencyShort(upcomingTotal)} to be paid in the next 14 days
             </span>
           </div>
@@ -472,24 +461,24 @@ return (
             }
 
             return (
-              <div key={date} className="w-full overflow-hidden rounded-[21px] bg-[#222222]">
-                <section className="px-[17.5px] py-[17.5px]">
+              <div key={date} className="w-full overflow-hidden rounded-card bg-surface">
+                <section className="px-card py-card">
                   {/* Group header */}
                   <div className="mb-[17.5px] flex items-center justify-between gap-4">
-                    <h2 className="text-[10.5px] font-normal leading-[14px] tracking-[1.05px] text-[#8B8B8B]">
+                    <h2 className="text-label font-normal leading-[14px] tracking-[1.05px] text-muted">
                       {headerLabel}
                     </h2>
                     <div className="flex items-center gap-[3px]">
                       {dayIncome > 0 && (
-                        <span className="text-[10.5px] font-normal leading-[14px] tracking-[1.05px] text-[#CFF4D2]">
+                        <span className="text-label font-normal leading-[14px] tracking-[1.05px] text-accent-mint-text">
                           {formatCurrencyShort(dayIncome)}
                         </span>
                       )}
                       {dayIncome > 0 && dayExpense > 0 && (
-                        <span className="text-[10.5px] text-[#8B8B8B]"> </span>
+                        <span className="text-label text-muted"> </span>
                       )}
                       {dayExpense > 0 && (
-                        <span className="text-[10.5px] font-normal leading-[14px] tracking-[1.05px] text-[#b0a3cb]">
+                        <span className="text-label font-normal leading-[14px] tracking-[1.05px] text-accent-purple-text">
                           {formatCurrencyShort(dayExpense)}
                         </span>
                       )}
@@ -503,23 +492,23 @@ return (
                         <div key={t.id}>
                           <button
                             onClick={() => openEditTransaction(t)}
-                            className="flex w-full items-start justify-between gap-4 py-[8.75px] text-left hover:opacity-80 transition-opacity"
+                            className="flex w-full items-start justify-between gap-4 py-[9px] text-left hover:opacity-80 transition-opacity"
                           >
-                            <div className="flex min-w-0 flex-1 items-start gap-[10.5px]">
-                              <div className="flex h-[38.5px] w-[38.5px] shrink-0 items-center justify-center rounded-xl bg-[#2e2e2e]">
-                                <Icon size={16} className="text-[#8B8B8B]" />
+                            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                              <div className="flex h-[38.5px] w-[38.5px] shrink-0 items-center justify-center rounded-xl bg-surface-soft">
+                                <Icon size={16} className="text-muted" />
                               </div>
-                              <div className="min-w-0 pt-[0.1px]">
-                                <p className="truncate text-[15px] font-medium leading-[22.5px] text-white">
+                              <div className="min-w-0 pt-0">
+                                <p className="truncate text-value font-medium leading-[22.5px] text-white">
                                   {t.description}
                                 </p>
-                                <p className="text-[10.5px] font-normal leading-[14px] text-[#8B8B8B]">
+                                <p className="text-label font-normal leading-[14px] text-muted">
                                   {getCategoryName(t.category_id)} · {getContextName(t.context_id)}
                                 </p>
                               </div>
                             </div>
-                            <span className={`shrink-0 pt-[8.8px] text-right text-sm font-medium leading-[21px] ${
-                              t.type === 'income' ? 'text-[#CFF4D2]' : 'text-[#b0a3cb]'
+                            <span className={`shrink-0 pt-2 text-right text-body-lg font-medium leading-[21px] ${
+                              t.type === 'income' ? 'text-accent-mint-text' : 'text-accent-purple-text'
                             }`}>
                               {formatCurrencyShort(t.amount)}
                             </span>
@@ -536,7 +525,7 @@ return (
             );
           })}
         {sortedDays.length === 0 && (
-          <div className="rounded-[21px] bg-[#222222] px-[17.5px] py-12 text-center text-sm text-[#8B8B8B]">
+          <div className="rounded-card bg-surface px-card py-12 text-center text-body-lg text-muted">
             No transactions found
           </div>
         )}

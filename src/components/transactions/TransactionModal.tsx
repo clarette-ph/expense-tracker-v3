@@ -1,20 +1,13 @@
-import { useState, useMemo, useEffect } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { useState, useEffect } from 'react';
 import { Transaction, RecurringPayment } from '../../types';
 import { useAppState, useRefresh } from '../../App';
 import Modal from '../shared/Modal';
-import BrutalistInput from '../shared/BrutalistInput';
-import BrutalistSelect from '../shared/BrutalistSelect';
 import BrutalistToggle from '../shared/BrutalistToggle';
 import { getTodayStr, computeNextDueDate } from '../../lib/utils';
 import { getIcon } from '../../lib/icons';
 import { seedCategories, seedContexts } from '../../data/mockData';
-import { ChevronDown, Sparkles } from 'lucide-react';
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL as string,
-  import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-);
+import { supabase } from '../../lib/supabase';
+import { ChevronDown } from 'lucide-react';
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -38,8 +31,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [categoryId, setCategoryId] = useState('');
   const [catExpanded, setCatExpanded] = useState(false);
   const [intervalExpanded, setIntervalExpanded] = useState(false); // Controls standard interval selector
-
-  // Safe toggles to ensure only one dropdown is open at a time
   const toggleCat = () => {
     setCatExpanded(!catExpanded);
     setIntervalExpanded(false);
@@ -52,15 +43,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
   const [contextId, setContextId] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-
-  // Added customUnit state for the immersive days/weeks/months selector
   const [customUnit, setCustomUnit] = useState<'days' | 'weeks' | 'months'>('days');
-
-  // Declare once at the top level of the component (with null-safety guards)
-  const cleanId = transaction?.id?.startsWith('upcoming-') 
-    ? transaction.id.replace('upcoming-', '') 
-    : transaction?.id;
-
   const [recName, setRecName] = useState('');
   const [recAmount, setRecAmount] = useState('');
   const [recCategory, setRecCategory] = useState('');
@@ -89,8 +72,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
       setRecContext(recurring?.context_id ?? '');   // Default to "" (No selection)
       setStartDate(recurring?.start_date ?? today);
       setIntervalType(recurring?.interval_type ?? 'monthly');
-      
-      // Safe custom interval parsing
       const isCustom = recurring?.interval_type === 'custom';
       setCustomEnabled(isCustom);
       if (isCustom && recurring?.interval_days) {
@@ -113,22 +94,6 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, transaction, recurring, mode]);
-
-  const categoryOptions = useMemo(() => {
-    if (mode === 'transaction') {
-      if (type === 'income') return state.categories.filter(c => c.id.startsWith('cat-income')).map(c => ({ value: c.id, label: c.name }));
-      return state.categories.filter(c => c.id.startsWith('cat-exp')).map(c => ({ value: c.id, label: c.name }));
-    }
-    return state.categories.filter(c => c.id.startsWith('cat-exp')).map(c => ({ value: c.id, label: c.name }));
-  }, [state.categories, type, mode]);
-
-  const contextOptions = useMemo(() => state.contexts.map(c => ({ value: c.id, label: c.name })), [state.contexts]);
-
-  const intervalOptions = [
-    { value: 'weekly', label: 'Weekly' },
-    { value: 'biweekly', label: 'Bi-weekly' },
-    { value: 'monthly', label: 'Monthly' },
-  ];
 
   const reset = () => {
     setType('expense'); setDate(today); setAmount(''); setDescription('');
@@ -348,6 +313,13 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
 
 const handleDeleteTransaction = async () => {
     if (!transaction) return;
+
+    const transactionId = String(
+      transaction.id.startsWith('upcoming-')
+        ? transaction.id.replace('upcoming-', '')
+        : transaction.id
+    );
+
     setSaveError(null);
     setIsSaving(true);
 
@@ -359,22 +331,22 @@ const handleDeleteTransaction = async () => {
         const { error: err } = await supabase
           .from('recurring_payments')
           .delete()
-          .eq('id', cleanId);
+          .eq('id', transactionId);
         error = err;
         
         if (!error) {
-          dispatch({ type: 'DELETE_RECURRING', id: cleanId });
+          dispatch({ type: 'DELETE_RECURRING', id: transactionId });
         }
       } else {
         // Delete the transaction from the parsed_transactions table
         const { error: err } = await supabase
           .from('parsed_transactions')
           .delete()
-          .eq('id', cleanId);
+          .eq('id', transactionId);
         error = err;
 
         if (!error) {
-          dispatch({ type: 'DELETE_TRANSACTION', id: cleanId });
+          dispatch({ type: 'DELETE_TRANSACTION', id: transactionId });
         }
       }
 
@@ -429,11 +401,10 @@ const handleDeleteRecurring = async () => {
     }
   };
 
-  const btnBase = 'font-medium tracking-normal uppercase text-xs py-2 rounded-xl transition-all';
+  const btnBase = 'rounded-control py-2 text-small font-medium uppercase transition-all';
+  const labelBase = 'mb-1.5 block text-label font-semibold uppercase tracking-label-tight text-subtle';
 
-const labelBase = "text-xs font-semibold text-[#666666] tracking-wider uppercase block mb-1.5"; // Standardized labels
-
-  // Determine active Category and Context IDs dynamically based on whether you are editing a Transaction or a Recurring payment
+  // Category/context controls are shared between transaction and recurring modes.
   const activeCatId = mode === 'transaction' ? categoryId : recCategory;
   const activeCtxId = mode === 'transaction' ? contextId : recContext;
 
@@ -443,23 +414,17 @@ return (
       onClose={handleClose} 
       title={mode === 'transaction' ? (isEdit ? 'Edit Transaction' : 'Add Transaction') : (isEdit ? 'Edit Recurring' : 'Add Recurring')}
     >
-      {/* Dynamic heights locked to h-[420px] and h-[515px] to guarantee zero layout scrolling */}
-      <div className={`flex flex-col justify-start gap-3 -mt-1.5 relative ${
-        mode === 'transaction' ? 'h-[460px]' : 'h-[540px]'
+      <div className={`relative -mt-1 flex flex-col gap-3 ${
+        mode === 'transaction' ? 'md:min-h-[460px]' : 'md:min-h-[540px]'
       }`}>
-        
-        {/* A. Dynamic Header Toggle */}
         {mode === 'transaction' ? (
           <BrutalistToggle 
             label="Type" 
             checked={type === 'income'} 
             onChange={v => setType(v ? 'income' : 'expense')} 
             options={['EXPENSE', 'INCOME']} 
-            activeColors={['bg-[#978DAC]', 'bg-[#D3F5E4]']}
           />
         ) : null}
-
-        {/* B. SHARED COMPACT FORM FIELDS */}
         {/* Row 1: Description (Full Width) */}
         <div>
           <label className={labelBase}>{mode === 'transaction' ? 'Description' : 'Name'}</label>
@@ -468,12 +433,10 @@ return (
             value={mode === 'transaction' ? description : recName} 
             onChange={(e) => mode === 'transaction' ? setDescription(e.target.value) : setRecName(e.target.value)} 
             placeholder={mode === 'transaction' ? "What was this for?" : "Subscription Name"} 
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono" // Matches unselected bg and monospace
+            className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" 
           />
         </div>
-
-        {/* Row 2: Amount & Date Side-by-Side (Compact & Symmetric) */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div>
             <label className={labelBase}>Amount</label>
             <input 
@@ -481,7 +444,7 @@ return (
               value={mode === 'transaction' ? amount : recAmount} 
               onChange={(e) => mode === 'transaction' ? setAmount(e.target.value) : setRecAmount(e.target.value)} 
               placeholder="0" 
-              className="w-full bg-[#1A1A1A] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono" // Matches unselected bg and monospace
+              className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" 
             />
           </div>
           <div>
@@ -490,42 +453,35 @@ return (
               type="date" 
               value={mode === 'transaction' ? date : startDate} 
               onChange={(e) => mode === 'transaction' ? setDate(e.target.value) : setStartDate(e.target.value)} 
-              className="w-full bg-[#1A1A1A] border border-[#333333] text-[#FFFFFF] text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] font-mono" // Matches unselected bg and monospace
+              className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" 
             />
           </div>
         </div>
-
-      {/* C. Clean Absolute Category Dropdown (2-Column, auto-collapsing, click-outside close) */}
         <div className="relative">
           <label className={labelBase}>Category</label>
           <button
             type="button"
             onClick={toggleCat}
-            className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl flex items-center justify-between focus:outline-none"
+            className="flex w-full items-center justify-between rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink focus:outline-none"
           >
             <div className="flex items-center gap-2">
               {activeCatId ? (
                 (() => {
                   const activeCat = seedCategories.find(c => c.id === activeCatId);
                   const ActiveIcon = activeCat ? getIcon(activeCat.icon_name) : null;
-                  return ActiveIcon ? <ActiveIcon size={14} className="text-white" /> : null;
+                  return ActiveIcon ? <ActiveIcon size={14} className="text-ink" /> : null;
                 })()
               ) : null}
-              <span className={`font-mono tracking-wider uppercase ${activeCatId ? "text-white" : "text-gray-400 font-medium"}`}>
+              <span className={`font-mono tracking-wider uppercase ${activeCatId ? "text-ink" : "text-neutral-ui font-medium"}`}>
                 {activeCatId ? seedCategories.find(c => c.id === activeCatId)?.name : "Select Category..."}
               </span>
             </div>
-            <ChevronDown size={14} className={`text-gray-400 mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
+            <ChevronDown size={14} className={`text-neutral-ui mr-2 transition-transform duration-300 ${catExpanded ? 'rotate-180' : ''}`} />
           </button>
-
-          {/* Simple Dropdown list directly below the button */}
           {catExpanded && (
             <>
-              {/* Invisible backdrop - clicking outside closes the selector */}
               <div className="fixed inset-0 z-40" onClick={() => setCatExpanded(false)} />
-              
-              {/* Standardized dropdown menu floating above other selectors */}
-              <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl">
+              <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 p-1.5 bg-surface-input border border-line rounded-control shadow-2xl">
                 <div className="grid grid-cols-2 gap-1 max-h-[160px] overflow-y-auto scrollbar-none">
                   {seedCategories
                     .filter(c => type === 'income' ? c.id.startsWith('cat-income') : c.id.startsWith('cat-exp'))
@@ -542,17 +498,15 @@ return (
                             } else {
                               setRecCategory(cat.id);
                             }
-                            setCatExpanded(false); // Auto-collapse on selection!
+                            setCatExpanded(false);
                           }}
-                          // Added "group" class to support child hover styling
-                          className={`group flex items-center gap-1 px-3 py-1.5 text-left text-xs uppercase font-semibold rounded-lg transition-colors justify-start ${
+                          className={`group flex items-center gap-1 px-3 py-1.5 text-left text-small uppercase font-semibold rounded-mini transition-colors justify-start ${
                             isSelected 
-                              ? 'bg-[#978DAC] text-black font-bold' 
-                              : 'text-gray-400 hover:text-white hover:bg-white/5'
+                              ? 'bg-accent-purple-deep text-black font-bold' 
+                              : 'text-neutral-ui hover:text-ink hover:bg-white/5'
                           }`}
                         >
-                          {/* Added group-hover:text-white so icon changes to white with the text */}
-                          <Icon size={13} className={isSelected ? 'text-black' : 'text-gray-400 transition-colors group-hover:text-white'} />
+                          <Icon size={13} className={isSelected ? 'text-black' : 'text-neutral-ui transition-colors group-hover:text-ink'} />
                           <span className="truncate w-full">{cat.name}</span>
                         </button>
                       );
@@ -562,8 +516,6 @@ return (
             </>
           )}
         </div>
-
-        {/* D. Context Pills (Monospace, uppercase, locked border, hover light gray bg) */}
         <div>
           <label className={labelBase}>Context</label>
           <div className="flex flex-wrap gap-1">
@@ -574,11 +526,10 @@ return (
                   key={ctx.id}
                   type="button"
                   onClick={() => mode === 'transaction' ? setContextId(ctx.id) : setRecContext(ctx.id)}
-                  // Added uppercase and removed hover:border-gray-500 to lock the border color
-                  className={`px-3 py-1.5 rounded-xl text-xs uppercase border border-[#333333] transition-all ${
+                  className={`px-3 py-1.5 rounded-control text-small uppercase border border-line transition-all ${
                     isSelected 
-                      ? 'bg-[#D3DFD4] text-black border-[#D3DFD4] font-semibold' 
-                      : 'bg-[#1A1A1A] text-gray-400 hover:bg-white/5' // Border color stays #333333 on hover
+                      ? 'bg-accent-sage text-black border-accent-sage font-semibold' 
+                      : 'bg-surface-input text-neutral-ui hover:bg-white/5' 
                   }`}
                 >
                   {ctx.name}
@@ -587,8 +538,6 @@ return (
             })}
           </div>
         </div>
-
-        {/* E. Custom Interval & Select Block (Custom Brutalist Floating Dropdown) */}
         {mode === 'recurring' && (
           <div className="flex flex-col gap-3">
             <BrutalistToggle 
@@ -599,26 +548,25 @@ return (
                 setIntervalExpanded(false);
               }} 
               options={['STANDARD', 'CUSTOM']} 
-              activeColors={['bg-[#978DAC]', 'bg-[#D3F5E4]']}
             />
             {customEnabled ? (
-              // Immersive Custom Days/Weeks/Months Selector
-              <div className="grid grid-cols-3 gap-2">
-                <div className="col-span-1">
+              
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="sm:col-span-1">
                   <label className={labelBase}>Every</label>
                   <input 
                     type="number" 
                     value={customDays} 
                     onChange={(e) => setCustomDays(e.target.value)} 
                     placeholder="e.g. 5" 
-                    className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl focus:outline-none focus:border-[#978DAC] tracking-wider font-mono"
+                    className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono tracking-wider focus:border-accent-purple-deep focus:outline-none"
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className={labelBase}>Unit</label>
-                  <div className="flex bg-[#1A1A1A] rounded-2xl p-1 border border-[#333333] h-[32px] items-center relative overflow-hidden select-none">
+                  <div className="relative flex h-8 items-center overflow-hidden rounded-control border border-line bg-surface-input p-1 select-none">
                     <div 
-                      className="absolute top-1 bottom-1 left-1 w-[calc(33.33%-2px)] bg-[#D3F5E4] rounded-xl transition-all duration-300 ease-out z-0"
+                      className="absolute bottom-1 left-1 top-1 z-0 w-[calc(33.33%-2px)] rounded-mini bg-accent-mint transition-all duration-300 ease-out"
                       style={{
                         transform: `translateX(${customUnit === 'days' ? '0%' : customUnit === 'weeks' ? '100%' : '200%'})`,
                       }}
@@ -630,8 +578,8 @@ return (
                           key={unit}
                           type="button"
                           onClick={() => setCustomUnit(unit)}
-                          className={`relative z-10 flex-1 py-1 text-[9.5px] font-bold rounded-xl transition-colors duration-300 ${
-                            isSelected ? 'text-black' : 'text-[#666666] hover:text-[#FFFFFF]'
+                          className={`relative z-10 flex-1 rounded-mini py-1 text-tiny font-bold transition-colors duration-300 ${
+                            isSelected ? 'text-black' : 'text-subtle hover:text-ink'
                           }`}
                         >
                           {unit.toUpperCase()}
@@ -642,32 +590,31 @@ return (
                 </div>
               </div>
             ) : (
-              // ── Beautiful Custom Absolute Floating Interval Dropdown ──
               <div className="relative">
                 <label className={labelBase}>Interval</label>
                 <button
                   type="button"
                   onClick={toggleInterval}
-                  className="w-full bg-[#1A1A1A] border border-[#333333] text-white text-xs py-1.5 px-2.5 rounded-xl flex items-center justify-between focus:outline-none tracking-wider font-mono"
+                  className="flex w-full items-center justify-between rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono tracking-wider focus:outline-none"
                 >
                   <span>{intervalType.toUpperCase()}</span>
-                  <ChevronDown size={14} className={`text-gray-400 mr-1.5 transition-transform duration-300 ${intervalExpanded ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={14} className={`text-neutral-ui mr-1.5 transition-transform duration-300 ${intervalExpanded ? 'rotate-180' : ''}`} />
                 </button>
 
                 {intervalExpanded && (
-                  <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 bg-[#1A1A1A] border border-[#333333] rounded-xl shadow-2xl flex flex-col p-1">
+                  <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 bg-surface-input border border-line rounded-control shadow-2xl flex flex-col p-1">
                     {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((opt) => (
                       <button
                         key={opt}
                         type="button"
                         onClick={() => {
                           setIntervalType(opt);
-                          setIntervalExpanded(false); // Collapse on select
+                          setIntervalExpanded(false);
                         }}
-                        className={`w-full py-1.5 px-3 text-left text-xs font-semibold rounded-lg transition-colors ${
+                        className={`w-full py-1.5 px-3 text-left text-small font-semibold rounded-mini transition-colors ${
                           intervalType === opt 
-                            ? 'bg-[#978DAC] text-black font-bold' 
-                            : 'text-gray-400 hover:text-white hover:bg-white/5'
+                            ? 'bg-accent-purple-deep text-black font-bold' 
+                            : 'text-neutral-ui hover:text-ink hover:bg-white/5'
                         }`}
                       >
                         {opt.toUpperCase()}
@@ -679,15 +626,13 @@ return (
             )}
           </div>
         )}
-
-        {/* F. Action Buttons */}
-        {saveError && <p className="text-[11px] text-[#FF613D] font-bold mt-1">{saveError}</p>}
+        {saveError && <p className="text-meta text-accent-red font-bold mt-1">{saveError}</p>}
         
-        <div className="flex gap-2.5 mt-auto"> 
+        <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:gap-2.5"> 
           <button 
             onClick={mode === 'transaction' ? handleSaveTransaction : handleSaveRecurring} 
             disabled={isSaving} 
-            className={`flex-1 bg-[#D3F5E4] text-[#1a1a1a] ${btnBase} px-4 disabled:opacity-50`}
+            className={`flex-1 bg-accent-mint text-ink-dark ${btnBase} px-4 disabled:opacity-50`}
           >
             {isSaving ? 'Saving...' : 'Save'}
           </button>
@@ -695,12 +640,12 @@ return (
             <button 
               onClick={mode === 'transaction' ? handleDeleteTransaction : handleDeleteRecurring} 
               disabled={isSaving} 
-              className={`px-4 border border-[#555555] text-[#FFFFFF] ${btnBase} hover:bg-[#333333] disabled:opacity-50`}
+              className={`px-4 border border-neutral-strong text-ink ${btnBase} hover:bg-line disabled:opacity-50`}
             >
               Delete
             </button>
           )}
-          <button onClick={handleClose} className={`px-4 border border-[#333333] text-[#8B8B8B] ${btnBase} hover:border-[#555555]`}>
+          <button onClick={handleClose} className={`px-4 border border-line text-muted ${btnBase} hover:border-neutral-strong`}>
             Cancel
           </button>
         </div>

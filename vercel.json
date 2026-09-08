@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ] && echo \"$VERCEL_PROJECT_PRODUCTION_URL\" | grep -q \"expense-tracker-boong\"; then exit 0; else exit 1; fi"
+}

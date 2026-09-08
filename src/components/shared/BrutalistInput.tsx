@@ -22,8 +22,8 @@ export default function BrutalistInput({
   disabled,
 }: BrutalistInputProps) {
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
-      <label className="text-xs font-medium text-[#666666] tracking-wider uppercase">
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label className="text-label font-semibold uppercase tracking-label-tight text-subtle">
         {label}
       </label>
       <input
@@ -34,7 +34,7 @@ export default function BrutalistInput({
         step={step}
         min={min}
         disabled={disabled}
-        className="bg-[#1A1A1A] border border-[#333333] rounded-2xl px-4 py-3 text-[#FFFFFF] font-mono text-sm outline-none focus:border-[#978DAC] transition-colors placeholder:text-[#666666] disabled:text-[#666666] disabled:border-[#1A1A1A]"
+        className="rounded-control border border-line bg-surface-input px-3 py-2.5 text-body text-ink font-mono outline-none transition-colors placeholder:text-subtle focus:border-accent-purple-deep disabled:border-surface-input disabled:text-subtle"
       />
     </div>
   );

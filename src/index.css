@@ -7,6 +7,9 @@
     --bg: #181818;
     --bg-card: #232323;
     --bg-card-hover: #2a2a2a;
+    --bg-input: #1A1A1A;
+    --bg-filter: #1E1E1E;
+    --bg-deep: #222222;
     --text: #FFFFFF;
     --text-secondary: #8B8B8B;
     --text-muted: #8B8B8B;
@@ -15,11 +18,17 @@
 
     --purple-block: #B2A8D6;
     --purple-text: #B0A3CB;
+    --purple-deep: #978DAC;
     --mint-block: #D3F5E4;
+    --sage: #D3DFD4;
     --mint-text: #CFF4D2;
     --red-orange: #FF613D;
     --yellow: #E4C334;
     --mustard: #8E8101;
+    --lavender-gray: #AEB4D4;
+    --neutral-strong: #555555;
+    --neutral-ui: #9CA3AF;
+    --neutral-ui-dark: #6B7280;
   }
 
   body {
