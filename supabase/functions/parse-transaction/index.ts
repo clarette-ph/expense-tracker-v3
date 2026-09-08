@@ -33,6 +33,7 @@ CORE PARSING RULES:
 3. SUBSCRIPTIONS: Set type to "Subscription". Map "recurrence_interval" (e.g. "every month" -> "monthly", "every 22 days" -> "custom_22", "every 3 months" -> "custom_90").
 4. DEBTS & LENDING (STRICT LIMITS):
    - Only treat a transaction as a debt if there is an EXPLICIT lending, borrowing, debt, or repayment phrase (such as "cho vay", "cho mượn", "lend", "lent", "borrow", "borrowed", "vay", "mượn", "nợ", "paid me back", "repayment", "repaid").
+   - Sending/giving money to a partner is NOT debt unless the user explicitly says it is a loan/debt. Examples: "send money to Bông", "give boyfriend 200k", "cho Bông 200k" are ordinary transfers/gifts, NOT debt.
    - Do NOT blindly flag any transaction containing a human name as a debt. For example, "mua trà sữa cho Huấn" (buying milk tea for Huan) is a standard Food expense with Friends context, NOT a debt.
    - ALL amounts are positive.
    - Cash direction uses type:
@@ -41,7 +42,8 @@ CORE PARSING RULES:
      * Someone repays me -> Income
      * I repay someone -> Expense
    - Always set debt_partner for those four debt cases. Debt rows are excluded from normal spending/income reports by the app.
-5. LANGUAGE: Description is always in English unless it's proper names (e.g. "Tẻo", "Bông", "Nha Trang"). Auto correct typos and grammar errors (e.g. "bike" instead of "bikr", "food" instead of "foods")
+5. LANGUAGE: Description is always in English unless it's proper names (e.g. "Tẻo", "Bông", "Nha Trang"). Auto correct typos and grammar errors (e.g. "bike" instead of "bikr", "food" instead of "foods").
+6. PARTNER ALIASES: Treat "boyfriend"/"bf" as Bông and "girlfriend"/"gf" as Tẻo when filling debt_partner. Capitalize proper names.
 
 CATEGORIES:
 - Expense/Subscription categories: Transport, Food, Groceries, Personal Care, Beauty, Health, Home, Pets, Leisure, Gadgets, Subscriptions, Gifts, Savings, Work, Utilities, Hobbies.
@@ -203,6 +205,46 @@ function normalizePatternText(value: string): string {
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .replace(/\s+/g, " ");
+}
+
+function canonicalPartnerName(value: string | null): string | null {
+  if (!value) return null;
+  const normalized = normalizePatternText(value);
+
+  if (/^(boyfriend|bf|bong)$/.test(normalized)) return "Bông";
+  if (/^(girlfriend|gf|teo)$/.test(normalized)) return "Tẻo";
+
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+function hasExplicitDebtLanguage(text: string): boolean {
+  const t = normalizePatternText(text);
+  return (
+    /\b(lend|lent|loaned|borrow|borrowed|debt|owe|owed|repay|repaid|repayment)\b/.test(t) ||
+    /paid me back|pay me back|paying me back/.test(t) ||
+    /cho vay|cho muon|vay|muon|no|tra no|hoan tra/.test(t)
+  );
+}
+
+function enforceDebtSemantics(parsed: ParsedTransaction, inputText: string): ParsedTransaction {
+  if (!hasExplicitDebtLanguage(inputText)) {
+    parsed.debt_partner = null;
+    parsed.debt_reference_id = null;
+    return parsed;
+  }
+
+  parsed.debt_partner = canonicalPartnerName(parsed.debt_partner);
+
+  // Make the two partner aliases deterministic even if Gemini omits debt_partner.
+  if (!parsed.debt_partner) {
+    const t = normalizePatternText(inputText);
+    if (/\b(boyfriend|bf|bong)\b/.test(t)) parsed.debt_partner = "Bông";
+    else if (/\b(girlfriend|gf|teo)\b/.test(t)) parsed.debt_partner = "Tẻo";
+  }
+
+  return parsed;
 }
 
 function explicitContextFromInput(text: string): string | null {
@@ -474,6 +516,14 @@ let parsed: ParsedTransaction | ParsedTransaction[];
 
     if (overrides) {
       parsed = validate(overrides, today);
+      if (Array.isArray(parsed)) {
+        parsed = parsed.map(item => ({
+          ...item,
+          debt_partner: canonicalPartnerName(item.debt_partner),
+        }));
+      } else {
+        parsed.debt_partner = canonicalPartnerName(parsed.debt_partner);
+      }
     } else {
       const geminiKey = Deno.env.get("GEMINI_API_KEY");
       if (!geminiKey) return respond({ error: "GEMINI_API_KEY not configured" }, 500);
@@ -495,8 +545,24 @@ User Input to Parse: "${text}"
         const geminiParsed = await callGemini(userPayload, geminiKey, systemPrompt, today);
         const nowIso = new Date().toISOString();
         parsed = Array.isArray(geminiParsed)
-          ? geminiParsed.map(item => applyLearnedPatterns(item, text, recentTransactions, nowIso, today, false))
-          : applyLearnedPatterns(geminiParsed, text, recentTransactions, nowIso, today, true);
+          ? geminiParsed.map(item =>
+              applyLearnedPatterns(
+                enforceDebtSemantics(item, text),
+                text,
+                recentTransactions,
+                nowIso,
+                today,
+                false
+              )
+            )
+          : applyLearnedPatterns(
+              enforceDebtSemantics(geminiParsed, text),
+              text,
+              recentTransactions,
+              nowIso,
+              today,
+              true
+            );
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error("All Gemini attempts failed. Error:", msg);
