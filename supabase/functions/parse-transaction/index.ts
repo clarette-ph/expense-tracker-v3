@@ -15,23 +15,11 @@ const CONTEXTS = ["Personal", "Partner", "Friends", "Family", "Hustle", "Work"];
 function buildSystemPrompt(): string {
   return `You are a financial transaction parser. Extract data from the user's input and return STRICTLY a JSON object (or JSON array of objects if multiple transactions are detected) matching this TypeScript interface:
 
-interface RecentTransaction {
-  description: string;
-  category: string;
-  context: string;
-  amount: number;
-  type: string;
-  date: string;
-  created_at: string;
-  category_manually_set?: boolean;
-  context_manually_set?: boolean;
-}
-
 interface ParsedTransaction {
   amount: number;                  // Always positive. Cash direction is represented by type.
   type: "Expense" | "Income" | "Subscription";
   category: string;                // Must match allowed lists below.
-  context: string;                 // Personal, Partner, Friends, Family, Hustle
+  context: string;                 // Personal, Partner, Friends, Family, Work, Hustle
   description: string;             // Sentence Case, short, canonical merchant/purpose name.
   date: string;                    // YYYY-MM-DD
   is_coming: boolean;              // True if the date parsed is in the future relative to "Today's date".
@@ -61,14 +49,11 @@ CATEGORIES:
 
 CONTEXT: Personal, Partner, Friends, Family, Work, Hustle. Default is Personal. Always use "Hustle" for Salary, Side Hustle, and Affiliate.
 
-LEARNED-PATTERN RULES:
-- The user may provide recent historical transactions as soft memory.
-- EXPLICIT information in the current message always wins over history.
-- When the current message does not state a category/context clearly, prefer a strong RECENT pattern for the same canonical merchant/route/description.
-- Prefer newer examples over older ones because the user may have corrected earlier classifications.
-- Do not force a historical pattern when recent examples are mixed.
-- For commute-like transport phrases that explicitly mention work/office (e.g. "work to home", "home to work", "to office"), use Work context.
-- Time-of-day may be used only as a weak hint when the current transaction is for today and same-day historical examples show a clear pattern. Never use time alone when history is mixed.
+CATEGORY VS CONTEXT:
+- Category describes WHAT the money was for; context describes WHO/WHAT SETTING it belongs to.
+- Work/office wording alone does NOT make the category "Work".
+- Commute-like transport phrases such as "work to home", "home to work", and "to office" remain Transport category with Work context.
+- Use Work category only for an explicitly work-related purchase/expense whose purpose itself is work (for example office supplies or client printing).
 
 MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS override context words like "with friends"):
 - grab, grabcar, grabbike, gojek, gocar, xanh sm, bebike, becar, taki, xe ôm → Transport
@@ -81,16 +66,15 @@ MERCHANT-TO-CATEGORY MAPPING (strict priority — merchant/app names ALWAYS over
 - cắt tóc, gội đầu, shampoo, body wash, salon, nail, spa, mỹ phẩm, skincare, haircut, body care, hair care → Personal Care
 - makeup, eyeliner, foundation, cushion, nail curler, nail extension, mascara, chì kẻ mày, son → Beauty
 - bonus, cashback, hoàn tiền, thưởng → Bonus
-- work, công việc, sếp → Work
 - phone bill, 4g, 5g, internet, mobile data, wifi, viettel, vinaphone, mobifone → Utilities
 - witchcraft, spells, ritual, wishes, paints, brushes, books, kindle, e-reader, art supplies, canvas → Hobbies
 
 CONTEXT WORDS (these are secondary to merchant names):
-- "with friends", "với bạn", "đồng nghiệp", "bao bạn", "với kiên và huấn" → Friends context
+- "with friends", "với bạn", "bao bạn", "với kiên và huấn" → Friends context
 - "with partner", "with boyfriend", "với người yêu", "với bông", "với tẻo", "date night" → Partner context
 - "with family", "với gia đình", "với bố mẹ", "với nhà" → Family context
 - "một mình", "cá nhân", "tự làm", "tự đi" → Personal context
-- "with colleagues", "với đồng nghiệp", "với sếp", "với công ty", "team building", "đồng nghiệp" → Work context
+- "with colleagues", "với đồng nghiệp", "với sếp", "với công ty", "team building", "đồng nghiệp", commute to/from work or office → Work context
 
  TITLE STANDARDIZATION RULES (critical):
 - Use the SHORTEST canonical name for known merchants/services, but PRESERVE specific trip details if mentioned.
@@ -149,9 +133,10 @@ function validateSingle(item: unknown, fallbackDate: string): ParsedTransaction 
   }
 
   const allowedCats = (type === "Expense" || type === "Subscription") ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
-  // If the category is totally missing or invalid, assign a safe fallback category
+  // Never silently turn an invalid AI category into believable financial data.
+  // Throwing here makes callGemini retry; after the final failed attempt, nothing is inserted.
   if (!allowedCats.includes(category)) {
-    category = type === "Income" ? "Salary" : "Food"; 
+    throw new Error(`Invalid category "${category}" for ${type}`);
   }
 
   // 4. Context Normalization (If missing/null, default to 'Personal' instead of crashing)
@@ -223,10 +208,21 @@ function normalizePatternText(value: string): string {
 function explicitContextFromInput(text: string): string | null {
   const t = normalizePatternText(text);
 
-  if (/\b(work|office|company|colleague|boss|coworker)\b/.test(t) || /cong viec|cong ty|dong nghiep|sep/.test(t)) return "Work";
+  // Social context is more specific than merely mentioning a nearby work/office location.
   if (/\b(partner|boyfriend|girlfriend|date night)\b/.test(t) || /nguoi yeu|voi bong|voi teo/.test(t)) return "Partner";
   if (/\b(friends?|friend group)\b/.test(t) || /voi ban|bao ban/.test(t)) return "Friends";
   if (/\b(family|parents?|mom|dad)\b/.test(t) || /gia dinh|bo me|voi nha/.test(t)) return "Family";
+
+  const workPeople =
+    /\b(with )?(colleagues?|coworkers?|boss)\b/.test(t) ||
+    /voi dong nghiep|voi sep|voi cong ty|team building/.test(t);
+  const workCommute =
+    /\b(work|office|company)\s+(to|from)\b/.test(t) ||
+    /\b(to|from)\s+(work|office|company)\b/.test(t) ||
+    /\b(home to work|work to home|home to office|office to home)\b/.test(t) ||
+    /di lam|tan lam|den cong ty|tu cong ty/.test(t);
+
+  if (workPeople || workCommute) return "Work";
   if (/\b(personal|alone|myself)\b/.test(t) || /mot minh|ca nhan|tu di|tu lam/.test(t)) return "Personal";
   return null;
 }
@@ -357,7 +353,14 @@ async function callGemini(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             system_instruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: "user", parts: [{ text }] }],
+            contents: [{
+              role: "user",
+              parts: [{
+                text: attempt === 0
+                  ? text
+                  : `${text}\n\nRETRY NOTE: The previous response failed validation. Use only the exact allowed category/context values and return valid JSON.`
+              }]
+            }],
             generationConfig: { responseMimeType: "application/json" },
           }),
         }
