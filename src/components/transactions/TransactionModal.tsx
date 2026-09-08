@@ -453,7 +453,7 @@ return (
               type="date" 
               value={mode === 'transaction' ? date : startDate} 
               onChange={(e) => mode === 'transaction' ? setDate(e.target.value) : setStartDate(e.target.value)} 
-              className="w-full rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" 
+              className="block w-full min-w-0 max-w-full appearance-none rounded-control border border-line bg-surface-input px-3 py-2 text-small text-ink font-mono focus:border-accent-purple-deep focus:outline-none" 
             />
           </div>
         </div>
