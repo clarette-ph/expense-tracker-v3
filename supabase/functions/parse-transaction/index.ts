@@ -221,26 +221,10 @@ function canonicalPartnerName(value: string | null): string | null {
 
 function hasExplicitDebtLanguage(text: string): boolean {
   const t = normalizePatternText(text);
-
-  // English debt terms are explicit enough on their own.
-  if (
-    /\b(lend|lent|loaned|borrow|borrowed|debt|owe|owed|repay|repaid|repayment)\b/.test(t) ||
-    /\bpaid me back|pay me back|paying me back\b/.test(t)
-  ) {
-    return true;
-  }
-
-  // Vietnamese diacritics are stripped by normalizePatternText(), so words like
-  // "muốn" (want), "mượn" (borrow), "vậy" (so), and "vay" can collide.
-  // Require an unambiguous debt phrase instead of matching those bare tokens.
   return (
-    /\bcho vay\b/.test(t) ||
-    /\bcho muon\b/.test(t) ||
-    /\bmuon tien\b/.test(t) ||
-    /\bvay tien\b/.test(t) ||
-    /\bno tien\b/.test(t) ||
-    /\btra no\b/.test(t) ||
-    /\bhoan tra\b/.test(t)
+    /\b(lend|lent|loaned|borrow|borrowed|debt|owe|owed|repay|repaid|repayment)\b/.test(t) ||
+    /paid me back|pay me back|paying me back/.test(t) ||
+    /cho vay|cho muon|vay|muon|no|tra no|hoan tra/.test(t)
   );
 }
 
