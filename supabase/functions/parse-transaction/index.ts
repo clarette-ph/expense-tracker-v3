@@ -381,21 +381,25 @@ async function callGemini(
   text: string,
   apiKey: string,
   systemPrompt: string,
-  fallbackDate: string // Add fallbackDate here to keep it consistent
+  fallbackDate: string
 ): Promise<ParsedTransaction | ParsedTransaction[]> {
   const today = fallbackDate;
-  
-  // Use the 3.1 Flash-Lite model
-  const model = "gemini-3.1-flash-lite";
-  
-  // Retry up to 3 times and log safe diagnostics for each failed attempt.
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // Prefer the current cost-efficient stable model, with a separate model as fallback.
+  // A single overloaded model must not block expense logging for minutes.
+  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt < models.length; attempt++) {
+    const model = models[attempt];
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
     try {
       const resp = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             system_instruction: { parts: [{ text: systemPrompt }] },
             contents: [{
@@ -403,7 +407,7 @@ async function callGemini(
               parts: [{
                 text: attempt === 0
                   ? text
-                  : `${text}\n\nRETRY NOTE: The previous response failed validation. Use only the exact allowed category/context values and return valid JSON.`
+                  : `${text}\n\nRETRY NOTE: The previous response failed. Use only the exact allowed category/context values and return valid JSON.`
               }]
             }],
             generationConfig: { responseMimeType: "application/json" },
@@ -411,36 +415,44 @@ async function callGemini(
         }
       );
 
-      if (resp.status === 429) {
-        const waitTime = Math.pow(2, attempt) * 1000; // Wait 1s, 2s, 4s...
-        console.warn(`Rate limit hit (429). Retrying in ${waitTime}ms...`);
-        await new Promise(resolve => setTimeout(resolve, waitTime));
-        continue; // Try again
-      }
-
       if (!resp.ok) {
-        throw new Error(`Gemini Error ${resp.status}: ${await resp.text()}`);
+        const detail = await resp.text();
+        const error = new Error(`Gemini model ${model} returned HTTP ${resp.status}: ${detail.slice(0, 350)}`);
+        lastError = error;
+        // Overload, rate limiting, and server errors should fail over immediately.
+        if ([429, 500, 502, 503, 504].includes(resp.status) && attempt < models.length - 1) {
+          console.warn("Gemini model unavailable; switching model", {
+            model, status: resp.status, nextModel: models[attempt + 1]
+          });
+          continue;
+        }
+        throw error;
       }
 
       const geminiData = await resp.json();
       const raw = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
       const jsonStr = raw.replace(/```json|```/g, "").trim();
       return validate(JSON.parse(jsonStr), today);
-      
-    } catch (err: any) {
+    } catch (err) {
+      lastError = err;
       const message = err instanceof Error ? err.message : String(err);
-      // Log only error metadata; never log the API key, prompt, or transaction text.
+      // Do not log transaction text, prompt, or API key.
       console.error("Gemini attempt failed", {
         attempt: attempt + 1,
-        maxAttempts: 3,
+        maxAttempts: models.length,
+        model,
         errorType: err instanceof Error ? err.name : typeof err,
-        message: message.slice(0, 500),
+        message: message.slice(0, 350),
       });
-      if (attempt === 2) throw err;
-      await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
+      if (attempt === models.length - 1) break;
+      // Short pause only; avoid long spinner loops.
+      await new Promise(resolve => setTimeout(resolve, 400));
+    } finally {
+      clearTimeout(timeout);
     }
   }
-  throw new Error("Gemini failed after 3 attempts");
+
+  throw lastError instanceof Error ? lastError : new Error("All Gemini model attempts failed");
 }
 
 async function callGeminiText(prompt: string, apiKey: string): Promise<string> {
