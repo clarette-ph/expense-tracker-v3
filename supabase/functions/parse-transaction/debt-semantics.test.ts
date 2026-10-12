@@ -1,4 +1,8 @@
-import { assertEquals } from "jsr:@std/assert";
+function assertEquals(actual: unknown, expected: unknown, message: string): void {
+  if (actual !== expected) {
+    throw new Error(`${message}: expected ${String(expected)}, received ${String(actual)}`);
+  }
+}
 import { enforceDebtSemantics, hasExplicitDebtLanguage } from "./debt-semantics.ts";
 
 Deno.test("recognizes explicit English debt wording", () => {
