@@ -19,41 +19,6 @@ interface ChatMessage {
   }>;
 }
 
-const CHAT_HISTORY_KEY = 'finance_chat_history';
-const MAX_CHAT_MESSAGES = 50;
-
-function readChatHistory(): ChatMessage[] {
-  try {
-    const raw = window.localStorage.getItem(CHAT_HISTORY_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      window.localStorage.removeItem(CHAT_HISTORY_KEY);
-      return [];
-    }
-    return parsed
-      .filter((item): item is ChatMessage =>
-        Boolean(item) &&
-        typeof item === 'object' &&
-        typeof item.id === 'string' &&
-        typeof item.text === 'string' &&
-        Array.isArray(item.transactions)
-      )
-      .slice(-MAX_CHAT_MESSAGES);
-  } catch {
-    // Browser storage is optional; malformed or unavailable history must not break chat.
-    return [];
-  }
-}
-
-function persistChatHistory(history: ChatMessage[]): void {
-  try {
-    window.localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(history.slice(-MAX_CHAT_MESSAGES)));
-  } catch {
-    // A history-storage failure must never make a successfully recorded expense look failed.
-  }
-}
-
 export default function FloatingChatBar() {
   const { state } = useAppState();
   const { triggerRefresh } = useRefresh();
@@ -76,8 +41,11 @@ export default function FloatingChatBar() {
   const [error, setError] = useState<string | null>(null);
   const [isChatExpanded, setIsChatExpanded] = useState(false);
 
-  // Bounded best-effort history; the database remains the source of truth.
-  const [messages, setMessages] = useState<ChatMessage[]>(readChatHistory);
+  // Persistent Chat History saved in localStorage (un-deletable)
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    const cached = localStorage.getItem('finance_chat_history');
+    return cached ? JSON.parse(cached) : [];
+  });
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -164,9 +132,9 @@ export default function FloatingChatBar() {
         transactions: sanitizedArray,
       };
 
-      const updatedHistory = [...messages, newMsg].slice(-MAX_CHAT_MESSAGES);
+      const updatedHistory = [...messages, newMsg];
       setMessages(updatedHistory);
-      persistChatHistory(updatedHistory);
+      localStorage.setItem('finance_chat_history', JSON.stringify(updatedHistory));
 
       triggerRefresh();
       setChatInput('');
