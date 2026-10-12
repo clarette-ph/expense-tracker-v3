@@ -388,14 +388,13 @@ async function callGemini(
   // Use the 3.1 Flash-Lite model
   const model = "gemini-3.1-flash-lite";
   
-  // Retry logic: try up to 3 times with increasing wait times
-  for (let attempt = 0; attempt < 1; attempt++) {
+  // Retry up to 3 times and log safe diagnostics for each failed attempt.
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const resp = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
           method: "POST",
-          signal: AbortSignal.timeout(12000),
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             system_instruction: { parts: [{ text: systemPrompt }] },
@@ -429,10 +428,19 @@ async function callGemini(
       return validate(JSON.parse(jsonStr), today);
       
     } catch (err: any) {
-      if (attempt === 2) throw err; // If last attempt, throw error
+      const message = err instanceof Error ? err.message : String(err);
+      // Log only error metadata; never log the API key, prompt, or transaction text.
+      console.error("Gemini attempt failed", {
+        attempt: attempt + 1,
+        maxAttempts: 3,
+        errorType: err instanceof Error ? err.name : typeof err,
+        message: message.slice(0, 500),
+      });
+      if (attempt === 2) throw err;
+      await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
     }
   }
-  throw new Error("Failed after 3 retries");
+  throw new Error("Gemini failed after 3 attempts");
 }
 
 async function callGeminiText(prompt: string, apiKey: string): Promise<string> {
