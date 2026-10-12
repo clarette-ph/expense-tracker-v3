@@ -161,16 +161,8 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
         }
         triggerRefresh();
       } else {
-        // New transaction via local dispatch (AI flow handles inserts via edge fn)
-        const payload: Transaction = {
-          id: `t-${Date.now()}`,
-          user_id: 'mock-user-001',
-          created_at: new Date().toISOString(),
-          date, type, amount: numAmount, description: description.trim(),
-          category_id: categoryId, context_id: contextId, is_recurring: false,
-        };
-        dispatch({ type: 'ADD_TRANSACTION', payload });
-        // Also persist to Supabase
+        // Persist first. Do not add an optimistic local row before the database confirms,
+        // otherwise a failed insert leaves a transaction visible that was never saved.
         const { error } = await supabase
           .from('parsed_transactions')
           .insert({
@@ -185,7 +177,7 @@ export default function TransactionModal({ isOpen, onClose, transaction, mode = 
           });
         if (error) {
           console.error('Supabase insert error:', error.message);
-          setSaveError('Saved locally but failed to persist to database.');
+          setSaveError('Failed to save transaction. Nothing was added.');
           return;
         }
         triggerRefresh();
