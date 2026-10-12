@@ -405,12 +405,13 @@ async function callGemini(
   const model = "gemini-3.1-flash-lite";
   
   // Retry logic: try up to 3 times with increasing wait times
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 1; attempt++) {
     try {
       const resp = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
           method: "POST",
+          signal: AbortSignal.timeout(12000),
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             system_instruction: { parts: [{ text: systemPrompt }] },
@@ -607,7 +608,7 @@ User Input to Parse: "${text}"
       .join("");
 
     if (!dryRun && !overrides) {
-      const cutoff = new Date(Date.now() - 30_000).toISOString();
+      const cutoff = new Date(Date.now() - 5 * 60_000).toISOString();
       const [recentTx, recentRecurring] = await Promise.all([
         supabase
           .from("parsed_transactions")
