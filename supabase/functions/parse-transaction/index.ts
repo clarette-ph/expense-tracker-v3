@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { canonicalPartnerName, enforceDebtSemantics, normalizePatternText } from "./debt-semantics.ts";
 
 const EXPENSE_CATEGORIES = [
   "Transport", "Food", "Groceries", "Personal Care", "Beauty",
@@ -195,72 +196,6 @@ function validate(data: unknown, fallbackDate: string): ParsedTransaction | Pars
 
   if (typeof data !== "object") throw new Error("Response is not an object");
   return validateSingle(data as Record<string, unknown>, fallbackDate);
-}
-
-function normalizePatternText(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
-}
-
-function canonicalPartnerName(value: string | null): string | null {
-  if (!value) return null;
-  const normalized = normalizePatternText(value);
-
-  if (/^(boyfriend|bf|bong)$/.test(normalized)) return "Bông";
-  if (/^(girlfriend|gf|teo)$/.test(normalized)) return "Tẻo";
-
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-}
-
-function hasExplicitDebtLanguage(text: string): boolean {
-  const t = normalizePatternText(text);
-
-  // English debt terms are explicit enough on their own.
-  if (
-    /\b(lend|lent|loaned|borrow|borrowed|debt|owe|owed|repay|repaid|repayment)\b/.test(t) ||
-    /\bpaid me back|pay me back|paying me back\b/.test(t)
-  ) {
-    return true;
-  }
-
-  // Vietnamese diacritics are stripped by normalizePatternText(), so words like
-  // "muốn" (want), "mượn" (borrow), "vậy" (so), and "vay" can collide.
-  // Require an unambiguous debt phrase instead of matching those bare tokens.
-  return (
-    /\bcho vay\b/.test(t) ||
-    /\bcho muon\b/.test(t) ||
-    /\bmuon tien\b/.test(t) ||
-    /\bvay tien\b/.test(t) ||
-    /\bno tien\b/.test(t) ||
-    /\btra no\b/.test(t) ||
-    /\bhoan tra\b/.test(t)
-  );
-}
-
-function enforceDebtSemantics(parsed: ParsedTransaction, inputText: string): ParsedTransaction {
-  if (!hasExplicitDebtLanguage(inputText)) {
-    parsed.debt_partner = null;
-    parsed.debt_reference_id = null;
-    return parsed;
-  }
-
-  parsed.debt_partner = canonicalPartnerName(parsed.debt_partner);
-
-  // Make the two partner aliases deterministic even if Gemini omits debt_partner.
-  if (!parsed.debt_partner) {
-    const t = normalizePatternText(inputText);
-    if (/\b(boyfriend|bf|bong)\b/.test(t)) parsed.debt_partner = "Bông";
-    else if (/\b(girlfriend|gf|teo)\b/.test(t)) parsed.debt_partner = "Tẻo";
-  }
-
-  return parsed;
 }
 
 function explicitContextFromInput(text: string): string | null {

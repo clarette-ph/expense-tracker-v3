@@ -49,10 +49,19 @@ function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        localStorage.removeItem(STORAGE_KEY);
+        return defaultState;
+      }
+
+      const cached = parsed as Partial<AppState>;
       return {
         ...defaultState,
-        ...parsed,
+        budgetCategories: Array.isArray(cached.budgetCategories)
+          ? cached.budgetCategories
+          : defaultState.budgetCategories,
+        // Financial records and reference data always reload from the database/seeds.
         transactions: [],
         debts: [],
         categories: seedCategories,
@@ -61,7 +70,8 @@ function loadState(): AppState {
       };
     }
   } catch {
-    // ignore
+    // Corrupt or unavailable browser storage should never prevent the app from opening.
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage can be disabled */ }
   }
   return defaultState;
 }
