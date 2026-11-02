@@ -19,6 +19,7 @@ export default function Transactions() {
   const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
   const [editRecurring, setEditRecurring] = useState<RecurringPayment | null>(null);
   const [loggingRecurringId, setLoggingRecurringId] = useState<string | null>(null);
+  const [showAllSubscriptions, setShowAllSubscriptions] = useState(false);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -300,7 +301,7 @@ return (
 
         {/* Items */}
             <div className="flex flex-col">
-              {activeRecurring.slice(0, 5).map((r, i) => (
+              {(showAllSubscriptions ? activeRecurring : activeRecurring.slice(0, 5)).map((r, i, visibleList) => (
                 <div key={r.id} className="flex flex-col">
                   <button
                     onClick={() => openEditRecurring(r)}
@@ -315,12 +316,24 @@ return (
                     </div>
                     <span className="text-body-lg font-bold text-black shrink-0">{formatCurrencyShort(r.amount)}</span>
                   </button>
-              {i < Math.min(activeRecurring.length, 5) - 1 && (
+              {i < visibleList.length - 1 && (
                 <div className="h-px w-full bg-black" />
               )}
             </div>
           ))}
         </div>
+
+        {activeRecurring.length > 5 && (
+          <button
+            type="button"
+            onClick={() => setShowAllSubscriptions(value => !value)}
+            aria-expanded={showAllSubscriptions}
+            className="mt-2 self-center inline-flex items-center gap-1.5 py-1 text-label font-semibold text-black/75 hover:text-black transition-colors"
+          >
+            {showAllSubscriptions ? 'Show less' : `Show all ${activeRecurring.length}`}
+            <ChevronDown size={13} className={`transition-transform ${showAllSubscriptions ? 'rotate-180' : ''}`} />
+          </button>
+        )}
 
         {overdueRecurring.length > 0 && (
           <div className="mt-3 border-t border-black pt-3">
